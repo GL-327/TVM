@@ -10,9 +10,9 @@ sub init()
   m.subtitle = m.top.findNode("subtitle")
   m.rowsGroup = m.top.findNode("rows")
   m.enter = m.top.findNode("enter")
-  m.title.font = tvmFont("bold", tvmTypeSize(44))
+  m.title.font = tvmFont("bold", tvmTypeSize(34))
   m.title.color = tvmText()
-  m.subtitle.font = tvmFont("regular", tvmTypeSize(26))
+  m.subtitle.font = tvmFont("regular", tvmTypeSize(22))
   m.subtitle.color = tvmFaint()
   m.page = "root"
   m.col = 0
@@ -42,40 +42,40 @@ sub buildPage()
   else if m.page = "root"
     m.spec.Push({ id: "services", label: "Services", detail: "Your streaming channels" })
   end if
-  rowW = 896
-  rowH = 112
-  labelFont = tvmFont("semibold", tvmTypeSize(34))
-  detailFont = tvmFont("regular", tvmTypeSize(24))
+  rowW = 656
+  rowH = 92
+  labelFont = tvmFont("semibold", tvmTypeSize(28))
+  detailFont = tvmFont("regular", tvmTypeSize(22))
   i = 0
   while i < m.spec.Count()
     row = CreateObject("roSGNode", "Group")
-    row.translation = [0, i * (rowH + 10)]
+    row.translation = [0, i * (rowH + 6)]
     hl = CreateObject("roSGNode", "GlassPanel")
     hl.width = rowW
     hl.height = rowH
-    hl.shape = "pill"
-    hl.tintColor = "0x00000000"
+    hl.shape = "tab"
+    hl.tintColor = "0xFFFFFF2C"
     hl.visible = false
     ring = CreateObject("roSGNode", "Poster")
     ring.uri = "pkg:/images/glass/focus-ring.9.png"
-    ring.translation = [-12, -12]
-    ring.width = rowW + 24
-    ring.height = rowH + 24
+    ring.translation = [-14, -14]
+    ring.width = rowW + 28
+    ring.height = rowH + 28
     ring.visible = false
     title = CreateObject("roSGNode", "Label")
     title.text = m.spec[i].label
     title.font = labelFont
     title.color = tvmText()
-    title.translation = [36, 12]
-    title.width = rowW - 72
-    title.height = 46
+    title.translation = [24, 10]
+    title.width = rowW - 48
+    title.height = 38
     detail = CreateObject("roSGNode", "Label")
     detail.text = m.spec[i].detail
     detail.font = detailFont
     detail.color = tvmMuted()
-    detail.translation = [36, 58]
-    detail.width = rowW - 72
-    detail.height = 38
+    detail.translation = [24, 48]
+    detail.width = rowW - 48
+    detail.height = 32
     row.appendChild(hl)
     row.appendChild(ring)
     row.appendChild(title)
@@ -84,7 +84,7 @@ sub buildPage()
     m.rows.Push({ hl: hl, ring: ring, title: title, detail: detail })
     i = i + 1
   end while
-  m.glass.height = 196 + (m.spec.Count() * (rowH + 10)) + 24
+  m.glass.height = 152 + (m.spec.Count() * (rowH + 6)) + 28
   if m.col > m.spec.Count() - 1 then m.col = m.spec.Count() - 1
   paintFocus()
 end sub
@@ -95,15 +95,15 @@ sub paintFocus()
     focused = (i = m.col)
     m.rows[i].hl.visible = focused
     m.rows[i].hl.focused = focused
+    m.rows[i].ring.visible = focused
     if focused
-      m.rows[i].hl.tintColor = "0xF5F7FAFF"
-      m.rows[i].title.color = "0x111318FF"
-      m.rows[i].detail.color = "0x3E4554FF"
-    else
+      m.rows[i].hl.tintColor = "0x2F6BFFDD"
       m.rows[i].title.color = tvmText()
-      m.rows[i].detail.color = tvmMuted()
+      m.rows[i].detail.color = "0xE8EEFFFF"
+    else
+      m.rows[i].title.color = tvmMuted()
+      m.rows[i].detail.color = tvmFaint()
     end if
-    m.rows[i].ring.visible = false
     i = i + 1
   end while
   if m.page = "sources"

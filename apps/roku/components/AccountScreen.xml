@@ -45,12 +45,12 @@
     <Group id="phoneGroup" visible="false">
       <Label id="phoneHeading" translation="[540, 412]" width="1360" wrap="true" maxLines="2" text="Sign in with your phone" />
       <Label id="phoneLead" translation="[540, 522]" width="1360" wrap="true" maxLines="2" text="Scan with your phone's camera." />
-      <QrCode id="qrCode" quietModules="4" boxSize="560" translation="[540, 628]" visible="false" />
-      <GlassPanel id="qrLoading" shape="card" width="560" height="560" translation="[540, 628]" />
-      <Label id="qrLoadingLabel" translation="[570, 876]" width="500" horizAlign="center" text="Getting code..." />
-      <Label id="urlCaption" translation="[540, 1228]" width="1360" wrap="true" maxLines="2" />
-      <Label id="codeLabel" translation="[540, 1344]" width="1360" maxLines="1" />
-      <Group id="pollRow" translation="[540, 1500]">
+      <QrCode id="qrCode" quietModules="4" boxSize="684" translation="[540, 618]" visible="false" />
+      <GlassPanel id="qrLoading" shape="card" width="684" height="684" translation="[540, 618]" />
+      <Label id="qrLoadingLabel" translation="[540, 924]" width="684" horizAlign="center" text="Getting code..." />
+      <Label id="urlCaption" translation="[540, 1326]" width="1360" wrap="true" maxLines="2" />
+      <Label id="codeLabel" translation="[540, 1440]" width="1360" maxLines="1" />
+      <Group id="pollRow" translation="[540, 1590]">
         <Poster id="pollSpinner" width="44" height="44" translation="[0, 10]" scaleRotateCenter="[22, 22]" uri="pkg:/images/glass/orbit-comet.png" />
         <Rectangle id="pollDot" width="20" height="20" translation="[12, 22]" visible="false" />
         <Label id="pollLabel" translation="[68, 0]" width="1292" wrap="true" maxLines="2" />
@@ -113,7 +113,7 @@
         <Label id="readerPageLabel" translation="[48, 646]" width="2064" horizAlign="right" />
       </Group>
 
-      <QrCode id="resetQr" quietModules="4" boxSize="340" translation="[1000, 740]" visible="false" />
+      <QrCode id="resetQr" quietModules="4" boxSize="348" translation="[1000, 740]" visible="false" />
       <Label id="resetUrlLabel" translation="[1390, 810]" width="1440" wrap="true" maxLines="3" visible="false" />
       <Label id="verifyPlainStatus" translation="[1000, 904]" width="1840" maxLines="1" visible="false" />
 

@@ -21,22 +21,24 @@ sub init()
   m.topMeta = m.top.findNode("topMeta")
   m.topSynopsis = m.top.findNode("topSynopsis")
 
-  m.lede.font = tvmFont("regular", tvmTypeSize(30))
+  m.lede.font = tvmFont("regular", tvmTypeSize(28))
   m.queryLabel.font = tvmFont("bold", tvmTypeSize(68))
-  if m.topSectionLbl <> invalid then m.topSectionLbl.font = tvmFont("semibold", tvmTypeSize(44))
+  if m.topSectionLbl <> invalid then m.topSectionLbl.font = tvmFont("semibold", tvmTypeSize(40))
   m.topKicker.font = tvmFont("bold", tvmTypeSize(22))
-  m.topTitle.font = tvmFont("bold", tvmTypeSize(46))
-  m.topMeta.font = tvmFont("medium", tvmTypeSize(30))
+  m.topTitle.font = tvmFont("bold", tvmTypeSize(44))
+  m.topMeta.font = tvmFont("medium", tvmTypeSize(28))
   m.topSynopsis.font = tvmFont("regular", tvmTypeSize(26))
   m.topMask.maskSize = [960 * tvmUiScale(), 540 * tvmUiScale()]
 
-  m.kbBtn.variant = "glassPill" : m.kbBtn.pillWidth = 0 : m.kbBtn.pillHeight = 88 : m.kbBtn.label = "Keyboard" : m.kbBtn.focusable = false
-  m.clearBtn.variant = "glassPill" : m.clearBtn.pillWidth = 0 : m.clearBtn.pillHeight = 88 : m.clearBtn.label = "Clear" : m.clearBtn.focusable = false
-  m.close.variant = "glassPill" : m.close.pillWidth = 0 : m.close.pillHeight = 88 : m.close.label = "Close" : m.close.focusable = false
-  xBtn = 2780
-  m.kbBtn.translation = [xBtn, 16] : xBtn = xBtn + m.kbBtn.width + 16
-  m.clearBtn.translation = [xBtn, 16] : xBtn = xBtn + m.clearBtn.width + 16
-  m.close.translation = [xBtn, 16]
+  m.kbBtn.variant = "glassPill" : m.kbBtn.pillShape = "tab" : m.kbBtn.quiet = true : m.kbBtn.pillWidth = 0 : m.kbBtn.pillHeight = 72 : m.kbBtn.label = "Keyboard" : m.kbBtn.focusable = false
+  m.clearBtn.variant = "glassPill" : m.clearBtn.pillShape = "tab" : m.clearBtn.quiet = true : m.clearBtn.pillWidth = 84 : m.clearBtn.pillHeight = 72 : m.clearBtn.label = "×" : m.clearBtn.focusable = false
+  m.close.variant = "glassPill" : m.close.pillShape = "tab" : m.close.quiet = true : m.close.pillWidth = 0 : m.close.pillHeight = 72 : m.close.label = "Close" : m.close.focusable = false
+  xBtn = 3728 - m.close.width
+  m.close.translation = [xBtn, 24]
+  xBtn = xBtn - m.clearBtn.width - 12
+  m.clearBtn.translation = [xBtn, 24]
+  xBtn = xBtn - m.kbBtn.width - 12
+  m.kbBtn.translation = [xBtn, 24]
 
   m.nav.activeId = "search"
   m.navCol = 5
@@ -64,9 +66,18 @@ sub init()
       btn = CreateObject("roSGNode", "FocusButton")
       label = m.rows[r][c]
       if r = 4
-        btn.variant = "keywide"
-        if label = "Search" then btn.variant = "primary"
-        btn.translation = [x, r * 140]
+        if label = "Search"
+          btn.variant = "glassPill"
+          btn.pillShape = "tab"
+          btn.pillWidth = 384
+          btn.pillHeight = 112
+          btn.accent = true
+          btn.accentColor = "0x2F6BFFFF"
+          btn.translation = [x + 8, r * 140 + 8]
+        else
+          btn.variant = "keywide"
+          btn.translation = [x, r * 140]
+        end if
         x = x + 400
       else
         btn.variant = "key"
@@ -111,10 +122,12 @@ sub onResults()
     m.topTitle.text = asText(aaGet(topItem, "title", ""))
     m.topMeta.text = homeHeroMeta(topItem)
     m.topSynopsis.text = asText(aaGet(topItem, "synopsis", ""))
-    m.rail.title = "Matches  ·  " + StrI(items.Count()).Trim()
+    m.lede.text = StrI(items.Count()).Trim() + " matches"
+    m.rail.title = "All results  ·  " + StrI(items.Count()).Trim()
     m.rail.items = items
     if m.zone = "keys" then m.zone = "top"
   else
+    m.lede.text = "Type with the keyboard or keys below."
     m.rail.title = ""
     m.rail.items = []
   end if
@@ -141,9 +154,22 @@ sub paintFocus()
     m.nav.hasBarFocus = (m.zone = "nav")
     m.nav.focusCol = m.navCol
   end if
-  if m.pillRing <> invalid then m.pillRing.visible = pillOn
+  if m.pillRing <> invalid
+    m.pillRing.visible = pillOn
+    m.pillRing.focused = pillOn
+  end if
   if m.hairline <> invalid
-    if pillOn then m.hairline.color = "0x5B92FFFF" else m.hairline.color = "0xFFFFFF22"
+    if pillOn
+      m.hairline.color = "0xF5F7FA88"
+      m.hairline.height = 3
+    else
+      m.hairline.color = "0xFFFFFF24"
+      m.hairline.height = 2
+    end if
+  end if
+  icon = m.top.findNode("pillIcon")
+  if icon <> invalid
+    if pillOn then icon.blendColor = tvmText() else icon.blendColor = tvmFaint()
   end if
   if m.kbBtn <> invalid then m.kbBtn.hasFocusStyle = (m.zone = "kb")
   if m.clearBtn <> invalid then m.clearBtn.hasFocusStyle = (m.zone = "clear")

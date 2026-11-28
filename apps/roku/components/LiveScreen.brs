@@ -17,10 +17,10 @@ sub init()
   m.top.findNode("error").visible = false
   m.groups = [] : m.tiles = [] : m.row = 0 : m.col = 0 : m.actionCol = 0 : m.zone = "grid" : m.navCol = 3 : m.seq = 0
   m.actionSpec = [
-    { id: "picks", label: "Choose channels", w: 280 }
-    { id: "login", label: "Login", w: 160 }
-    { id: "playlist", label: "Playlist", w: 180 }
-    { id: "guide", label: "Guide", w: 160 }
+    { id: "picks", label: "Choose channels", w: 316 }
+    { id: "login", label: "Login", w: 148 }
+    { id: "playlist", label: "Playlist", w: 172 }
+    { id: "guide", label: "Guide", w: 148 }
   ]
   m.actionBtns = []
   buildActionCapsule()
@@ -39,7 +39,7 @@ sub buildActionCapsule()
     bg = CreateObject("roSGNode", "GlassPanel")
     bg.shape = "pill"
     bg.width = spec.w
-    bg.height = 76
+    bg.height = 72
     bg.translation = [x, 0]
     bg.visible = false
     m.actionItemsGroup.appendChild(bg)
@@ -49,16 +49,16 @@ sub buildActionCapsule()
     lbl.font = tvmFont("semibold", tvmTypeSize(28))
     lbl.color = tvmText()
     lbl.width = spec.w
-    lbl.height = 76
+    lbl.height = 72
     lbl.horizAlign = "center"
     lbl.vertAlign = "center"
     lbl.translation = [x, 0]
     m.actionItemsGroup.appendChild(lbl)
 
     m.actionBtns.Push({ id: spec.id, bg: bg, lbl: lbl })
-    x = x + spec.w + 10
+    x = x + spec.w + 8
   end for
-  if m.actionCapsule <> invalid then m.actionCapsule.width = x + 6
+  if m.actionCapsule <> invalid then m.actionCapsule.width = x + 8
 end sub
 
 sub onMode()
@@ -112,7 +112,7 @@ sub rebuildPage()
       row = m.groups[rowIndex]
       ry = (rowIndex - firstRow) * 440
       heading = CreateObject("roSGNode", "Label")
-      heading.font = tvmFont("semibold", tvmTypeSize(40))
+      heading.font = tvmFont("semibold", tvmTypeSize(38))
       heading.color = tvmText()
       heading.text = row.title
       heading.translation = [0, ry]
@@ -144,10 +144,11 @@ sub paintFocus()
     btn.bg.visible = activeBtn
     if activeBtn
       btn.bg.focused = true
-      btn.bg.tintColor = "0xF5F7FAFF"
-      btn.lbl.color = "0x111318FF"
-    else
+      btn.bg.tintColor = tvmGlassTintFocused()
       btn.lbl.color = tvmText()
+    else
+      btn.lbl.color = tvmMuted()
+      if m.zone = "actions" then btn.lbl.color = tvmText()
     end if
   end for
   for each tile in m.tiles

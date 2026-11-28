@@ -61,13 +61,15 @@ sub init()
   if m.timeDur <> invalid then m.timeDur.font = tvmFont("medium", tvmTypeSize(28))
   m.status.font = tvmFontBody()
   if m.barTrack <> invalid then m.barTrack.blendColor = "0xFFFFFF38"
-  if m.barFill <> invalid then m.barFill.blendColor = "0x5B92FFFF"
-  if m.barGlow <> invalid then m.barGlow.blendColor = "0x2F6BFF66"
+  if m.barFill <> invalid then m.barFill.blendColor = "0x4B7BFFFF"
+  if m.barGlow <> invalid then m.barGlow.blendColor = "0x2F6BFF55"
   if m.barThumb <> invalid then m.barThumb.blendColor = "0xFFFFFFFF"
   if m.buffer <> invalid then m.buffer.color = "0x5B92FFCC"
   m.back.variant = "glassPill"
+  m.back.pillShape = "tab"
+  m.back.quiet = true
   m.back.pillWidth = 0
-  m.back.pillHeight = 84
+  m.back.pillHeight = 76
   m.back.iconUri = "pkg:/images/icons/back.png"
   m.back.label = "Back to browse"
   m.rewind.variant = "transport"
@@ -81,8 +83,10 @@ sub init()
   paintThumb()
   if m.ccBtn <> invalid
     m.ccBtn.variant = "glassPill"
+    m.ccBtn.pillShape = "tab"
+    m.ccBtn.quiet = true
     m.ccBtn.pillWidth = 0
-    m.ccBtn.pillHeight = 88
+    m.ccBtn.pillHeight = 76
     m.ccBtn.label = "Control Centre"
     m.ccBtn.itemId = "player-control-centre"
   end if
@@ -94,17 +98,19 @@ sub init()
   m.msgTimer.observeField("fire", "onMsgClear")
   if m.skipRecap <> invalid
     m.skipRecap.variant = "glassPill"
+    m.skipRecap.pillShape = "tab"
     m.skipRecap.active = true
     m.skipRecap.pillWidth = 0
-    m.skipRecap.pillHeight = 88
+    m.skipRecap.pillHeight = 78
     m.skipRecap.label = "Skip Recap"
     m.skipRecap.itemId = "player-skip-recap"
     m.skipRecap.visible = false
   end if
   if m.nextUp <> invalid
     m.nextUp.variant = "glassPill"
+    m.nextUp.pillShape = "tab"
     m.nextUp.pillWidth = 0
-    m.nextUp.pillHeight = 88
+    m.nextUp.pillHeight = 76
     m.nextUp.label = "Next"
     m.nextUp.itemId = "player-next"
     m.nextUp.visible = false
@@ -394,7 +400,7 @@ sub syncSkipRecapPosition()
   sx = 3728 - m.skipRecap.width
   if sx < 2400 then sx = 2400
   sy = 1690
-  if m.upCard <> invalid and m.upCard.visible = true then sy = 1212
+  if m.upCard <> invalid and m.upCard.visible = true then sy = 1424
   m.skipRecap.translation = [sx, sy]
 end sub
 
@@ -642,19 +648,22 @@ sub paintFocus()
   if m.skipRecap <> invalid then m.skipRecap.hasFocusStyle = onSkip
   if m.nextUp <> invalid then m.nextUp.hasFocusStyle = onNext
   if m.barRing <> invalid
+    m.barRing.visible = onProgress
+  end if
+  if m.barTrack <> invalid
     if onProgress
-      m.barRing.color = tvmFocus()
+      m.barTrack.blendColor = "0xFFFFFF66"
     else
-      m.barRing.color = "0x00000000"
+      m.barTrack.blendColor = "0xFFFFFF38"
     end if
   end if
   if m.barThumb <> invalid
     if onProgress
-      m.barThumb.width = 40
-      m.barThumb.height = 40
+      m.barThumb.width = 38
+      m.barThumb.height = 38
     else
-      m.barThumb.width = 32
-      m.barThumb.height = 32
+      m.barThumb.width = 30
+      m.barThumb.height = 30
     end if
     paintThumb()
   end if

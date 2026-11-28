@@ -26,6 +26,7 @@ sub onExtras()
     rail = CreateObject("roSGNode", "PosterRail")
     rail.title = asText(aaGet(collection, "name", "Collection")) + " collection"
     rail.layout = "portrait" : rail.loop = false
+    rail.alwaysCaption = true
     rail.items = m.collectionItems
     rail.translation = [0, 0]
     rail.focusCol = -1

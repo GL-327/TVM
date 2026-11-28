@@ -156,7 +156,7 @@ function settingsLabel(parent as Object, value as String, x as Integer, y as Int
   return node
 end function
 
-sub settingPlate(parent as Object, x as Integer, y as Integer, w as Integer, h as Integer, tint as String, shape = "card" as String)
+sub settingPlate(parent as Object, x as Integer, y as Integer, w as Integer, h as Integer, tint as String, shape = "card" as String, focusRing = false as Boolean)
   node = CreateObject("roSGNode", "Poster")
   node.uri = "pkg:/images/glass/" + shape + "-fill.9.png"
   node.width = w : node.height = h : node.translation = [x, y] : node.blendColor = tint
@@ -165,6 +165,13 @@ sub settingPlate(parent as Object, x as Integer, y as Integer, w as Integer, h a
   rim.uri = "pkg:/images/glass/" + shape + ".9.png"
   rim.width = w : rim.height = h : rim.translation = [x, y]
   parent.appendChild(rim)
+  if focusRing
+    ring = CreateObject("roSGNode", "Poster")
+    ring.uri = "pkg:/images/glass/focus-ring.9.png"
+    ring.width = w + 28 : ring.height = h + 28 : ring.translation = [x - 14, y - 14]
+    ring.blendColor = tvmFocus()
+    parent.appendChild(ring)
+  end if
 end sub
 
 sub settingsIcon(parent as Object, name as String, x as Integer, y as Integer, color as String)
@@ -182,30 +189,34 @@ sub paintSettings()
   end for
   m.sections = categories()
   if m.category >= m.sections.Count() then m.category = 0
-  settingsLabel(m.nav, "Settings", 0, 0, 960, 116, tvmFontScreenTitle(), tvmText())
-  searchColor = tvmGlassTint()
-  if m.focusSide and m.category = -1 then searchColor = tvmGlassTintFocused()
-  settingPlate(m.nav, 0, 158, 920, 108, searchColor, "pill")
-  settingsIcon(m.nav, "search", 32, 186, tvmMuted())
+  backArrow = CreateObject("roSGNode", "Poster")
+  backArrow.uri = "pkg:/images/icons/back.png" : backArrow.width = 44 : backArrow.height = 44 : backArrow.translation = [0, 34] : backArrow.blendColor = tvmText()
+  m.nav.appendChild(backArrow)
+  settingsLabel(m.nav, "Settings", 64, 0, 620, 112, tvmFontScreenTitle(), tvmText())
+  searchTint = "0x12141AE8"
+  if m.focusSide and m.category = -1 then searchTint = tvmGlassTintFocused()
+  settingPlate(m.nav, 0, 152, 680, 96, searchTint, "tab", m.focusSide and m.category = -1)
+  settingsIcon(m.nav, "search", 28, 174, tvmMuted())
   query = m.top.query.Trim()
   search = "Search settings"
   if query <> "" then search = query
-  settingsLabel(m.nav, search, 105, 158, 780, 108, tvmFontLabel(), tvmText())
+  settingsLabel(m.nav, search, 92, 152, 560, 96, tvmFontLabel(), tvmMuted())
   first = 0
   if m.category > 11 then first = m.category - 11
   lastCategory = first + 11
   if lastCategory >= m.sections.Count() then lastCategory = m.sections.Count() - 1
   for i = first to lastCategory
-    y = 310 + (i - first) * 125
+    y = 286 + (i - first) * 108
     color = tvmMuted()
     if i = m.category
-      tint = tvmGlassTint()
-      if m.focusSide then tint = "0xF5F7FAFF" : color = "0x111318FF"
-      settingPlate(m.nav, 0, y, 920, 104, tint, "pill")
-      if not m.focusSide then color = tvmText()
+      rowFocused = m.focusSide
+      tint = "0x1A1D25FF"
+      if rowFocused then tint = "0x242A38FF"
+      settingPlate(m.nav, 0, y, 680, 92, tint, "tab", rowFocused)
+      color = tvmText()
     end if
-    settingsIcon(m.nav, m.sections[i].icon, 32, y + 26, color)
-    settingsLabel(m.nav, m.sections[i].name, 105, y, 780, 104, tvmFontLabel(), color)
+    settingsIcon(m.nav, m.sections[i].icon, 28, y + 20, color)
+    settingsLabel(m.nav, m.sections[i].name, 92, y, 560, 92, tvmFontLabel(), color)
   end for
   rows = []
   heading = "Search settings"
@@ -244,7 +255,8 @@ sub paintSettings()
   last = first + 7
   if last >= rows.Count() then last = rows.Count() - 1
   card = CreateObject("roSGNode", "GlassPanel")
-  if m.global <> invalid then card.backdropUri = asText(m.global.trendingHeroUri)
+  card.shape = "panel"
+  card.tintColor = "0x12141AE6"
   card.width = 2420 : card.height = (last - first + 1) * 176 : card.translation = [0, 252]
   m.panel.appendChild(card)
   for i = first to last
@@ -261,7 +273,7 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
     line.color = "0xFFFFFF15" : line.width = 2340 : line.height = 2 : line.translation = [40, y]
     m.panel.appendChild(line)
   end if
-  if focused then settingPlate(m.panel, 12, y + 7, 2396, 162, tvmSurfaceHover())
+  if focused then settingPlate(m.panel, 10, y + 6, 2400, 164, tvmSurfaceHover(), "tab", true)
   label = row.label
   if row.area <> invalid and m.top.query <> "" then label = row.area + "  ·  " + label
   settingsLabel(m.panel, label, 56, y + 16, 1420, 74, tvmFontLabel(), tvmText())
@@ -270,14 +282,14 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
   value = activeSetting(row)
   if row.type = "switch" or row.type = "extra" or row.type = "deviceSwitch" or row.type = "home"
     if row.type = "home" then settingsLabel(m.panel, "< Up    Down >", 1620, y + 46, 550, 88, tvmFontMeta(), tvmMuted())
-    track = tvmSurfaceHover()
+    track = "0xFFFFFF22"
     if value = true then track = tvmAccentBlue()
-    settingPlate(m.panel, 2180, y + 50, 138, 76, track, "pill")
-    offset = 2189
-    if value = true then offset = 2255
+    settingPlate(m.panel, 2220, y + 61, 100, 54, track, "pill")
+    offset = 2226
+    if value = true then offset = 2272
     dot = CreateObject("roSGNode", "Poster")
     dot.uri = "pkg:/images/glass/dot.png"
-    dot.width = 58 : dot.height = 58 : dot.translation = [offset, y + 59]
+    dot.width = 42 : dot.height = 42 : dot.translation = [offset, y + 67]
     m.panel.appendChild(dot)
     return
   end if
@@ -285,12 +297,12 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
     selected = settingIndex(row.values, value)
     count = row.labels.Count()
     width = 240
-    settingPlate(m.panel, 2340 - count * width, y + 46, count * width, 88, tvmBg())
+    settingPlate(m.panel, 2340 - count * width, y + 46, count * width, 88, tvmBg(), "tab")
     for j = 0 to count - 1
       segmentX = 2340 - (count - j) * width
       color = tvmMuted()
       if j = selected
-        settingPlate(m.panel, segmentX + 4, y + 50, width - 8, 80, "0xF5F7FAFF")
+        settingPlate(m.panel, segmentX + 4, y + 50, width - 8, 80, "0xF5F7FAFF", "tab")
         color = "0x12141AFF"
       end if
       item = settingsLabel(m.panel, row.labels[j], segmentX, y + 46, width, 88, tvmFontMeta(), color)
@@ -307,7 +319,7 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
     pillW = Int(Len(control) * 20) + 96
     if pillW < 220 then pillW = 220
     if pillW > 640 then pillW = 640
-    settingPlate(m.panel, 2340 - pillW, y + 46, pillW, 84, tvmGlassTint(), "pill")
+    settingPlate(m.panel, 2340 - pillW, y + 46, pillW, 84, tvmGlassTint(), "tab")
     valueLabel = settingsLabel(m.panel, control, 2340 - pillW + 16, y + 46, pillW - 32, 84, tvmFont("semibold", 30), tvmText())
     valueLabel.horizAlign = "center"
   else

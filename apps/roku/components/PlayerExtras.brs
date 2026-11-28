@@ -10,17 +10,17 @@ sub initPlayerExtras()
   upBg = m.top.findNode("upBg")
   if upBg <> invalid then upBg.color = tvmBgElevated()
   upMask = m.top.findNode("upMask")
-  if upMask <> invalid then upMask.maskSize = [320 * tvmUiScale(), 180 * tvmUiScale()]
+  if upMask <> invalid then upMask.maskSize = [256 * tvmUiScale(), 144 * tvmUiScale()]
   m.upPlay = m.top.findNode("upPlay") : m.upCancel = m.top.findNode("upCancel")
   m.upPlay.label = "Play now" : m.upCancel.label = "Cancel"
-  m.upPlay.variant = "glassPill" : m.upPlay.active = true
-  m.upCancel.variant = "glassPill"
-  m.upPlay.pillWidth = 460 : m.upCancel.pillWidth = 460
-  m.upPlay.pillHeight = 96 : m.upCancel.pillHeight = 96
+  m.upPlay.variant = "glassPill" : m.upPlay.pillShape = "tab" : m.upPlay.active = true
+  m.upCancel.variant = "glassPill" : m.upCancel.pillShape = "tab"
+  m.upPlay.pillWidth = 220 : m.upCancel.pillWidth = 220
+  m.upPlay.pillHeight = 72 : m.upCancel.pillHeight = 72
   upTitle = m.top.findNode("upTitle")
-  upTitle.font = tvmFontLabel() : upTitle.color = tvmText()
+  upTitle.font = tvmFont("bold", tvmTypeSize(28)) : upTitle.color = tvmText()
   upCountdown = m.top.findNode("upCountdown")
-  upCountdown.font = tvmFont("medium", tvmTypeSize(tvmTypeMeta())) : upCountdown.color = tvmMuted()
+  upCountdown.font = tvmFont("semibold", tvmTypeSize(22)) : upCountdown.color = "0x7BA4FFFF"
   m.extrasTick = m.top.findNode("extrasTick")
   m.extrasTick.observeField("fire", "onExtrasTick")
   m.watchClock = CreateObject("roTimespan") : m.watchClock.Mark()

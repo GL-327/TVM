@@ -54,7 +54,7 @@ end function
 
 sub onEventsLoaded(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.eventsTask or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.eventsTask) or task.profileId <> m.profileId then return
   if m.homeNode = invalid or not task.ok then return
   events = aaArray(task.json, "events")
   if events.Count() > 0
@@ -69,6 +69,12 @@ sub updateBackHint()
   entry = activeEntry(m.stack)
   screen = visibleScreen(m.stack)
   topLevel = screen.name = "home" or screen.name = "start" or screen.name = "live" or screen.name = "library"
+  if screen.name = "account" and entry.kind <> "modal"
+    phase = ""
+    if m.accountNode <> invalid then phase = asText(m.accountNode.phase)
+    accountCanBack = (phase = "privacy" or phase = "signin_email" or phase = "signin_password" or phase = "forgot" or Left(phase, 9) = "register_")
+    topLevel = not accountCanBack
+  end if
   if screen.name = "catalog"
     nav = asText(aaGet(screen.params, "navId", ""))
     topLevel = nav = "movies" or nav = "series"

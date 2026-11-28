@@ -29,38 +29,42 @@ sub init()
   m.picker = m.top.findNode("picker")
   m.seasonMenu = m.top.findNode("seasonMenu")
   m.kicker.font = tvmFont("bold", tvmTypeSize(22))
-  m.title.font = tvmFont("bold", tvmTypeSize(96))
+  m.title.font = tvmFont("bold", tvmTypeSize(92))
   if m.imdbTag <> invalid then m.imdbTag.font = tvmFont("bold", tvmTypeSize(24))
   m.imdb.font = tvmFont("semibold", tvmTypeSize(30))
-  m.meta.font = tvmFont("medium", tvmTypeSize(36))
+  m.meta.font = tvmFont("medium", tvmTypeSize(32))
   qBadge = m.top.findNode("qualityBadge")
   if qBadge <> invalid then qBadge.font = tvmFont("semibold", tvmTypeSize(24))
-  m.synopsis.font = tvmFont("regular", tvmTypeSize(34))
+  m.synopsis.font = tvmFont("regular", tvmTypeSize(30))
   if m.posterMask <> invalid then m.posterMask.maskSize = [358 * tvmUiScale(), 538 * tvmUiScale()]
   if m.global <> invalid
     if m.global.hasField("rokuPrefs") then m.global.observeField("rokuPrefs", "onPrefsChange")
     if m.global.hasField("remoteFlags") then m.global.observeField("remoteFlags", "onPrefsChange")
   end if
   m.play.variant = "glassPill"
+  m.play.pillShape = "tab"
   m.play.accent = true
-  m.play.accentColor = "0x2F6BFFF2"
+  m.play.accentColor = "0x2F6BFFFF"
   m.play.iconUri = "pkg:/images/icons/play.png"
-  m.play.pillWidth = 0
-  m.play.pillHeight = 104
+  m.play.pillWidth = 260
+  m.play.pillHeight = 86
   m.play.label = "Play"
   if m.versionsBtn <> invalid
     m.versionsBtn.variant = "glassPill"
+    m.versionsBtn.pillShape = "tab"
     m.versionsBtn.pillWidth = 0
-    m.versionsBtn.pillHeight = 104
+    m.versionsBtn.pillHeight = 86
     m.versionsBtn.label = "Versions"
   end if
   m.imdbBtn.variant = "glassPill"
-  m.imdbBtn.pillWidth = 300
-  m.imdbBtn.pillHeight = 104
+  m.imdbBtn.pillShape = "pill"
+  m.imdbBtn.pillWidth = 290
+  m.imdbBtn.pillHeight = 86
   m.imdbBtn.label = ""
   m.save.variant = "glassPill"
+  m.save.pillShape = "tab"
   m.save.pillWidth = 0
-  m.save.pillHeight = 104
+  m.save.pillHeight = 86
   m.save.label = "Add to My List"
   m.seq = 0
   m.itemId = ""
@@ -82,7 +86,7 @@ sub init()
   m.episodeCards = []
   m.seriesLike = false
   m.watchOn = m.top.findNode("watchOn")
-  m.watchOn.variant = "glassPill" : m.watchOn.pillWidth = 0 : m.watchOn.pillHeight = 104 : m.watchOn.label = "Watch on"
+  m.watchOn.variant = "glassPill" : m.watchOn.pillShape = "tab" : m.watchOn.pillWidth = 0 : m.watchOn.pillHeight = 86 : m.watchOn.label = "Watch on"
   m.reviewDelay = m.top.findNode("reviewDelay")
   m.reviewDelay.observeField("fire", "showReviewPreview")
   m.top.findNode("reviewText").font = tvmFont("regular", 44)
@@ -105,9 +109,9 @@ sub buildActions()
   m.play.visible = (not m.seriesLike or m.episodes.Count() > 0)
   x = 0
   for each entry in m.actions
-    entry.node.translation = [x, 304]
+    entry.node.translation = [x, 268]
     if entry.id = "imdb" and m.imdbOverlay <> invalid
-      m.imdbOverlay.translation = [x + 28, 330]
+      m.imdbOverlay.translation = [x + 24, 289]
     end if
     x = x + entry.node.width + 20
   end for
@@ -139,7 +143,7 @@ sub clearPicker()
     while m.picker.getChildCount() > 0
       m.picker.removeChildIndex(0)
     end while
-    m.picker.translation = [112, 880]
+    m.picker.translation = [112, 1320]
   end if
   if m.seasonMenu <> invalid
     while m.seasonMenu.getChildCount() > 0
@@ -206,11 +210,13 @@ sub onItem()
     m.imdb.text = score + " /10"
     if m.imdbOverlay <> invalid then m.imdbOverlay.visible = true
     m.imdbBtn.label = ""
-    m.imdbBtn.pillWidth = 300
+    m.imdbBtn.pillShape = "pill"
+    m.imdbBtn.pillWidth = 290
   else
     m.imdb.text = ""
     if m.imdbOverlay <> invalid then m.imdbOverlay.visible = false
-    m.imdbBtn.pillWidth = 260
+    m.imdbBtn.pillShape = "tab"
+    m.imdbBtn.pillWidth = 0
     if m.seriesLike then m.imdbBtn.label = "IMDb reviews" else m.imdbBtn.label = "IMDb"
   end if
 
@@ -284,8 +290,8 @@ sub paintQualityBadge(item as Object)
   metaTextLen = Len(m.meta.text) * 19 + 40
   bx = metaTextLen
   if bx > 1850 then bx = 1850
-  bg.width = w : bg.translation = [bx, 220]
-  lbl.width = w - 32 : lbl.translation = [bx + 16, 224]
+  bg.width = w : bg.translation = [bx, 196]
+  lbl.width = w - 32 : lbl.translation = [bx + 16, 200]
   lbl.text = badge
   bg.visible = true : lbl.visible = true
 end sub
@@ -324,8 +330,9 @@ sub renderSeasonView(season as Integer)
 
   btn = CreateObject("roSGNode", "FocusButton")
   btn.variant = "glassPill"
+  btn.pillShape = "tab"
   btn.pillWidth = 0
-  btn.pillHeight = 88
+  btn.pillHeight = 84
   btn.label = "Season " + StrI(season).Trim() + "  ▾"
   btn.translation = [0, 0]
   m.picker.appendChild(btn)
@@ -335,14 +342,14 @@ sub renderSeasonView(season as Integer)
   epCount.text = StrI(m.episodes.Count()).Trim() + " episodes"
   epCount.font = tvmFont("medium", tvmTypeSize(30))
   epCount.color = tvmFaint()
-  epCount.translation = [btn.width + 28, 16]
+  epCount.translation = [btn.width + 28, 14]
   epCount.width = 400
   epCount.height = 56
   epCount.vertAlign = "center"
   m.picker.appendChild(epCount)
 
   m.episodesHost = CreateObject("roSGNode", "Group")
-  m.episodesHost.translation = [0, 120]
+  m.episodesHost.translation = [0, 108]
   m.picker.appendChild(m.episodesHost)
 
   if m.episodeCol >= m.episodes.Count() then m.episodeCol = 0
@@ -358,7 +365,7 @@ sub paintEpisodeWindow()
   end while
   m.episodeCards = []
   if m.episodes.Count() = 0 then return
-  visibleMax = 5
+  visibleMax = 4
   if m.episodeCol < m.episodeFirst then m.episodeFirst = m.episodeCol
   if m.episodeCol > m.episodeFirst + visibleMax - 1 then m.episodeFirst = m.episodeCol - visibleMax + 1
   if m.episodeFirst < 0 then m.episodeFirst = 0
@@ -378,7 +385,7 @@ sub paintEpisodeWindow()
     bg.shape = "card"
     bg.width = rowW
     bg.height = rowH
-    bg.tintColor = "0x10141DAB"
+    bg.tintColor = "0x12141ABD"
     rowGroup.appendChild(bg)
 
     ring = CreateObject("roSGNode", "Poster")
@@ -516,12 +523,12 @@ sub buildSeasonDropdown()
   bg.shape = "panel"
   bg.width = menuW
   bg.height = panelH
-  bg.tintColor = "0x151A24F0"
+  bg.tintColor = "0x131722FA"
   m.seasonMenu.appendChild(bg)
   for i = 0 to m.seasons.Count() - 1
     y = pad + i * rowH
     plate = CreateObject("roSGNode", "GlassPanel")
-    plate.shape = "pill"
+    plate.shape = "tab"
     plate.width = menuW - 24
     plate.height = rowH - 8
     plate.translation = [12, y + 4]
@@ -596,12 +603,13 @@ sub paintFocus()
     activeRow = (m.seasonMenuOpen and i = m.seasonMenuCol)
     row.plate.visible = activeRow
     if activeRow
-      row.plate.tintColor = "0xF5F7FAFF"
-      row.lbl.color = "0x111318FF"
-      row.rightLbl.color = "0x111318FF"
-    else
+      row.plate.tintColor = "0x242A38F2"
+      row.plate.focused = true
       row.lbl.color = tvmText()
-      row.rightLbl.color = tvmMuted()
+      row.rightLbl.color = tvmText()
+    else
+      row.lbl.color = tvmMuted()
+      row.rightLbl.color = tvmFaint()
     end if
   end for
   for each card in m.episodeCards
@@ -611,7 +619,7 @@ sub paintFocus()
     if epFocused
       card.bg.tintColor = tvmGlassTintFocused()
     else
-      card.bg.tintColor = "0x10141DAB"
+      card.bg.tintColor = "0x12141ABD"
     end if
   end for
   rememberFocus()

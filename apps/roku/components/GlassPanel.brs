@@ -32,9 +32,10 @@ sub layout()
     layer.width = w
     layer.height = h
   end for
-  m.blurMask.translation = [18, 18]
-  m.blurMask.maskSize = [w - 36, h - 36]
-  m.blurArt.width = w - 36 : m.blurArt.height = h - 36
+  m.blurMask.translation = [12, 12]
+  m.blurMask.maskSize = [w - 24, h - 24]
+  m.blurArt.width = w - 24 : m.blurArt.height = h - 24
+  m.blurArt.opacity = 0.22
   m.blurArt.uri = m.top.backdropUri
   m.shadow.translation = [-72, -72]
   m.shadow.width = w + 144
@@ -73,21 +74,18 @@ sub paint()
   if m.top.selected then m.rim.blendColor = "0xFFFFFFFF"
   m.rim.opacity = tvmGlassRimOpacity()
   if m.top.focused then m.rim.opacity = 1.0
-  m.glow.visible = (m.top.focused or m.top.active)
+  m.glow.visible = m.top.focused
   if m.top.focused
-    m.glow.opacity = 0.94
-    m.glow.blendColor = "0xCFE8FFFF"
-  else if m.top.active
-    m.glow.opacity = 0.36
-    m.glow.blendColor = "0xFFFFFFCC"
+    m.glow.opacity = 0.98
+    m.glow.blendColor = tvmFocus()
   end if
-  m.shadow.opacity = 0.78
-  if m.top.active and not m.top.focused then m.shadow.opacity = 0.45
-  if m.top.focused then m.shadow.opacity = 1.0
+  m.shadow.opacity = 0.55
+  if m.top.active and not m.top.focused then m.shadow.opacity = 0.30
+  if m.top.focused then m.shadow.opacity = 0.78
   m.bodyGradient.visible = not reduceT
-  m.bodyGradient.opacity = 0.85
-  if m.top.focused then m.bodyGradient.opacity = 1.0
+  m.bodyGradient.opacity = 0.55
+  if m.top.focused then m.bodyGradient.opacity = 0.85
   m.sheen.visible = not reduceT
-  m.sheen.opacity = 0.78
-  if m.top.focused then m.sheen.opacity = 1.0
+  m.sheen.opacity = 0.45
+  if m.top.focused then m.sheen.opacity = 0.75
 end sub

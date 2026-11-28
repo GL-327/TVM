@@ -302,12 +302,23 @@ function focusGrid() as Object
   if phase = "check_inbox" or phase = "verify" then return [["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"], ["btnLink"]]
   if phase = "forgot" then return [["btnPrimary"], ["btnSecondary1"]]
   if phase = "terms"
-    if m.termsPages.Count() > 1 then return [["btnPrevPage", "btnNextPage"], ["btnPrimary"], ["btnSecondary1"]]
-    return [["btnPrimary"], ["btnSecondary1"]]
+    row = []
+    if m.pageIndex > 0 then row.Push("btnPrevPage")
+    if m.pageIndex < m.termsPages.Count() - 1 then row.Push("btnNextPage")
+    grid = []
+    if row.Count() > 0 then grid.Push(row)
+    if not (m.top.busy = true) then grid.Push(["btnPrimary"])
+    grid.Push(["btnSecondary1"])
+    return grid
   end if
   if phase = "privacy"
-    if m.termsPages.Count() > 1 then return [["btnPrevPage", "btnNextPage"], ["btnPrimary"]]
-    return [["btnPrimary"]]
+    row = []
+    if m.pageIndex > 0 then row.Push("btnPrevPage")
+    if m.pageIndex < m.termsPages.Count() - 1 then row.Push("btnNextPage")
+    grid = []
+    if row.Count() > 0 then grid.Push(row)
+    grid.Push(["btnPrimary"])
+    return grid
   end if
   return []
 end function
@@ -315,6 +326,7 @@ end function
 sub paint()
   phase = asText(m.top.phase)
   if phase = "" then phase = "checking"
+  prevFocusId = asText(m.top.focusKey)
   busy = (m.top.busy = true)
   hideAllCardControls()
 
@@ -322,18 +334,39 @@ sub paint()
     m.phoneGroup.visible = true
     m.cardGroup.visible = false
     m.card.width = 3040
-    m.card.height = 1540
+    m.card.height = 1620
     m.card.translation = [400, 320]
-    m.lockup.translation = [400, 148]
+    m.lockup.translation = [400, 176]
     paintPhonePhase(busy)
-    applyFocusStyle(focusGrid())
+    grid = focusGrid()
+    reconcileFocusId(grid, prevFocusId)
+    applyFocusStyle(grid)
     return
   end if
 
   m.phoneGroup.visible = false
   m.cardGroup.visible = true
   paintSingleCardPhase(phase, busy)
-  applyFocusStyle(focusGrid())
+  grid = focusGrid()
+  reconcileFocusId(grid, prevFocusId)
+  applyFocusStyle(grid)
+end sub
+
+sub reconcileFocusId(grid as Object, targetId as String)
+  if targetId = "" or grid.Count() = 0 then return
+  r = 0
+  while r < grid.Count()
+    c = 0
+    while c < grid[r].Count()
+      if grid[r][c] = targetId
+        m.row = r
+        m.col = c
+        return
+      end if
+      c = c + 1
+    end while
+    r = r + 1
+  end while
 end sub
 
 sub paintPhonePhase(busy as Boolean)
@@ -675,7 +708,9 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
     m.card.height = cardH
     m.card.translation = [cardX, cardY]
   end if
-  m.lockup.translation = [cardX, 136]
+  lockupY = cardY - 144
+  if lockupY < 72 then lockupY = 72
+  m.lockup.translation = [cardX, lockupY]
   shiftY = cardY - 320
   m.cardGroup.translation = [0, shiftY]
 end sub
@@ -777,6 +812,9 @@ sub placeButton(btn as Object, x as Integer, y as Integer, w as Integer, label a
 end sub
 
 sub applyFocusStyle(grid as Object)
+  for each btn in [m.btnUseForm, m.btnNewCode, m.btnPhonePrivacy, m.btnChipChange, m.btnPrimary, m.btnShowPass, m.btnForgot, m.btnPrevPage, m.btnNextPage, m.btnSecondary1, m.btnSecondary2, m.btnLink]
+    btn.hasFocusStyle = false
+  end for
   if grid.Count() = 0
     m.top.focusKey = ""
     return
@@ -816,6 +854,21 @@ sub applyFocusStyle(grid as Object)
   if focusedId = "btnSecondary1" then m.btnSecondary1.hasFocusStyle = true
   if focusedId = "btnSecondary2" then m.btnSecondary2.hasFocusStyle = true
   if focusedId = "btnLink" then m.btnLink.hasFocusStyle = true
+
+  ' Only the currently focused CTA button wears the vivid electric blue accent pill;
+  ' unfocused primary buttons drop their accent fill/rim so one item looks selected at a time.
+  if focusedId = "btnUseForm"
+    m.btnUseForm.accent = true
+    m.btnUseForm.accentColor = "0x2F6BFFF2"
+  else
+    m.btnUseForm.accent = false
+  end if
+  if focusedId = "btnPrimary" and not (m.btnPrimary.disabled = true)
+    m.btnPrimary.accent = true
+    m.btnPrimary.accentColor = "0x2F6BFFF2"
+  else
+    m.btnPrimary.accent = false
+  end if
 end sub
 
 sub emit(kind as String)

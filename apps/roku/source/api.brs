@@ -9,6 +9,14 @@ function encodeQuery(value as String) as String
   return xfer.Escape(value)
 end function
 
+function isSameTask(a as Dynamic, b as Dynamic) as Boolean
+  if a = invalid or b = invalid then return false
+  if a.hasField("requestId") and b.hasField("requestId")
+    if a.requestId <> "" and b.requestId <> "" then return a.requestId = b.requestId
+  end if
+  return a.isSameNode(b)
+end function
+
 function startApiGet(url as String, callback as String) as Object
   return startApiRequest(url, "GET", "", callback)
 end function

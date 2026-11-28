@@ -153,7 +153,7 @@ sub onItem()
   paintQualityBadge(item, spoilerHidden)
   onFocusStyle()
 
-  if ratio > 0
+  if m.landscape and ratio > 0
     if ratio > 1 then ratio = 1
     m.progressTrack.visible = true
     m.progressFill.visible = true
@@ -235,9 +235,11 @@ sub onFocusStyle()
   if currentLift <> invalid then fromLift = currentLift
   fromOp = m.body.opacity
 
-  m.glow.visible = focused
+  m.glow.visible = false
   m.ring.visible = focused
   m.caption.visible = (not m.landscape) and (focused or m.top.alwaysCaption = true or loadFlag("posterTitles"))
+  m.caption.color = tvmMuted()
+  if focused then m.caption.color = tvmText()
   m.caption.wrap = focused
   m.caption.maxLines = 1
   if focused then m.caption.maxLines = 2
@@ -247,7 +249,7 @@ sub onFocusStyle()
       toLift = [0.0, -1.0 * tvmFocusLift()]
     end if
   else if dimmed
-    toOp = 0.5
+    toOp = 1.0
   end if
   if not focused
     m.focusAnim.control = "stop"

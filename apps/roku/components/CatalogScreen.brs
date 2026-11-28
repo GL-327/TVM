@@ -10,6 +10,8 @@ sub init()
   m.empty = m.top.findNode("empty")
   m.loading = m.top.findNode("loading")
   m.title.font = tvmFont("bold", tvmTypeSize(84))
+  kicker = m.top.findNode("kicker")
+  if kicker <> invalid then kicker.font = tvmFont("semibold", tvmTypeSize(24))
   m.loading.font = tvmFontSecondary()
   m.nav.activeId = "library"
   m.zone = "rail"
@@ -26,6 +28,7 @@ sub onNavId()
 end sub
 
 sub onProfileName()
+  if m.global <> invalid and m.global.hasField("profileName") and asText(m.top.profileName) <> "" then m.global.profileName = m.top.profileName
   if m.nav <> invalid then m.nav.profileName = m.top.profileName
 end sub
 

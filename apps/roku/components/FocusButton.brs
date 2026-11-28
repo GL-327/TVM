@@ -38,7 +38,8 @@ sub layout()
 
   if variant = "primary"
     setBox(496, 160, 480, 144)
-    m.bg.tintColor = "0x2F6BFF8C"
+    m.bg.shape = "tab"
+    m.bg.tintColor = "0x2F6BFFFF"
     m.text.color = tvmText()
     m.text.translation = [48, 44]
     m.sub.visible = false
@@ -85,6 +86,7 @@ sub layout()
     m.sub.visible = false
   else if variant = "key"
     setBox(176, 128, 160, 112)
+    m.bg.shape = "tab"
     m.bg.tintColor = tvmSurface()
     m.text.color = tvmText()
     m.text.horizAlign = "center"
@@ -93,6 +95,7 @@ sub layout()
     m.sub.visible = false
   else if variant = "keywide"
     setBox(400, 128, 384, 112)
+    m.bg.shape = "tab"
     m.bg.tintColor = tvmSurface()
     m.text.color = tvmText()
     m.text.horizAlign = "center"
@@ -110,25 +113,25 @@ sub layout()
     m.text.visible = false
     m.sub.visible = false
   else if variant = "transport"
-    setBox(176, 176, 160, 160)
-    m.bg.visible = true
-    m.bg.tintColor = "0xFFFFFF18"
-    m.bg.shape = "card"
+    setBox(144, 144, 128, 128)
+    m.bg.visible = false
+    m.bg.tintColor = "0x00000000"
+    m.bg.shape = "tab"
     m.glyph.visible = true
-    m.glyph.width = 72
-    m.glyph.height = 72
-    m.glyph.translation = [52, 52]
+    m.glyph.width = 64
+    m.glyph.height = 64
+    m.glyph.translation = [40, 40]
     m.text.visible = false
     m.sub.visible = false
   else if variant = "transportPlay"
-    setBox(208, 208, 192, 192)
-    m.bg.visible = true
-    m.bg.tintColor = "0xFFFFFF2E"
-    m.bg.shape = "card"
+    setBox(160, 160, 144, 144)
+    m.bg.visible = false
+    m.bg.tintColor = "0x00000000"
+    m.bg.shape = "tab"
     m.glyph.visible = true
-    m.glyph.width = 80
-    m.glyph.height = 80
-    m.glyph.translation = [64, 64]
+    m.glyph.width = 72
+    m.glyph.height = 72
+    m.glyph.translation = [44, 44]
     m.text.visible = false
     m.sub.visible = false
   else if variant = "ribbon"
@@ -212,7 +215,7 @@ sub onFocusStyle()
     paintGlassPill()
     return
   end if
-  if variant = "row" or variant = "season" or variant = "primary" or variant = "pill" then m.ring.visible = false
+  if variant = "row" or variant = "season" or variant = "primary" or variant = "pill" or variant = "key" or variant = "keywide" or variant = "transport" or variant = "transportPlay" then m.ring.visible = false
 
   if variant = "watchnow"
     m.top.scale = [1.0, 1.0]
@@ -265,34 +268,32 @@ sub onFocusStyle()
   end if
 
   if variant = "primary"
+    m.bg.visible = true
     if focused
-      m.bg.tintColor = tvmFocus()
+      m.bg.tintColor = "0x427BFFFF"
     else
-      m.bg.tintColor = "0x2F6BFF8C"
+      m.bg.tintColor = "0x2F6BFFFF"
     end if
   else if variant = "row" or variant = "season"
+    m.bg.visible = true
     if focused
       m.bg.tintColor = tvmSurfaceHover()
     else
       m.bg.tintColor = tvmSurface()
     end if
   else if variant = "pill" or variant = "key" or variant = "keywide"
+    m.bg.visible = true
     if focused
-      m.bg.tintColor = "0x3A3A3AFF"
+      m.bg.tintColor = "0x2E3444FF"
     else
-      m.bg.tintColor = tvmSurfaceHover()
+      m.bg.tintColor = "0x12141AD8"
     end if
-  else if variant = "transport"
+  else if variant = "transport" or variant = "transportPlay"
+    m.bg.visible = focused
     if focused
-      m.bg.tintColor = "0xFFFFFF36"
+      m.bg.tintColor = "0xFFFFFF26"
     else
-      m.bg.tintColor = "0xFFFFFF18"
-    end if
-  else if variant = "transportPlay"
-    if focused
-      m.bg.tintColor = "0xFFFFFF59"
-    else
-      m.bg.tintColor = "0xFFFFFF2E"
+      m.bg.tintColor = "0x00000000"
     end if
   end if
 end sub
@@ -308,17 +309,19 @@ end sub
 ' ---------------------------------------------------------------------------
 function glassPillWidth() as Integer
   if m.top.pillWidth > 0 then return m.top.pillWidth
-  size = tvmTypeSize(38)
-  w = Int(Len(m.top.label) * size * 0.56) + 128
-  if m.top.iconUri <> invalid and m.top.iconUri <> "" then w = w + 48
-  if w < 220 then w = 220
+  size = tvmTypeSize(32)
+  w = Int(Len(m.top.label) * size * 0.56) + 92
+  if m.top.iconUri <> invalid and m.top.iconUri <> "" then w = w + 38
+  if w < 168 then w = 168
   return w
 end function
 
 sub layoutGlassPill()
   w = glassPillWidth()
   h = m.top.pillHeight
-  if h <= 0 then h = 112
+  if h <= 0 then h = 88
+  shape = m.top.pillShape
+  if shape <> "pill" and shape <> "tab" then shape = "tab"
   m.bg.visible = false
   m.ring.visible = false
   m.text.visible = false
@@ -329,13 +332,12 @@ sub layoutGlassPill()
   m.top.scaleRotateCenter = [w / 2, h / 2]
   m.pill.visible = true
   m.pill.scaleRotateCenter = [w / 2, h / 2]
-  m.pillGlass.shape = "pill"
+  m.pillGlass.shape = shape
   m.pillGlass.width = w
   m.pillGlass.height = h
-  m.pillGlyph.width = 36
-  m.pillGlyph.height = 36
-  m.pillGlyph.translation = [44, Int((h - 36) / 2)]
-  m.pillText.font = tvmFont("semibold", tvmTypeSize(38))
+  m.pillGlyph.width = 28
+  m.pillGlyph.height = 28
+  m.pillText.font = tvmFont("semibold", tvmTypeSize(32))
   m.pillText.width = w
   m.pillText.height = h
   m.pillText.translation = [0, 0]
@@ -354,6 +356,9 @@ sub paintGlassPill()
   pressed = m.top.pressed = true
   disabled = m.top.disabled = true
   accent = m.top.accent = true
+  w = glassPillWidth()
+  h = m.top.pillHeight
+  if h <= 0 then h = 88
 
   m.pillGlass.focused = focused
   m.pillGlass.active = m.top.active
@@ -377,9 +382,8 @@ sub paintGlassPill()
     m.pillGlass.visible = false
     m.pillText.color = tvmMuted()
   else
-    ' Only the focused, chosen or blue button wears glass: a resting secondary button is plain text, so moving off
-    ' it clearly unselects it (the glass rim alone read as still selected on a real TV).
-    m.pillGlass.visible = focused or pressed or accent or m.top.active = true
+    ' Standalone secondary buttons show resting dark glass; quiet capsule tabs show plain text until focused/active.
+    m.pillGlass.visible = (m.top.quiet <> true) or focused or pressed or accent or (m.top.active = true)
   end if
   m.pill.opacity = 1.0
   if disabled then m.pill.opacity = 0.4
@@ -387,11 +391,19 @@ sub paintGlassPill()
   m.pillGlyph.visible = (uri <> "")
   if uri <> "" then m.pillGlyph.uri = uri
   m.pillGlyph.blendColor = m.pillText.color
-  m.pillText.width = glassPillWidth()
-  m.pillText.translation = [0, 0]
   if uri <> ""
-    m.pillText.width = glassPillWidth() - 52
-    m.pillText.translation = [44, 0]
+    textW = Int(Len(m.top.label) * tvmTypeSize(32) * 0.54)
+    blockW = 28 + 12 + textW
+    startX = Int((w - blockW) / 2)
+    if startX < 28 then startX = 28
+    m.pillGlyph.translation = [startX, Int((h - 28) / 2)]
+    m.pillText.horizAlign = "left"
+    m.pillText.width = w - startX - 40
+    m.pillText.translation = [startX + 40, 0]
+  else
+    m.pillText.horizAlign = "center"
+    m.pillText.width = w
+    m.pillText.translation = [0, 0]
   end if
 
   showDisabledHint = disabled and not (m.top.hideDisabledHint = true)

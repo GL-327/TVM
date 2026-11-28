@@ -51,9 +51,10 @@
     <Rectangle width="3840" height="2160" color="0x000000FF" />
     <Video id="video" width="3840" height="2160" />
     <Group id="chrome">
-      <Rectangle width="3840" height="320" color="0x000000D6" />
-      <Rectangle width="3840" height="200" translation="[0, 280]" color="0x00000088" />
-      <Rectangle width="3840" height="160" translation="[0, 440]" color="0x00000044" />
+      <Rectangle width="3840" height="160" color="0x000000B8" />
+      <Rectangle width="3840" height="100" translation="[0, 160]" color="0x00000078" />
+      <Rectangle width="3840" height="90" translation="[0, 260]" color="0x00000040" />
+      <Rectangle width="3840" height="80" translation="[0, 350]" color="0x00000018" />
       <FocusButton id="back" translation="[112, 64]" />
       <Label id="kicker" text="NOW PLAYING" translation="[1020, 52]" width="1800" horizAlign="center" color="0xFFFFFF99" />
       <Label id="heading" translation="[1020, 96]" width="1800" horizAlign="center" color="0xF5F7FAFF" maxLines="1" />
@@ -62,32 +63,38 @@
       <Poster width="3840" height="920" translation="[0, 1240]" uri="pkg:/images/chrome/details-vignette-bottom.png" />
       <Rectangle width="3840" height="240" translation="[0, 1920]" color="0x07080BAA" />
       <GlassPanel id="transportShelf" shape="panel" width="3520" height="400" translation="[160, 1680]" visible="false" />
-      <Rectangle id="barRing" width="3232" height="44" translation="[304, 1814]" color="0x00000000" />
-      <Poster id="barTrack" uri="pkg:/images/glass/progress.9.png" width="3200" height="12" translation="[320, 1830]" blendColor="0xFFFFFF38" />
-      <Poster id="barGlow" uri="pkg:/images/glass/progress.9.png" width="8" height="24" translation="[320, 1824]" blendColor="0x2F6BFF66" />
-      <Poster id="barFill" uri="pkg:/images/glass/progress.9.png" width="8" height="12" translation="[320, 1830]" blendColor="0x5B92FFFF" />
-      <Poster id="barThumb" uri="pkg:/images/glass/dot.png" width="32" height="32" translation="[304, 1820]" blendColor="0xFFFFFFFF" />
+      <Group id="barRing" translation="[304, 1814]" visible="false">
+        <Rectangle width="3232" height="44" color="0xFFFFFF14" />
+        <Rectangle width="3232" height="3" translation="[0, 0]" color="0xF5F5F5FF" />
+        <Rectangle width="3232" height="3" translation="[0, 41]" color="0xF5F5F5FF" />
+        <Rectangle width="3" height="44" translation="[0, 0]" color="0xF5F5F5FF" />
+        <Rectangle width="3" height="44" translation="[3229, 0]" color="0xF5F5F5FF" />
+      </Group>
+      <Poster id="barTrack" uri="pkg:/images/glass/progress.9.png" width="3200" height="8" translation="[320, 1832]" blendColor="0xFFFFFF38" />
+      <Poster id="barGlow" uri="pkg:/images/glass/progress.9.png" width="8" height="16" translation="[320, 1828]" blendColor="0x2F6BFF66" />
+      <Poster id="barFill" uri="pkg:/images/glass/progress.9.png" width="8" height="8" translation="[320, 1832]" blendColor="0x4B7BFFFF" />
+      <Poster id="barThumb" uri="pkg:/images/glass/dot.png" width="30" height="30" translation="[305, 1821]" blendColor="0xFFFFFFFF" />
       <Label id="time" translation="[112, 1810]" width="192" height="52" vertAlign="center" color="0xF5F7FAFF" />
       <Label id="timeDur" translation="[3540, 1810]" width="200" height="52" horizAlign="right" vertAlign="center" color="0xA9B0BCFF" />
       <FocusButton id="ccBtn" translation="[112, 1936]" />
-      <FocusButton id="rewind" translation="[1616, 1900]" />
-      <FocusButton id="pause" translation="[1832, 1884]" />
-      <FocusButton id="forward" translation="[2072, 1900]" />
+      <FocusButton id="rewind" translation="[1648, 1900]" />
+      <FocusButton id="pause" translation="[1840, 1892]" />
+      <FocusButton id="forward" translation="[2048, 1900]" />
       <FocusButton id="nextUp" translation="[2920, 1936]" visible="false" />
       <Rectangle id="buffer" width="3840" height="6" translation="[0, 0]" color="0x5B92FFCC" />
     </Group>
     <Label id="status" translation="[112, 1680]" width="3616" color="0xF5F7FAFF" />
     <FocusButton id="skipRecap" translation="[3280, 1690]" visible="false" />
-    <Group id="upCard" translation="[2680, 1340]" visible="false">
-      <Rectangle id="upBg" width="1048" height="440" color="0x121620D8" visible="false" />
-      <GlassPanel width="1048" height="440" shape="panel" tintColor="0x121620E6" />
-      <MaskGroup id="upMask" translation="[40, 40]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[280, 158]">
-        <Poster id="upImage" width="280" height="158" loadDisplayMode="scaleToZoom" />
+    <Group id="upCard" translation="[2848, 1516]" visible="false">
+      <Rectangle id="upBg" width="880" height="268" color="0x121620D8" visible="false" />
+      <GlassPanel width="880" height="268" shape="panel" tintColor="0x12141AE8" />
+      <MaskGroup id="upMask" translation="[28, 62]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[128, 72]">
+        <Poster id="upImage" width="256" height="144" loadDisplayMode="scaleToZoom" />
       </MaskGroup>
-      <Label id="upTitle" translation="[356, 40]" width="652" height="158" wrap="true" maxLines="3" />
-      <Label id="upCountdown" translation="[40, 224]" width="968" height="56" />
-      <FocusButton id="upPlay" translation="[40, 300]" />
-      <FocusButton id="upCancel" translation="[540, 300]" />
+      <Label id="upCountdown" translation="[308, 30]" width="540" height="36" />
+      <Label id="upTitle" translation="[308, 68]" width="540" height="72" wrap="true" maxLines="2" />
+      <FocusButton id="upPlay" translation="[308, 164]" />
+      <FocusButton id="upCancel" translation="[548, 164]" />
     </Group>
     <Timer id="extrasTick" duration="1" repeat="true" />
     <OrbitLoader id="orbit" translation="[1400, 760]" />

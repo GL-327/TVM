@@ -19,7 +19,7 @@ sub init()
 
   m.kicker.font = tvmFont("semibold", tvmTypeSize(24))
   m.heading.font = tvmFont("bold", tvmTypeSize(84))
-  m.sortLabel.font = tvmFont("semibold", tvmTypeSize(30))
+  m.sortLabel.font = tvmFont("semibold", tvmTypeSize(28))
   m.gateTitle.font = tvmFontTitle()
   m.gateBody.font = tvmFontBody()
   m.loading.font = tvmFontBody()
@@ -65,16 +65,16 @@ sub buildFilterBar()
     bg = CreateObject("roSGNode", "GlassPanel")
     bg.shape = "pill"
     bg.width = spec.w
-    bg.height = 76
+    bg.height = 68
     bg.translation = [x, 0]
     bg.visible = false
     m.filterItems.appendChild(bg)
 
     lbl = CreateObject("roSGNode", "Label")
     lbl.text = spec.label
-    lbl.font = tvmFont("semibold", tvmTypeSize(30))
+    lbl.font = tvmFont("semibold", tvmTypeSize(28))
     lbl.width = spec.w
-    lbl.height = 76
+    lbl.height = 68
     lbl.horizAlign = "center"
     lbl.vertAlign = "center"
     lbl.translation = [x, 0]
@@ -86,7 +86,7 @@ sub buildFilterBar()
   totalW = x + 8
   if m.filterGlass <> invalid then m.filterGlass.width = totalW
   if m.sortGlass <> invalid then m.sortGlass.translation = [totalW + 24, 0]
-  if m.sortLabel <> invalid then m.sortLabel.translation = [totalW + 48, 0]
+  if m.sortLabel <> invalid then m.sortLabel.translation = [totalW + 40, 0]
 end sub
 
 sub onProfile()
@@ -246,10 +246,10 @@ sub paintFocus()
   sortFocused = (m.zone = "controls" and m.filterCol = 3)
   if m.sortGlass <> invalid
     m.sortGlass.focused = sortFocused
-    if sortFocused then m.sortGlass.tintColor = "0xF5F7FAFF" else m.sortGlass.tintColor = tvmGlassTint()
+    if sortFocused then m.sortGlass.tintColor = tvmGlassTintFocused() else m.sortGlass.tintColor = tvmGlassTint()
   end if
   if m.sortLabel <> invalid
-    if sortFocused then m.sortLabel.color = "0x111318FF" else m.sortLabel.color = tvmText()
+    m.sortLabel.color = tvmText()
   end if
 
   r = 0
@@ -262,16 +262,16 @@ sub paintFocus()
     r = r + 1
   end while
   if m.zone = "rails" and m.railRow > 0
-    slideRails(548 - (m.railRow * 700))
+    slideRails(504 - (m.railRow * 700))
   else
-    slideRails(548)
+    slideRails(504)
   end if
 end sub
 
 sub slideRails(y as Float)
   if m.railsGroup = invalid then return
   current = m.railsGroup.translation
-  startY = 548
+  startY = 504
   if current <> invalid then startY = current[1]
   if Abs(startY - y) < 2 or m.railsAnim = invalid or m.railsInterp = invalid
     m.railsGroup.translation = [0, y]

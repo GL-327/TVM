@@ -319,7 +319,7 @@ function lcExtrasCollection(ctx as Object) as Object
   key = "collection_" + id
   cached = lcExtrasCache(key)
   if cached = invalid
-    query = "SELECT DISTINCT ?collectionLabel ?imdb ?filmLabel ?date WHERE { ?item wdt:P345 " + Chr(34) + id + Chr(34) + "; wdt:P179 ?collection. ?film wdt:P179 ?collection; wdt:P345 ?imdb; wdt:P31/wdt:P279* wd:Q11424. OPTIONAL { ?film wdt:P577 ?date. } SERVICE wikibase:label { bd:serviceParam wikibase:language " + Chr(34) + "en" + Chr(34) + ". } } ORDER BY ?date LIMIT 32"
+    query = "SELECT DISTINCT ?collectionLabel ?imdb ?filmLabel ?date WHERE { ?item wdt:P345 " + Chr(34) + id + Chr(34) + "; wdt:P179 ?collection. ?film wdt:P179 ?collection; wdt:P345 ?imdb; wdt:P31/wdt:P279* wd:Q11424. OPTIONAL { ?film wdt:P577 ?date. } SERVICE wikibase:label { bd:serviceParam wikibase:language " + Chr(34) + "en,mul" + Chr(34) + ". } } ORDER BY ?date LIMIT 32"
     rows = lcExtrasSparql(query)
     items = [] : seen = {} : name = ""
     for each row in rows
@@ -328,7 +328,10 @@ function lcExtrasCollection(ctx as Object) as Object
       if name = "" then name = collection
       if imdb <> "" and not seen.DoesExist(imdb) and collection = name
         seen[imdb] = true
-        items.Push({ id: imdb, title: lcExtrasBinding(row, "filmLabel"), kind: "movie", year: Int(Val(Left(lcExtrasBinding(row, "date"), 4))), poster: "https://images.metahub.space/poster/medium/" + imdb + "/img", playable: true })
+        ' Wikidata gives the bare item id (Q123) when a film has no English or multilingual label: show no caption then.
+        filmTitle = lcExtrasBinding(row, "filmLabel")
+        if CreateObject("roRegex", "^Q[0-9]+$", "").IsMatch(filmTitle) then filmTitle = ""
+        items.Push({ id: imdb, title: filmTitle, kind: "movie", year: Int(Val(Left(lcExtrasBinding(row, "date"), 4))), poster: "https://images.metahub.space/poster/medium/" + imdb + "/img", playable: true })
       end if
       if items.Count() >= 12 then exit for
     end for

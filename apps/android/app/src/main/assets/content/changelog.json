@@ -3,6 +3,73 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.7",
+      "date": "2026-11-28",
+      "title": "Roku, rebuilt to match the PC",
+      "highlights": [
+        "Every Roku screen now follows the Windows app: Home, Details, Live TV, Library, Search, Settings, player.",
+        "Roku sign-in works end to end: the QR code stays put and scans, and accepting the terms no longer freezes."
+      ],
+      "changes": [
+        {
+          "area": "Account",
+          "text": "The Roku sign-in QR code keeps the same code until it really expires, and is sharp enough to scan.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Account",
+          "text": "Roku no longer freezes on \"Saving...\" after you accept the terms, or on \"Starting...\" after sign-in.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Account",
+          "text": "Roku shows the TVM logo on sign-in instead of the old \"tvm stream\" label.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The Hunger Games and Doomsday intros play on Roku.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku Home, Details, Live TV, Library and Search use the Windows sizes, spacing and focus.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Settings",
+          "text": "Roku Settings, the profile menu and the player controls follow the Windows layout.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Details",
+          "text": "Films in a Roku collection row show their names instead of a code such as Q60834962.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.6",
       "date": "2026-11-28",
       "title": "Video plays on PCs without Vulkan",

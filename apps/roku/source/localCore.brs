@@ -185,12 +185,12 @@ function lcAaText(obj as Dynamic, key as String, fallback = "" as String) as Str
 end function
 
 function lcAaInt(obj as Dynamic, key as String, fallback = 0 as Integer) as Integer
-  val = lcAaGet(obj, key, invalid)
-  if val = invalid then return fallback
-  t = Type(val)
-  if t = "Integer" or t = "roInt" or t = "roInteger" then return val
-  if t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble" then return Int(val)
-  if t = "String" or t = "roString" then return Int(Val(val))
+  rawVal = lcAaGet(obj, key, invalid)
+  if rawVal = invalid then return fallback
+  t = Type(rawVal)
+  if t = "Integer" or t = "roInt" or t = "roInteger" then return rawVal
+  if t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble" then return Int(rawVal)
+  if t = "String" or t = "roString" then return Int(Val(rawVal))
   return fallback
 end function
 

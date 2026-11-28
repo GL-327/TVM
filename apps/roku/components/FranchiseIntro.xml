@@ -11,47 +11,109 @@
   <script type="text/brightscript" uri="FranchiseIntro.brs" />
   <children>
     <Group id="root">
-      <Rectangle id="bg" width="3840" height="2160" color="0x000000FF" />
-      <Group id="stage">
-        <Poster id="glow" uri="pkg:/images/intro/ember.png" width="2600" height="2600" translation="[620, -220]" scaleRotateCenter="[1300, 1300]" opacity="0" />
-        <Poster id="ring1" uri="pkg:/images/intro/ring.png" width="1600" height="1600" translation="[1120, 280]" scaleRotateCenter="[800, 800]" opacity="0" />
-        <Poster id="ring2" uri="pkg:/images/intro/ring.png" width="1600" height="1600" translation="[1120, 280]" scaleRotateCenter="[800, 800]" opacity="0" />
-        <Group id="embers" />
-        <Poster id="beam" uri="pkg:/images/intro/beam.png" width="3200" height="96" translation="[320, 1032]" scaleRotateCenter="[1600, 48]" opacity="0" />
-        <Group id="card" translation="[0, 900]" opacity="0">
-          <Label id="mainTitle" width="3840" height="220" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
-          <Label id="subTitle" translation="[0, 250]" width="3840" height="100" horizAlign="center" vertAlign="center" color="0xF5F5F5FF" />
-        </Group>
-        <Rectangle id="rule" translation="[1470, 1130]" width="900" height="6" color="0xFFFFFFFF" scaleRotateCenter="[450, 3]" opacity="0" />
+      <Rectangle id="bg" width="3840" height="2160" color="0x050202FF" />
+      <Group id="doomWall" visible="false">
+        <Rectangle width="4" height="2160" translation="[958, 0]" color="0xFFFFFF10" />
+        <Rectangle width="4" height="2160" translation="[1918, 0]" color="0xFFFFFF10" />
+        <Rectangle width="4" height="2160" translation="[2878, 0]" color="0xFFFFFF10" />
+        <Rectangle width="3840" height="4" translation="[0, 1078]" color="0xFFFFFF10" />
       </Group>
-      <Label id="skipHint" text="Press any key to skip" translation="[0, 1960]" width="3840" height="64" horizAlign="center" color="0xFFFFFF88" opacity="0" />
+      <Group id="stage">
+        <Poster id="glow" uri="pkg:/images/intro/ember.png" width="2800" height="2800" translation="[520, -320]" scaleRotateCenter="[1400, 1400]" opacity="0" />
+        <Group id="centerGroup" translation="[1920, 1080]" scaleRotateCenter="[0, 0]">
+          <Poster id="spokes" uri="pkg:/images/intro/spokes.png" width="1900" height="1900" translation="[-950, -950]" scaleRotateCenter="[950, 950]" opacity="0" />
+          <Poster id="runeOuter" uri="pkg:/images/intro/runes.png" width="1420" height="1420" translation="[-710, -710]" scaleRotateCenter="[710, 710]" opacity="0" />
+          <Poster id="runeInner" uri="pkg:/images/intro/runes.png" width="1120" height="1120" translation="[-560, -560]" scaleRotateCenter="[560, 560]" opacity="0" />
+          <Poster id="ring1" uri="pkg:/images/intro/ring.png" width="1120" height="1120" translation="[-560, -560]" scaleRotateCenter="[560, 560]" opacity="0" />
+          <Poster id="ring2" uri="pkg:/images/intro/ring.png" width="1120" height="1120" translation="[-560, -560]" scaleRotateCenter="[560, 560]" opacity="0" />
+          <Poster id="ring3" uri="pkg:/images/intro/ring.png" width="1120" height="1120" translation="[-560, -560]" scaleRotateCenter="[560, 560]" opacity="0" />
+          <Poster id="bird" uri="pkg:/images/intro/bird.png" width="840" height="840" translation="[-420, -440]" scaleRotateCenter="[420, 420]" opacity="0" />
+          <Poster id="maskLeft" uri="pkg:/images/intro/mask-left.png" width="520" height="910" translation="[-520, -455]" opacity="0" />
+          <Poster id="maskRight" uri="pkg:/images/intro/mask-half.png" width="520" height="910" translation="[0, -455]" opacity="0" />
+          <Poster id="seam" uri="pkg:/images/intro/beam.png" width="600" height="24" translation="[-300, -12]" scaleRotateCenter="[300, 12]" rotation="1.5708" opacity="0" />
+          <Poster id="eyes" uri="pkg:/images/intro/eyes.png" width="384" height="144" translation="[-192, -162]" scaleRotateCenter="[192, 72]" opacity="0" />
+        </Group>
+        <Group id="embers" />
+        <Rectangle id="flashRect" width="3840" height="2160" color="0xFFFFFF00" opacity="0" />
+        <Poster id="beam" uri="pkg:/images/intro/beam.png" width="3600" height="108" translation="[120, 1410]" scaleRotateCenter="[1800, 54]" opacity="0" />
+        <Group id="card" translation="[0, 1290]" scaleRotateCenter="[1920, 140]" opacity="0">
+          <Label id="kickerTitle" translation="[0, -72]" width="3840" height="64" horizAlign="center" vertAlign="center" color="0xA6FFB8FF" />
+          <Label id="shadowTitle" translation="[4, 6]" width="3840" height="190" horizAlign="center" vertAlign="center" color="0x000000CC" />
+          <Label id="mainTitle" width="3840" height="190" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
+          <Rectangle id="rule" translation="[1320, 206]" width="1200" height="4" color="0xFFFFFFFF" scaleRotateCenter="[600, 2]" opacity="0" />
+          <Rectangle id="diamond" translation="[1910, 198]" width="20" height="20" scaleRotateCenter="[10, 10]" rotation="0.7854" color="0xFFFFFFFF" opacity="0" />
+          <Label id="subTitle" translation="[0, 240]" width="3840" height="96" horizAlign="center" vertAlign="center" color="0xF5F5F5FF" />
+        </Group>
+      </Group>
+      <Rectangle id="topBar" width="3840" height="118" translation="[0, -118]" color="0x000000FF" />
+      <Rectangle id="botBar" width="3840" height="118" translation="[0, 2160]" color="0x000000FF" />
+      <Rectangle id="introCover" width="3840" height="2160" color="0x000000FF" opacity="1" />
+      <Label id="skipHint" text="Press any key to skip" translation="[0, 2052]" width="3840" height="56" horizAlign="center" color="0xFFFFFF99" opacity="0" />
     </Group>
     <Timer id="endTimer" repeat="false" />
+    <Animation id="coverFade" duration="0.45" easeFunction="outQuad" optional="true">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="introCover.opacity" />
+    </Animation>
+    <Animation id="barsIn" duration="0.6" easeFunction="outCubic" optional="true">
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, -118.0], [0.0, 0.0]]" fieldToInterp="topBar.translation" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, 2160.0], [0.0, 2042.0]]" fieldToInterp="botBar.translation" />
+    </Animation>
     <Animation id="glowIn" duration="1.4" easeFunction="outCubic" optional="true">
-      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.85]" fieldToInterp="glow.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.45, 0.45], [1.0, 1.0]]" fieldToInterp="glow.scale" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.72]" fieldToInterp="glow.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.55, 0.55], [1.05, 1.05]]" fieldToInterp="glow.scale" />
     </Animation>
-    <Animation id="ring1Go" delay="0.2" duration="1.9" easeFunction="outQuad" optional="true">
-      <FloatFieldInterpolator key="[0.0, 0.2, 1.0]" keyValue="[0.0, 0.95, 0.0]" fieldToInterp="ring1.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.15, 0.15], [1.5, 1.5]]" fieldToInterp="ring1.scale" />
+    <Animation id="centerLift" delay="2.15" duration="0.85" easeFunction="inOutCubic" optional="true">
+      <Vector2DFieldInterpolator id="centerLiftPos" key="[0.0, 1.0]" keyValue="[[1920.0, 1080.0], [1920.0, 780.0]]" fieldToInterp="centerGroup.translation" />
+      <Vector2DFieldInterpolator id="centerLiftScale" key="[0.0, 1.0]" keyValue="[[1.0, 1.0], [0.76, 0.76]]" fieldToInterp="centerGroup.scale" />
     </Animation>
-    <Animation id="ring2Go" delay="0.75" duration="1.9" easeFunction="outQuad" optional="true">
-      <FloatFieldInterpolator key="[0.0, 0.2, 1.0]" keyValue="[0.0, 0.7, 0.0]" fieldToInterp="ring2.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.15, 0.15], [1.3, 1.3]]" fieldToInterp="ring2.scale" />
+    <Animation id="ringReveal" delay="0.85" duration="1.15" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.7, 1.0]" keyValue="[0.0, 0.95, 1.0]" fieldToInterp="ring1.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.75, 0.75], [1.0, 1.0]]" fieldToInterp="ring1.scale" />
+      <FloatFieldInterpolator key="[0.0, 0.35, 1.0]" keyValue="[0.0, 0.5, 1.0]" fieldToInterp="bird.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.78, 0.78], [1.0, 1.0]]" fieldToInterp="bird.scale" />
     </Animation>
-    <Animation id="beamGo" delay="1.0" duration="1.2" easeFunction="outCubic" optional="true">
-      <FloatFieldInterpolator key="[0.0, 0.3, 1.0]" keyValue="[0.0, 1.0, 0.4]" fieldToInterp="beam.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.1, 1.0], [1.0, 1.0]]" fieldToInterp="beam.scale" />
+    <Animation id="spokesGo" delay="2.0" duration="1.3" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.14, 1.0]" keyValue="[0.0, 0.9, 0.18]" fieldToInterp="spokes.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.65, 0.65], [1.35, 1.35]]" fieldToInterp="spokes.scale" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.42]" fieldToInterp="spokes.rotation" />
     </Animation>
-    <Animation id="cardIn" delay="1.2" duration="0.9" easeFunction="outCubic" optional="true">
+    <Animation id="shockWave" delay="2.0" duration="1.15" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.08, 1.0]" keyValue="[0.0, 0.9, 0.0]" fieldToInterp="ring2.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.9, 0.9], [2.4, 2.4]]" fieldToInterp="ring2.scale" />
+      <FloatFieldInterpolator key="[0.0, 0.18, 0.3, 1.0]" keyValue="[0.0, 0.0, 0.7, 0.0]" fieldToInterp="ring3.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.9, 0.9], [2.1, 2.1]]" fieldToInterp="ring3.scale" />
+      <FloatFieldInterpolator key="[0.0, 0.06, 0.45, 1.0]" keyValue="[0.0, 0.55, 0.08, 0.0]" fieldToInterp="flashRect.opacity" />
+    </Animation>
+    <Animation id="doomMaskClose" delay="0.72" duration="1.05" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.45, 1.0]" keyValue="[0.0, 1.0, 1.0]" fieldToInterp="maskLeft.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.45, 1.0]" keyValue="[0.0, 1.0, 1.0]" fieldToInterp="maskRight.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[-760.0, -455.0], [-520.0, -455.0]]" fieldToInterp="maskLeft.translation" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[240.0, -455.0], [0.0, -455.0]]" fieldToInterp="maskRight.translation" />
+    </Animation>
+    <Animation id="doomRunesGo" delay="0.55" duration="3.2" easeFunction="linear" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.25, 0.55, 1.0]" keyValue="[0.0, 0.72, 0.95, 0.85]" fieldToInterp="runeOuter.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.25, 0.55, 1.0]" keyValue="[0.0, 0.65, 0.88, 0.8]" fieldToInterp="runeInner.opacity" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.48]" fieldToInterp="runeOuter.rotation" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, -0.68]" fieldToInterp="runeInner.rotation" />
+    </Animation>
+    <Animation id="doomEyesGo" delay="1.48" duration="2.1" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.15, 0.45, 1.0]" keyValue="[0.0, 0.95, 0.65, 0.15]" fieldToInterp="seam.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.14, 0.24, 0.34, 1.0]" keyValue="[0.0, 0.0, 1.0, 0.45, 1.0]" fieldToInterp="eyes.opacity" />
+    </Animation>
+    <Animation id="beamGo" delay="2.25" duration="0.95" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.18, 1.0]" keyValue="[0.0, 1.0, 0.0]" fieldToInterp="beam.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.12, 1.0], [1.05, 1.0]]" fieldToInterp="beam.scale" />
+    </Animation>
+    <Animation id="cardIn" delay="2.25" duration="0.65" easeFunction="outCubic" optional="true">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="card.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, 940.0], [0.0, 900.0]]" fieldToInterp="card.translation" />
+      <Vector2DFieldInterpolator id="cardScaleInterp" key="[0.0, 1.0]" keyValue="[[1.06, 1.06], [1.0, 1.0]]" fieldToInterp="card.scale" />
     </Animation>
-    <Animation id="ruleIn" delay="1.7" duration="0.8" easeFunction="outCubic" optional="true">
-      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="rule.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, 1.0], [1.0, 1.0]]" fieldToInterp="rule.scale" />
+    <Animation id="ruleIn" delay="2.35" duration="0.6" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.95]" fieldToInterp="rule.opacity" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="diamond.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.05, 1.0], [1.0, 1.0]]" fieldToInterp="rule.scale" />
     </Animation>
-    <Animation id="hintIn" delay="0.8" duration="0.6" optional="true">
+    <Animation id="hintIn" delay="0.7" duration="0.5" optional="true">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="skipHint.opacity" />
     </Animation>
     <Animation id="fadeOut" duration="0.45" optional="true">

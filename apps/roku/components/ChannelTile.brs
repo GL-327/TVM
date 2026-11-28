@@ -139,8 +139,7 @@ sub layout()
     h = 270
     m.top.width = w
     m.top.height = h + 66
-    m.shadow.visible = true
-    m.shadow.width = w + 144 : m.shadow.height = h + 144 : m.shadow.translation = [-72, -72]
+    m.shadow.visible = false
     m.ring.width = w + 32 : m.ring.height = h + 32 : m.ring.translation = [-16, -16]
     m.mask.translation = [0, 0]
     m.mask.maskSize = [w * tvmUiScale(), h * tvmUiScale()]
@@ -215,8 +214,10 @@ sub onFocusStyle()
   if m.ring = invalid then return
   focused = m.top.hasFocusStyle = true
   m.ring.visible = focused
+  m.nameLabel.color = tvmMuted()
+  if focused then m.nameLabel.color = tvmText()
   if focused and not tvmReduceMotion()
-    m.body.scale = [tvmFocusScale(), tvmFocusScale()]
+    m.body.scale = [tvmPosterFocusScale(), tvmPosterFocusScale()]
     m.body.translation = [0, -10]
   else
     m.body.scale = [1.0, 1.0]

@@ -156,7 +156,7 @@ sub paintCards()
     else
       card.hasFocusStyle = false
     end if
-    card.dimmed = (col >= 0 and slot <> m.focusSlot)
+    card.dimmed = false
   end for
   if selected <> invalid then selected.hasFocusStyle = true
 end sub

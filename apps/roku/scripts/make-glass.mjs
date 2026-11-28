@@ -104,11 +104,11 @@ function nine(art, insetX, insetY) {
 }
 const files = {};
 for (const [shape, w, h, radius] of [
-  ['panel', 256, 256, 56],
-  ['pill', 288, 144, 72],
-  ['tab', 224, 112, 56],
+  ['panel', 256, 256, 40],
+  ['pill', 192, 72, 36],
+  ['tab', 160, 72, 24],
   ['chip', 120, 60, 30],
-  ['card', 128, 128, 36],
+  ['card', 128, 128, 24],
 ]) {
   const shapeImage = (sample, margin = 0) => {
     const art = raster(w + margin * 2, h + margin * 2, (px, py) => {
@@ -116,45 +116,46 @@ for (const [shape, w, h, radius] of [
       const y = py - margin;
       return over(sample(x, y, roundedRect(x, y, w, h, radius)));
     });
-    const insetY = Math.min(radius + margin - 2, Math.floor(h / 2 + margin) - 2);
-    return nine(art, radius + margin + 2, insetY);
+    const insetX = Math.min(radius + margin + 2, Math.floor(w / 2 + margin) - 4);
+    const insetY = Math.min(radius + margin + 1, Math.floor(h / 2 + margin) - 2);
+    return nine(art, insetX, insetY);
   };
   files[`${shape}-fill.9.png`] = shapeImage((x, y, d) => [white(d <= 0 ? 1 : 0)]);
-  files[`${shape}-body.9.png`] = shapeImage((x, y, d) => [white(d <= 0 ? 0.07 * (1 - clamp(y / h)) + 0.01 * clamp(y / h) : 0)]);
+  files[`${shape}-body.9.png`] = shapeImage((x, y, d) => [white(d <= 0 ? 0.05 * (1 - clamp(y / h)) + 0.01 * clamp(y / h) : 0)]);
   files[`${shape}-gloss.9.png`] = shapeImage((x, y, d) => {
     const u = (x - w * 0.43) / (w * 0.79);
     const edgeY = h * (-0.5 + 0.95 * Math.sqrt(Math.max(0, 1 - u * u)));
-    const gloss = (0.28 - 0.26 * clamp(y / (h * 0.45))) * (1 - smooth(edgeY - 3, edgeY + 1, y));
+    const gloss = (0.14 - 0.12 * clamp(y / (h * 0.45))) * (1 - smooth(edgeY - 3, edgeY + 1, y));
     return [white(d <= 0 ? gloss : 0)];
   });
   function rim(x, y, d, focus) {
     if (d > 0) return [];
     const depth = -d;
     const light = clamp(1 - (x / w * 0.42 + y / h * 0.58));
-    const counter = 0.2 * smooth(0.65, 1, (x / w + y / h) / 2);
-    const highlight = 0.15 + 0.6 * light + counter;
-    const stroke = Math.min(1, highlight * (focus ? 1.2 : 1)) * (1 - smooth(2, 3.5, depth));
-    const dark = 0.22 * smooth(2.5, 3.5, depth) * (1 - smooth(4.5, 5.5, depth));
-    const refraction = 0.08 * Math.exp(-(((depth - 8) / 6) ** 2)) * smooth(0.55, 1, y / h);
-    return [white(refraction), black(dark), white(stroke)];
+    const counter = 0.15 * smooth(0.65, 1, (x / w + y / h) / 2);
+    const highlight = 0.22 + 0.42 * light + counter;
+    const stroke = Math.min(1, highlight * (focus ? 1.15 : 1)) * (1 - smooth(1.6, 2.8, depth));
+    return [white(stroke)];
   }
   files[`${shape}.9.png`] = shapeImage((x, y, d) => rim(x, y, d, false));
   files[`${shape}-focus.9.png`] = shapeImage((x, y, d) => rim(x, y, d, true));
   if (shape === 'pill') {
     files['pill-thumb.9.png'] = shapeImage((x, y, d) => rim(x, y, d, true));
-    files['pill-accent.9.png'] = shapeImage((x, y, d) => [[47, 107, 255, d <= 0 ? .55 : 0], ...rim(x, y, d, true)]);
+    files['pill-accent.9.png'] = shapeImage((x, y, d) => rim(x, y, d, true));
   }
   files[`${shape}-shadow.9.png`] = shapeImage((x, y) => {
-    const d = roundedRect(x, y - 12, w, h, radius);
-    return [black(0.33 * Math.exp(-(Math.max(0, d) ** 2) / (2 * 18 ** 2)))];
+    const d = roundedRect(x, y - 10, w, h, radius);
+    return [black(0.28 * Math.exp(-(Math.max(0, d) ** 2) / (2 * 16 ** 2)))];
   }, 72);
-  files[`${shape}-focus-glow.9.png`] = shapeImage((x, y, d) => [white(d > 0 ? 0.3 * Math.exp(-d * d / (2 * 12 ** 2)) : 0)], 48);
+  // Crisp Windows-style 4px white focus ring sitting 3px outside the button/panel edge.
+  files[`${shape}-focus-glow.9.png`] = shapeImage((x, y, d) => [white(d > 2 && d < 9.5 ? smooth(2, 3.5, d) * (1 - smooth(7.5, 9.5, d)) * 0.98 : 0)], 48);
 }
-// Existing callers reserve 16 units around the focus rim.
-files['focus-ring.9.png'] = nine(raster(160, 160, (x, y) => {
-  const d = roundedRect(x - 16, y - 16, 128, 128, 36);
-  return over([white(d > 0 ? 0.22 * Math.exp(-d * d / 80) : 0), white(d <= 0 && d > -3 ? 0.95 : 0)]);
-}), 54, 54);
+// Crisp 4px white focus ring for posters (inset kept small so even compact tiles fit).
+files['focus-ring.9.png'] = nine(raster(96, 96, (x, y) => {
+  const d = roundedRect(x - 16, y - 16, 64, 64, 24);
+  const ring = d > 1.5 && d < 7.5 ? smooth(1.5, 2.8, d) * (1 - smooth(6, 7.5, d)) : 0;
+  return over([white(ring * 0.96)]);
+}), 42, 42);
 files['focus-glow.9.png'] = files['card-focus-glow.9.png'];
 files['progress.9.png'] = nine(raster(32, 8, (x, y) => over([white(roundedRect(x, y, 32, 8, 4) <= 0 ? 1 : 0)])), 5, 3);
 for (const warm of [false, true]) {
@@ -192,8 +193,8 @@ files['spoke.png'] = raster(512, 24, (x, y) => {
 files['highlight.png'] = files['pill-gloss.9.png'];
 files['dot.png'] = raster(32, 32, (x, y) => over([white(Math.hypot(x - 16, y - 16) <= 16 ? 1 : 0)]));
 for (const [name, w, h, radius] of [
-  ['mask-wide.png', 800, 450, 40],
-  ['mask-portrait.png', 560, 840, 36],
+  ['mask-wide.png', 800, 450, 27],
+  ['mask-portrait.png', 560, 840, 40],
   ['mask-avatar.png', 144, 144, 72],
 ]) {
   files[name] = raster(w, h, (x, y) => over([white(roundedRect(x, y, w, h, radius) <= 0 ? 1 : 0)]));

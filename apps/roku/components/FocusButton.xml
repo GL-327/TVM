@@ -19,6 +19,7 @@
     <field id="pressed" type="boolean" onChange="onPressed" />
     <field id="pillWidth" type="integer" value="0" onChange="layout" />
     <field id="pillHeight" type="integer" value="0" onChange="layout" />
+    <field id="pillShape" type="string" value="tab" onChange="layout" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />

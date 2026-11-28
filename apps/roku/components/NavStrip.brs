@@ -18,17 +18,17 @@ sub init()
   m.hlStretch = m.top.findNode("hlStretch")
   m.spec = tvmNavSpec()
   m.labels = []
-  m.pillX = 1390
+  m.pillX = 1470
   m.tabSlots = [
-    { x: 12, w: 160 }
-    { x: 182, w: 188 }
-    { x: 380, w: 176 }
-    { x: 566, w: 190 }
-    { x: 766, w: 184 }
-    { x: 960, w: 88 }
+    { x: 12, w: 136 }
+    { x: 156, w: 156 }
+    { x: 320, w: 144 }
+    { x: 472, w: 158 }
+    { x: 638, w: 152 }
+    { x: 798, w: 88 }
   ]
   m.orbInitial.font = tvmFont("semibold", tvmTypeSize(38))
-  size = tvmTypeSize(34)
+  size = tvmTypeSize(30)
   i = 0
   while i < m.spec.Count()
     slot = m.tabSlots[i]
@@ -59,21 +59,28 @@ sub init()
   if m.global <> invalid
     if m.global.hasField("reduceTransparency") then m.global.observeField("reduceTransparency", "paint")
     if m.global.hasField("trendingHeroUri") then m.global.observeField("trendingHeroUri", "onBackdropChange")
+    if m.global.hasField("profileName") then m.global.observeField("profileName", "onProfile")
   end if
+  onProfile()
   onBackdropChange()
   paint()
 end sub
 
 sub onBackdropChange()
   if m.pillGlass = invalid or m.global = invalid then return
-  if m.global.hasField("trendingHeroUri")
+  if m.top.activeId = "home" and m.global.hasField("trendingHeroUri")
     m.pillGlass.backdropUri = asText(m.global.trendingHeroUri)
+  else
+    m.pillGlass.backdropUri = ""
   end if
 end sub
 
 sub onProfile()
   if m.orbInitial = invalid then return
-  name = m.top.profileName.Trim()
+  name = asText(m.top.profileName).Trim()
+  if name = "" and m.global <> invalid and m.global.hasField("profileName")
+    name = asText(m.global.profileName).Trim()
+  end if
   if name = "" then name = "T"
   m.orbInitial.text = UCase(Left(name, 1))
 end sub
@@ -108,6 +115,7 @@ sub paint()
   m.hl.focused = onTab
   m.hl.active = (col = active)
   m.hlRing.visible = false
+  onBackdropChange()
 
   i = 0
   while i < m.labels.Count()

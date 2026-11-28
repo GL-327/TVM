@@ -33,19 +33,33 @@ sub onValue()
   m.host.removeChildren(m.host.getChildren(-1, 0))
 
   quiet = m.top.quietModules
-  if quiet < 2 then quiet = 4
+  if quiet < 4 then quiet = 4
   totalModules = encoded.size + (2 * quiet)
+  ' Keep cell and offset divisible by 6 (3840->1920 scales 0.5x, 3840->1280 scales 1/3x) so every QR module
+  ' lands on exact whole pixels on both 720p and 1080p displays with at least a 4-module white quiet zone.
   cell = Int(boxSize / totalModules)
-  if cell >= 12
+  if cell >= 6
     cell = Int(cell / 6) * 6
-  else if cell >= 4
+  else if cell >= 2
     cell = Int(cell / 2) * 2
   end if
   if cell < 2 then cell = 2
 
   qrPx = encoded.size * cell
+  minQuietPx = quiet * cell
   offset = Int(((boxSize - qrPx) / 2) / 6) * 6
-  if offset < quiet * cell then offset = Int((boxSize - qrPx) / 2)
+  if offset < minQuietPx then offset = minQuietPx
+  if offset + qrPx + minQuietPx > boxSize
+    if cell > 6
+      cell = cell - 6
+    else if cell > 2
+      cell = 2
+    end if
+    qrPx = encoded.size * cell
+    minQuietPx = quiet * cell
+    offset = Int(((boxSize - qrPx) / 2) / 6) * 6
+    if offset < minQuietPx then offset = minQuietPx
+  end if
 
   modColor = m.top.moduleColor
   runs = qrDarkRuns(encoded.modules)

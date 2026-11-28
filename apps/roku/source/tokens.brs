@@ -91,11 +91,11 @@ function tvmEmber() as String
 end function
 
 function tvmFocusScale() as Float
-  return 1.06
+  return 1.04
 end function
 
 function tvmPosterFocusScale() as Float
-  return 1.06
+  return 1.04
 end function
 
 function tvmAppBrand(id as String) as Object
@@ -321,9 +321,9 @@ function tvmMotionPress() as Float
   return 0.09
 end function
 
-' Focus geometry: posters scale 1.04, pills and nodes 1.06, lift 6 px (12 units).
+' Focus geometry: posters scale 1.04, pills 1.04, lift 6 px (12 units).
 function tvmPillFocusScale() as Float
-  return 1.05
+  return 1.04
 end function
 
 function tvmFocusLift() as Integer
@@ -352,21 +352,21 @@ end function
 ' Glass fills. Normal: translucent smoked frosted glass over dark scenes. Reduce Transparency: opaque ink.
 function tvmGlassTint() as String
   if tvmReduceTransparency() then return "0x12151CFF"
-  return "0x151A24A8"
+  return "0x161922C8"
 end function
 
 function tvmGlassTintFocused() as String
   if tvmReduceTransparency() then return "0x232833FF"
-  return "0xFFFFFF36"
+  return "0x242A38E6"
 end function
 
 function tvmGlassTintPressed() as String
   if tvmReduceTransparency() then return "0x0B0D12FF"
-  return "0xFFFFFF1A"
+  return "0x2E3546EE"
 end function
 
 ' Reduce Transparency uses a solid, contrast-safe rim instead of a faint specular.
 function tvmGlassRimOpacity() as Float
   if tvmReduceTransparency() then return 1.0
-  return 0.94
+  return 0.72
 end function

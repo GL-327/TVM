@@ -100,6 +100,7 @@ sub init()
   m.device = invalid
   m.deviceStartTask = invalid
   m.devicePollTask = invalid
+  m.devicePollCode = ""
   m.deviceTimer = invalid
   m.deviceClock = invalid
   m.deviceRefreshing = false
@@ -283,6 +284,10 @@ sub navigate(kind as String, name as String, params as Object)
     end if
   end if
   updateBackHint()
+  if m.backHint <> invalid and m.stack <> invalid
+    curName = visibleScreen(m.stack).name
+    if curName = "details" or curName = "settings" or curName = "guide" then m.backHint.visible = false
+  end if
   maybeShowReleaseCards()
   if kind = "push"
     if name = "catalog" then loadCatalog(params)
@@ -453,6 +458,10 @@ sub renderStack()
     repaintThemeNodes(m.screenHost, tvmPalettePairs(tvmThemePalette("dark"), tvmThemePalette("light")))
   end if
   updateBackHint()
+  if m.backHint <> invalid and m.stack <> invalid
+    curName = visibleScreen(m.stack).name
+    if curName = "details" or curName = "settings" or curName = "guide" then m.backHint.visible = false
+  end if
 end sub
 
 sub hideScreens()
@@ -492,6 +501,7 @@ end sub
 sub ensureHome()
   if m.homeNode <> invalid then return
   node = CreateObject("roSGNode", "HomeScreen")
+  node.visible = false
   node.observeField("action", "onHomeAction")
   m.screenHost.appendChild(node)
   m.homeNode = node
@@ -500,6 +510,7 @@ end sub
 sub ensureSettings()
   if m.settingsNode <> invalid then return
   node = CreateObject("roSGNode", "SettingsScreen")
+  node.visible = false
   node.observeField("action", "onSettingsAction")
   node.themeId = currentThemeId()
   m.screenHost.appendChild(node)
@@ -509,6 +520,7 @@ end sub
 sub ensureSetup()
   if m.setupNode <> invalid then return
   node = CreateObject("roSGNode", "SetupScreen")
+  node.visible = false
   node.observeField("action", "onSetupAction")
   m.screenHost.appendChild(node)
   m.setupNode = node
@@ -517,6 +529,7 @@ end sub
 sub ensureAccount()
   if m.accountNode <> invalid then return
   node = CreateObject("roSGNode", "AccountScreen")
+  node.visible = false
   node.observeField("action", "onAccountAction")
   m.screenHost.appendChild(node)
   m.accountNode = node
@@ -525,6 +538,7 @@ end sub
 sub ensureCatalog()
   if m.catalogNode <> invalid then return
   node = CreateObject("roSGNode", "CatalogScreen")
+  node.visible = false
   node.observeField("action", "onCatalogAction")
   m.screenHost.appendChild(node)
   m.catalogNode = node
@@ -533,6 +547,7 @@ end sub
 sub ensureLive()
   if m.liveNode <> invalid then return
   node = CreateObject("roSGNode", "LiveScreen")
+  node.visible = false
   node.observeField("action", "onLiveAction")
   m.screenHost.appendChild(node)
   m.liveNode = node
@@ -541,6 +556,7 @@ end sub
 sub ensureLivePicks()
   if m.livePicksNode <> invalid then return
   node = CreateObject("roSGNode", "LivePicksScreen")
+  node.visible = false
   node.observeField("action", "onLivePicksAction")
   m.screenHost.appendChild(node)
   m.livePicksNode = node
@@ -549,6 +565,7 @@ end sub
 sub ensureProfiles()
   if m.profilesNode <> invalid then return
   node = CreateObject("roSGNode", "ProfilesScreen")
+  node.visible = false
   node.observeField("action", "onProfilesAction")
   m.screenHost.appendChild(node)
   m.profilesNode = node
@@ -557,6 +574,7 @@ end sub
 sub ensureProfile()
   if m.profileNode <> invalid then return
   node = CreateObject("roSGNode", "ProfileScreen")
+  node.visible = false
   node.observeField("action", "onProfileAction")
   m.screenHost.appendChild(node)
   m.profileNode = node
@@ -565,6 +583,7 @@ end sub
 sub ensurePlans()
   if m.plansNode <> invalid then return
   node = CreateObject("roSGNode", "PlansScreen")
+  node.visible = false
   node.observeField("action", "onPlansAction")
   m.screenHost.appendChild(node)
   m.plansNode = node
@@ -573,6 +592,7 @@ end sub
 sub ensureApps()
   if m.appsNode <> invalid then return
   node = CreateObject("roSGNode", "AppsScreen")
+  node.visible = false
   node.observeField("action", "onAppsAction")
   m.screenHost.appendChild(node)
   m.appsNode = node
@@ -581,6 +601,7 @@ end sub
 sub ensureInfo()
   if m.infoNode <> invalid then return
   node = CreateObject("roSGNode", "InfoScreen")
+  node.visible = false
   node.observeField("action", "onInfoAction")
   m.screenHost.appendChild(node)
   m.infoNode = node
@@ -589,6 +610,7 @@ end sub
 sub ensureDetails()
   if m.detailsNode <> invalid then return
   node = CreateObject("roSGNode", "DetailsPanel")
+  node.visible = false
   node.observeField("action", "onDetailsAction")
   m.screenHost.appendChild(node)
   m.detailsNode = node
@@ -597,6 +619,7 @@ end sub
 sub ensureLibrary()
   if m.libraryNode <> invalid then return
   node = CreateObject("roSGNode", "LibraryScreen")
+  node.visible = false
   node.observeField("action", "onLibraryAction")
   m.screenHost.appendChild(node)
   m.libraryNode = node
@@ -605,6 +628,7 @@ end sub
 sub ensureService()
   if m.serviceNode <> invalid then return
   node = CreateObject("roSGNode", "ServiceScreen")
+  node.visible = false
   node.observeField("action", "onServiceAction")
   m.screenHost.appendChild(node)
   m.serviceNode = node
@@ -613,6 +637,7 @@ end sub
 sub ensureRealDebrid()
   if m.rdNode <> invalid then return
   node = CreateObject("roSGNode", "RealDebridScreen")
+  node.visible = false
   node.observeField("action", "onRdScreenAction")
   m.screenHost.appendChild(node)
   m.rdNode = node
@@ -621,6 +646,7 @@ end sub
 sub ensureStart()
   if m.startNode <> invalid then return
   node = CreateObject("roSGNode", "StartScreen")
+  node.visible = false
   node.observeField("action", "onStartAction")
   m.screenHost.appendChild(node)
   m.startNode = node
@@ -635,7 +661,7 @@ end sub
 
 sub onStartFreeDone(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.startFreeTask or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.startFreeTask) or task.profileId <> m.profileId then return
   if m.startNode = invalid or not task.ok then return
   m.startNode.freeChannels = aaArray(task.json, "channels")
 end sub
@@ -655,6 +681,7 @@ end sub
 sub ensureHub()
   if m.hubNode <> invalid then return
   node = CreateObject("roSGNode", "HubScreen")
+  node.visible = false
   node.observeField("action", "onHubAction")
   m.screenHost.appendChild(node)
   m.hubNode = node
@@ -1067,12 +1094,11 @@ sub onAccountAction()
     m.accountFieldError = ""
     m.accountMode = "phone"
     paintAccountGate(m.accountState)
-    resumeDeviceSignInIfNeeded()
     return
   end if
   if kind = "refreshCode"
     m.deviceRefreshing = false
-    startDeviceSignIn()
+    startDeviceSignIn(true)
     return
   end if
   if kind = "switchToForm"
@@ -1134,6 +1160,7 @@ sub onAccountAction()
     if m.termsDoc.Count() = 0 then loadTerms()
     m.accountNode.termsDoc = m.termsDoc
     m.accountNode.phase = "privacy"
+    updateBackHint()
     return
   end if
   if kind = "closePrivacy"
@@ -1145,6 +1172,7 @@ sub onAccountAction()
     if ret = "" or ret = "privacy" then ret = "phone"
     m.accountNode.phase = ret
     if ret = "phone" then resumeDeviceSignInIfNeeded()
+    updateBackHint()
     return
   end if
   if kind = "submit" then submitAccount()
@@ -1678,10 +1706,16 @@ end sub
 
 sub loadAccountSilent()
   m.accountSilentRefresh = true
-  loadAccount(false)
+  m.accountWaitHome = false
+  if m.coreUrl <> "" and not isValidCoreUrl(m.coreUrl)
+    m.accountSilentRefresh = false
+    return
+  end if
+  m.accountTask = startApiGet(joinCorePath(m.coreUrl, "/api/account"), "onAccountDone")
 end sub
 
 sub loadAccount(thenHome as Boolean)
+  if thenHome then m.accountSilentRefresh = false
   m.accountWaitHome = thenHome
   if m.coreUrl <> "" and not isValidCoreUrl(m.coreUrl)
     m.accountSilentRefresh = false
@@ -1694,9 +1728,9 @@ sub loadAccount(thenHome as Boolean)
   m.accountTask = startApiGet(joinCorePath(m.coreUrl, "/api/account"), "onAccountDone")
 end sub
 
-sub onAccountDone()
-  task = m.accountTask
-  if task = invalid then return
+sub onAccountDone(event as Object)
+  task = event.GetRoSGNode()
+  if not isSameTask(task, m.accountTask) then return
   silent = (m.accountSilentRefresh = true)
   m.accountSilentRefresh = false
   m.accountBusy = false
@@ -1855,12 +1889,13 @@ sub paintAccountGate(json as Object)
     m.accountNode.phase = m.accountMode
     if m.accountMode = "phone"
       if m.device = invalid
-        startDeviceSignIn()
+        startDeviceSignIn(false)
       else
         resumeDeviceSignInIfNeeded()
       end if
     end if
   end if
+  updateBackHint()
 end sub
 
 sub advanceAccountStep()
@@ -2106,7 +2141,33 @@ sub agreeAccountTerms()
   m.accountTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/terms"), "POST", "{}", "onAccountTermsDone")
 end sub
 
-sub onAccountTermsDone()
+sub onAccountTermsDone(event as Object)
+  task = event.GetRoSGNode()
+  if not isSameTask(task, m.accountTask) then return
+  if not task.ok
+    m.accountBusy = false
+    raw = asText(aaGet(task.json, "error", task.error))
+    if m.accountState = invalid then m.accountState = { signedIn: isAccountToken(m.accountToken) }
+    m.accountState.error = tvmCleanAccountError(raw, "Could not save your acceptance. Try again.")
+    paintAccountGate(m.accountState)
+    restoreScreenFocus()
+    return
+  end if
+  json = task.json
+  if json = invalid then json = {}
+  usable = aaGet(json, "usable", invalid)
+  if aaGet(usable, "ok", false) = true
+    m.accountBusy = false
+    m.accountState = {
+      signedIn: true
+      account: aaGet(json, "account", aaGet(m.accountState, "account", {}))
+      usable: usable
+    }
+    if m.profileNode <> invalid then m.profileNode.accountState = m.accountState
+    if m.plansNode <> invalid then m.plansNode.accountState = m.accountState
+    enterHome()
+    return
+  end if
   m.accountBusy = false
   loadAccount(true)
 end sub
@@ -2122,10 +2183,10 @@ sub submitEmailCode(text as String)
   m.accountTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/email/verify"), "POST", FormatJson({ code: code }), "onEmailCodeDone")
 end sub
 
-sub onEmailCodeDone()
+sub onEmailCodeDone(event as Object)
   restoreScreenFocus()
-  task = m.accountTask
-  if task = invalid then return
+  task = event.GetRoSGNode()
+  if not isSameTask(task, m.accountTask) then return
   if not task.ok
     err = tvmCleanAccountError(asText(aaGet(task.json, "error", task.error)), "That code was not accepted.")
     if m.accountNode <> invalid then m.accountNode.status = err
@@ -2391,7 +2452,7 @@ end function
 
 sub onHomeDone(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.homeTask then return
+  if not isSameTask(task, m.homeTask) then return
   if not task.ok
     silent = m.homeSilent
     m.homeSilent = false
@@ -2499,7 +2560,7 @@ end sub
 
 sub onLiveDone(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.liveTask or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.liveTask) or task.profileId <> m.profileId then return
   m.liveFailed = not task.ok
   if task.ok then m.liveRemoteData = task.json
   paintLiveChannels()
@@ -2523,7 +2584,7 @@ end sub
 
 sub onGuideDone(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.guideTask or task.profileId <> m.profileId or not task.ok then return
+  if not isSameTask(task, m.guideTask) or task.profileId <> m.profileId or not task.ok then return
   if m.liveNode <> invalid then m.liveNode.guide = task.json
   ' The first visit races the Core's feed download and gets "No guide information"
   ' blocks; ask again every 4 s (up to 2 min) while it says a fuller answer is coming.
@@ -2546,7 +2607,7 @@ end sub
 
 sub onFreeLiveDone(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.freeLiveTask or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.freeLiveTask) or task.profileId <> m.profileId then return
   if task.ok then m.liveFreeData = aaArray(task.json, "channels")
   paintLiveChannels()
 end sub
@@ -2691,6 +2752,7 @@ sub onProfilesDone()
     i = i + 1
   end while
   if m.homeNode <> invalid then m.homeNode.profileName = m.profileName
+  if m.startNode <> invalid then m.startNode.profileName = m.profileName
   if m.catalogNode <> invalid then m.catalogNode.profileName = m.profileName
   if m.profilesShow = true then restoreScreenFocus()
 end sub
@@ -3094,7 +3156,7 @@ end sub
 
 sub onPlayDone(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.playTask then return
+  if not isSameTask(task, m.playTask) then return
   if activeEntry(m.stack).name <> "loading" then return
   if m.introNode <> invalid
     m.heldPlay = event
@@ -3605,8 +3667,13 @@ end sub
 ' renders the QR code and short URL + code on AccountScreen, polls every interval
 ' (backing off on slow_down and refreshing on expired), and stores only the session.
 
-sub startDeviceSignIn()
+sub startDeviceSignIn(force = false as Boolean)
+  if not force and m.device <> invalid and asText(aaGet(m.device, "state", "")) = "loading" and m.deviceStartTask <> invalid and not m.deviceStartTask.done
+    syncDeviceToAccountNode()
+    return
+  end if
   stopDevicePollTimer()
+  m.devicePollCode = ""
   refreshing = (m.deviceRefreshing = true)
   noteText = "Getting a code..."
   if refreshing then noteText = "Your code expired. Getting a new one..."
@@ -3631,17 +3698,25 @@ end sub
 
 sub resumeDeviceSignInIfNeeded()
   if m.device = invalid
-    startDeviceSignIn()
+    startDeviceSignIn(false)
     return
   end if
   st = asText(aaGet(m.device, "state", ""))
-  if st = "error" or st = "approved" or asText(aaGet(m.device, "deviceCode", "")) = ""
-    startDeviceSignIn()
+  if st = "loading"
+    if m.deviceStartTask <> invalid and not m.deviceStartTask.done
+      syncDeviceToAccountNode()
+      return
+    end if
+    startDeviceSignIn(true)
     return
   end if
-  if m.deviceClock <> invalid and m.deviceClock.TotalSeconds() >= (aaGet(m.device, "expiresIn", 600) - 2)
+  if st = "error" or st = "approved" or asText(aaGet(m.device, "deviceCode", "")) = ""
+    startDeviceSignIn(true)
+    return
+  end if
+  if m.deviceClock <> invalid and m.deviceClock.TotalSeconds() >= (aaGet(m.device, "expiresIn", 600) - 5)
     m.deviceRefreshing = true
-    startDeviceSignIn()
+    startDeviceSignIn(true)
     return
   end if
   syncDeviceToAccountNode()
@@ -3657,9 +3732,9 @@ sub syncDeviceToAccountNode()
   m.accountNode.verifyUrlComplete = asText(aaGet(m.device, "verifyUrlComplete", ""))
 end sub
 
-sub onDeviceStartDone()
-  task = m.deviceStartTask
-  if task = invalid or m.device = invalid then return
+sub onDeviceStartDone(event as Object)
+  task = event.GetRoSGNode()
+  if not isSameTask(task, m.deviceStartTask) or m.device = invalid then return
   if m.accountMode <> "phone" then return
   if not task.ok
     m.deviceRefreshing = false
@@ -3701,6 +3776,7 @@ sub startDevicePollTimer()
     m.deviceTimer.repeat = true
     m.deviceTimer.observeField("fire", "onDevicePollTick")
   end if
+  m.deviceTimer.control = "stop"
   m.deviceTimer.duration = aaGet(m.device, "interval", 5)
   m.deviceTimer.control = "start"
 end sub
@@ -3712,6 +3788,9 @@ end sub
 sub stopDeviceSignIn()
   stopDevicePollTimer()
   m.device = invalid
+  m.deviceStartTask = invalid
+  m.devicePollTask = invalid
+  m.devicePollCode = ""
   m.deviceRefreshing = false
 end sub
 
@@ -3720,21 +3799,23 @@ sub onDevicePollTick()
     stopDevicePollTimer()
     return
   end if
-  if m.deviceClock <> invalid and m.deviceClock.TotalSeconds() >= (aaGet(m.device, "expiresIn", 600) - 2)
+  if m.deviceClock <> invalid and m.deviceClock.TotalSeconds() >= (aaGet(m.device, "expiresIn", 600) - 5)
     stopDevicePollTimer()
     m.deviceRefreshing = true
-    startDeviceSignIn()
+    startDeviceSignIn(true)
     return
   end if
   if m.devicePollTask <> invalid
     if not m.devicePollTask.done then return
   end if
-  m.devicePollTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/device/poll"), "POST", FormatJson({ deviceCode: m.device.deviceCode }), "onDevicePollDone")
+  m.devicePollCode = m.device.deviceCode
+  m.devicePollTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/device/poll"), "POST", FormatJson({ deviceCode: m.devicePollCode }), "onDevicePollDone")
 end sub
 
-sub onDevicePollDone()
-  task = m.devicePollTask
-  if task = invalid or m.device = invalid or m.accountMode <> "phone" then return
+sub onDevicePollDone(event as Object)
+  task = event.GetRoSGNode()
+  if not isSameTask(task, m.devicePollTask) or m.device = invalid or m.accountMode <> "phone" then return
+  if m.devicePollCode <> "" and m.devicePollCode <> asText(aaGet(m.device, "deviceCode", "")) then return
   if visibleScreen(m.stack).name <> "account" then return
   if task.ok
     finishDeviceSignIn(task.json)
@@ -3758,10 +3839,10 @@ sub onDevicePollDone()
     m.device.note = "Waiting a little longer before checking again..."
     syncDeviceToAccountNode()
     return
-  else if code = 410 or err = "expired" or code = 400 or code = 404 or err = "invalid"
+  else if code = 410 or err = "expired" or err = "expired_token" or err = "invalid" or code = 400
     stopDevicePollTimer()
     m.deviceRefreshing = true
-    startDeviceSignIn()
+    startDeviceSignIn(true)
     return
   end if
   nextInt = aaGet(m.device, "interval", 5) + 5
@@ -3798,7 +3879,7 @@ sub finishDeviceSignIn(json as Object)
 end sub
 
 sub startCodeSignIn()
-  startDeviceSignIn()
+  startDeviceSignIn(false)
 end sub
 
 sub showCodePanel()
@@ -3832,7 +3913,7 @@ sub onMoreRailDone(event as Object)
   task = event.GetRoSGNode()
   key = task.pageTarget + ":" + task.railId
   if not m.pageTasks.DoesExist(key) then return
-  if task <> m.pageTasks[key] or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.pageTasks[key]) or task.profileId <> m.profileId then return
   m.pageTasks.Delete(key)
   page = task.json
   page.railId = task.railId

@@ -16,9 +16,9 @@
   <children>
     <Rectangle id="background" width="3840" height="2160" />
     <NavStrip id="nav" activeId="live" />
-    <Group id="controls" translation="[112, 232]" />
-    <Group id="timeline" translation="[592, 416]" />
-    <Group id="grid" translation="[112, 496]" />
+    <Group id="controls" translation="[112, 200]" />
+    <Group id="timeline" translation="[592, 344]" />
+    <Group id="grid" translation="[112, 420]" />
     <Group id="nowMarker" />
     <Group id="info" translation="[112, 1620]" />
     <Timer id="clock" duration="30" repeat="true" />

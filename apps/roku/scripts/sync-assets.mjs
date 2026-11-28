@@ -325,7 +325,9 @@ function lockupMark() {
   return c;
 }
 
-save(lockupMark(), "chrome/lockup-mark.png");
+if (!existsSync(join(images, "chrome/lockup-mark.png"))) {
+  save(lockupMark(), "chrome/lockup-mark.png");
+}
 
 function fillVGradient(c, top, bot) {
   for (let y = 0; y < c.height; y += 1) {

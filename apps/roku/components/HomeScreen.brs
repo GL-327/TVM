@@ -12,6 +12,8 @@ sub init()
   m.heroMotion = m.top.findNode("heroMotion")
   m.glowMotion = m.top.findNode("glowMotion")
   m.heroEntrance = m.top.findNode("heroEntrance")
+  m.heroEnterPos = m.top.findNode("heroEnterPos")
+  m.heroCopyY = 700
   m.top.observeField("visible", "syncHeroMotion")
   if m.global.hasField("reduceMotion") then m.global.observeField("reduceMotion", "syncHeroMotion")
   m.top.findNode("heroKicker").font = tvmFont("semibold", tvmTypeSize(26))
@@ -45,6 +47,7 @@ sub init()
   m.loading = m.top.findNode("loading")
   m.heroCopy = m.top.findNode("heroCopy")
   m.heroTimer = m.top.findNode("heroTimer")
+  if m.global <> invalid and not m.global.hasField("profileName") then m.global.addFields({ profileName: "" })
   m.dotNodes = [
     m.top.findNode("dot0")
     m.top.findNode("dot1")
@@ -57,28 +60,31 @@ sub init()
   m.top.findNode("eventLine").font = tvmFontBody()
   m.top.findNode("heroRating").font = tvmFontMeta()
   m.top.findNode("eventLogo").observeField("loadStatus", "onEventLogo")
-  m.heroTitle.font = tvmFont("bold", tvmTypeSize(128))
-  m.heroMeta.font = tvmFont("medium", tvmTypeSize(38))
+  m.heroTitle.font = tvmFont("bold", tvmTypeSize(104))
+  m.heroMeta.font = tvmFont("medium", tvmTypeSize(30))
   m.loading.font = tvmFontSecondary()
 
   m.playBtn.variant = "glassPill"
+  m.playBtn.pillShape = "tab"
   m.playBtn.pillWidth = 0
-  m.playBtn.pillHeight = 112
+  m.playBtn.pillHeight = 88
   m.playBtn.accent = true
-  m.playBtn.accentColor = "0x2F6BFFF2"
+  m.playBtn.accentColor = "0x2F6BFFFF"
   m.playBtn.iconUri = "pkg:/images/icons/play.png"
   m.playBtn.label = "Play"
   m.playBtn.itemId = "hero-play"
   m.detailsBtn.variant = "glassPill"
+  m.detailsBtn.pillShape = "tab"
   m.detailsBtn.pillWidth = 0
-  m.detailsBtn.pillHeight = 112
+  m.detailsBtn.pillHeight = 88
   m.detailsBtn.label = "Details"
   m.detailsBtn.itemId = "hero-info"
-  m.detailsBtn.translation = [m.playBtn.width + 24, 336]
+  m.detailsBtn.translation = [m.playBtn.width + 24, 304]
   if m.surpriseBtn <> invalid
     m.surpriseBtn.variant = "glassPill"
+    m.surpriseBtn.pillShape = "tab"
     m.surpriseBtn.pillWidth = 0
-    m.surpriseBtn.pillHeight = 112
+    m.surpriseBtn.pillHeight = 88
     m.surpriseBtn.label = "Surprise me"
     m.surpriseBtn.itemId = "hero-surprise"
     m.surpriseBtn.visible = false
@@ -127,6 +133,7 @@ sub init()
 end sub
 
 sub onProfileName()
+  if m.global <> invalid and m.global.hasField("profileName") then m.global.profileName = asText(m.top.profileName)
   if m.nav <> invalid then m.nav.profileName = m.top.profileName
 end sub
 
@@ -332,9 +339,12 @@ sub paintHeroCopy(item as Object)
   onEventLogo()
   m.top.findNode("eventGlow").visible = false
   m.playBtn.accent = true
-  m.playBtn.accentColor = "0x2F6BFFF2"
+  m.playBtn.accentColor = "0x2F6BFFFF"
   m.playBtn.pillWidth = 0
   if m.event <> invalid and asText(aaGet(item, "id", "")) = m.event.imdbId
+    m.heroCopyY = 552
+    m.heroCopy.translation = [112, m.heroCopyY]
+    if m.heroEnterPos <> invalid then m.heroEnterPos.keyValue = [[112.0, m.heroCopyY + 24.0], [112.0, m.heroCopyY * 1.0]]
     m.heroTitle.text = m.event.title
     kicker = UCase(asText(aaGet(m.event, "kicker", "")))
     if kicker <> "" then m.top.findNode("heroKicker").text = kicker
@@ -347,21 +357,24 @@ sub paintHeroCopy(item as Object)
     m.top.findNode("eventGlow").blendColor = "0x" + Mid(asText(aaGet(m.event, "glow", m.event.accent)), 2) + "FF"
     m.playBtn.accentColor = "0x" + Mid(m.event.accent, 2) + "FF"
     m.playBtn.label = "Watch the saga"
-    m.playBtn.translation = [0, 444]
-    m.detailsBtn.translation = [m.playBtn.width + 24, 444]
-    m.dots.translation = [0, 588]
+    m.playBtn.translation = [0, 428]
+    m.detailsBtn.translation = [m.playBtn.width + 24, 428]
+    m.dots.translation = [0, 524]
     syncSurpriseButton()
     syncHeroMotion()
     return
   end if
+  m.heroCopyY = 700
+  m.heroCopy.translation = [112, m.heroCopyY]
+  if m.heroEnterPos <> invalid then m.heroEnterPos.keyValue = [[112.0, m.heroCopyY + 24.0], [112.0, m.heroCopyY * 1.0]]
   if hasProgress(item)
     m.playBtn.label = "Resume"
   else
     m.playBtn.label = "Play"
   end if
-  m.playBtn.translation = [0, 336]
-  m.detailsBtn.translation = [m.playBtn.width + 24, 336]
-  m.dots.translation = [0, 480]
+  m.playBtn.translation = [0, 304]
+  m.detailsBtn.translation = [m.playBtn.width + 24, 304]
+  m.dots.translation = [0, 408]
   syncSurpriseButton()
   syncHeroMotion()
 
@@ -601,7 +614,7 @@ sub paintFocus()
   if inRails
     slideRails(840 - railOffset(m.railRow))
   else
-    slideRails(936)
+    slideRails(1132)
   end if
 
   syncHeroMotion()
@@ -870,7 +883,7 @@ sub syncHeroMotion()
       m.top.findNode("heroMedia").scale = [1.0, 1.0]
       m.top.findNode("heroMedia").translation = [0, 0]
       m.heroCopy.opacity = 1.0
-      m.heroCopy.translation = [112, 276]
+      m.heroCopy.translation = [112, m.heroCopyY]
     end if
   end if
   glow = m.top.findNode("eventGlow")

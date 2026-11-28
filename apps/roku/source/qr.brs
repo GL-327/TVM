@@ -271,8 +271,13 @@ sub qrDrawFunctionPatterns(grid as Object, spec as Object)
     qrSetFunc(grid, i, 6, dark)
   end for
 
-  for each r in spec.align
-    for each c in spec.align
+  ' Use indexed loops rather than nested `for each` on `spec.align`: brs-engine shares one
+  ' enumerator per array instance, which skips alignment patterns after the first outer row.
+  align = spec.align
+  for ri = 0 to align.Count() - 1
+    r = align[ri]
+    for ci = 0 to align.Count() - 1
+      c = align[ci]
       overlap = (r <= 8 and c <= 8) or (r <= 8 and c >= n - 8) or (r >= n - 8 and c <= 8)
       if not overlap then qrDrawAlignment(grid, r, c)
     end for

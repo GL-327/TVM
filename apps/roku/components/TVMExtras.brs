@@ -60,7 +60,7 @@ end sub
 
 sub onHomeSurprise(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.homeSurpriseTask or m.homeNode = invalid or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.homeSurpriseTask) or m.homeNode = invalid or task.profileId <> m.profileId then return
   if task.ok
     m.homeNode.surpriseItem = aaGet(task.json, "item", invalid)
   else
@@ -70,7 +70,7 @@ end sub
 
 sub onHomeExtras(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.homeExtrasTask or not task.ok or task.profileId <> m.profileId or m.homeNode = invalid then return
+  if not isSameTask(task, m.homeExtrasTask) or not task.ok or task.profileId <> m.profileId or m.homeNode = invalid then return
   payload = m.homeNode.payload
   rails = []
   for each rail in aaArray(payload, "rails")
@@ -89,7 +89,7 @@ end sub
 
 sub onExtrasSettings(event as Object)
   task = event.GetRoSGNode()
-  if task <> m.extrasSettingsTask or task.profileId <> m.profileId then return
+  if not isSameTask(task, m.extrasSettingsTask) or task.profileId <> m.profileId then return
   if not task.ok
     m.settingsPrefsDeferred = invalid
     return
