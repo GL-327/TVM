@@ -26,7 +26,12 @@ describe('portable Windows playback setup', () => {
       ++calls;
       return url.includes('api.github.com') ? Response.json({ assets: [asset] }) : new Response(bytes);
     }) as typeof fetch;
-    const options = { platform: 'win32', arch: 'x64', env: { LOCALAPPDATA: root }, fetchImpl, extract: async (_archive: string, destination: string) => { await writeFile(join(destination, 'mpv.exe'), Buffer.from('MZfixture')); } };
+    // The archive brings the Vulkan loader, as TVM's x64 zip does; SystemRoot points nowhere so the result is the
+    // same on machines with and without a Vulkan driver.
+    const options = { platform: 'win32', arch: 'x64', env: { LOCALAPPDATA: root, SystemRoot: join(root, 'NoWindows') }, fetchImpl, extract: async (_archive: string, destination: string) => {
+      await writeFile(join(destination, 'mpv.exe'), Buffer.from('MZfixture'));
+      await writeFile(join(destination, 'vulkan-1.dll'), Buffer.from('MZ'));
+    } };
     try {
       expect(await ensureWindowsMpv(options)).toBe(true);
       expect(await ensureWindowsMpv(options)).toBe(true);
