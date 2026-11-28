@@ -377,7 +377,9 @@ sub paintGlassPill()
     m.pillGlass.visible = false
     m.pillText.color = tvmMuted()
   else
-    m.pillGlass.visible = true
+    ' Only the focused, chosen or blue button wears glass: a resting secondary button is plain text, so moving off
+    ' it clearly unselects it (the glass rim alone read as still selected on a real TV).
+    m.pillGlass.visible = focused or pressed or accent or m.top.active = true
   end if
   m.pill.opacity = 1.0
   if disabled then m.pill.opacity = 0.4

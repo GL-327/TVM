@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="BrandLockup" extends="Group">
   <interface>
+    <!-- Its drawn size, which neighbours read to lay themselves out after it. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <field id="kind" type="string" value="stream" onChange="layout" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />

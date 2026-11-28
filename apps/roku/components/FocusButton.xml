@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="FocusButton" extends="Group">
   <interface>
+    <!-- Its drawn size, which neighbours read to lay themselves out after it. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <field id="label" type="string" onChange="onLabel" />
     <field id="detail" type="string" onChange="onDetail" />
     <field id="itemId" type="string" />
