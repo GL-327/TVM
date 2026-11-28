@@ -200,6 +200,17 @@ std::optional<std::string> ValidateEmailInput(const std::string& raw) {
     return std::nullopt;
 }
 
+std::optional<std::string> ValidateSignInInput(const std::string& raw) {
+    const std::string trimmed = Trim(raw);
+    if (trimmed.empty()) return std::string("Enter your email address or username.");
+    const bool username = trimmed.size() >= 2 && trimmed.size() <= 32 && std::isalnum(static_cast<unsigned char>(trimmed[0])) &&
+                          std::all_of(trimmed.begin(), trimmed.end(), [](unsigned char c) {
+                              return std::isalnum(c) || c == '.' || c == '_' || c == '-';
+                          });
+    if (username) return std::nullopt;
+    return ValidateEmailInput(trimmed);
+}
+
 std::optional<std::string> ValidatePasswordInput(const std::string& password, bool forSignup) {
     if (password.empty()) {
         return forSignup ? std::string("Create a password to continue.") : std::string("Enter your password.");

@@ -90,6 +90,8 @@ TermsDocument ParseTermsDocument(const nlohmann::json& body);
 TiersDocument DefaultTiersDocument();
 TiersDocument ParseTiersDocument(const nlohmann::json& body);
 std::optional<std::string> ValidateEmailInput(const std::string& raw);
+// Sign-in takes an email address or, for a few owner-made accounts, a username (2 to 32 letters, digits, . _ -).
+std::optional<std::string> ValidateSignInInput(const std::string& raw);
 std::optional<std::string> ValidatePasswordInput(const std::string& password, bool forSignup);
 std::string AccountStatusLabel(const AccountState& account);
 std::string FriendlyPlanName(const std::string& tier);

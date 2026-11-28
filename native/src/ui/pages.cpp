@@ -1926,7 +1926,7 @@ bool AccountScreen::CycleField(bool backwards, double /*nowMs*/) {
 std::optional<Command> AccountScreen::TryContinueEmail() {
     ClearErrors();
     email_ = CleanEmail(email_);
-    if (const auto err = coreapi::ValidateEmailInput(email_)) {
+    if (const auto err = coreapi::ValidateSignInInput(email_)) {
         localError_ = *err;
         localErrorField_ = "email";
         activeField_ = "email";
@@ -2259,7 +2259,7 @@ void AccountScreen::Arrange() {
     int row = 0;
     if (step_ == AccountStep::SignInEmail) {
         y += scale * 2.45 + scale * 2.1 + scale * 1.65;
-        buttons_.push_back(PageButton{"field:email", "Email", Box{innerX_, y, iw, fieldH}, row++, false, false, true});
+        buttons_.push_back(PageButton{"field:email", "Email or username", Box{innerX_, y, iw, fieldH}, row++, false, false, true});
         y += fieldH;
         if (!err.empty()) y += WrappedHeight(iw - scale * 1.6, scale * 0.85, scale * 1.2, err) + scale * 0.7;
         y += gap;
@@ -2546,9 +2546,9 @@ void AccountScreen::PaintContent(Painter& painter, double scroll) const {
     if (step_ == AccountStep::SignInEmail) {
         painter.Text(Box{ix, y, iw, scale * 2.2}, "Sign in to TVM", TextStyle{scale * 1.62, true, 750}, kInk);
         y += scale * 2.45;
-        painter.Text(Box{ix, y, iw, scale * 1.45}, "Enter your email to continue.", TextStyle{scale * 0.94, false}, kMuted);
+        painter.Text(Box{ix, y, iw, scale * 1.45}, "Enter your email or username to continue.", TextStyle{scale * 0.94, false}, kMuted);
         if (const auto box = BoxOf("field:email")) {
-            painter.Text(Box{ix, box->y - scale * 1.6, iw, scale * 1.25}, "Email", TextStyle{scale * 0.84, true, 650}, kInk);
+            painter.Text(Box{ix, box->y - scale * 1.6, iw, scale * 1.25}, "Email or username", TextStyle{scale * 0.84, true, 650}, kInk);
             if (!err.empty()) drawError(box->Bottom() + scale * 0.35, err);
         }
         painter.FillRoundRect(Shifted(dividerBox_, scroll), 0.0, Rgb(0xFFFFFF, 0.12));

@@ -175,6 +175,11 @@ TEST(account_copy_helpers_translate_statuses_validate_inputs_and_hide_raw_errors
     REQUIRE(coreapi::ValidateEmailInput("").has_value());
     REQUIRE(coreapi::ValidateEmailInput("not-an-email").has_value());
     REQUIRE(!coreapi::ValidateEmailInput("ada@tvm.test").has_value());
+    REQUIRE(!coreapi::ValidateSignInInput("FF5").has_value());
+    REQUIRE(!coreapi::ValidateSignInInput("ada@tvm.test").has_value());
+    REQUIRE(coreapi::ValidateSignInInput("").has_value());
+    REQUIRE(coreapi::ValidateSignInInput("has space").has_value());
+    REQUIRE(coreapi::ValidateSignInInput("ada@nowhere").has_value());
     REQUIRE(coreapi::ValidatePasswordInput("short", true).has_value());
     REQUIRE(!coreapi::ValidatePasswordInput("tencharpass", true).has_value());
     REQUIRE(!coreapi::ValidatePasswordInput("short", false).has_value());

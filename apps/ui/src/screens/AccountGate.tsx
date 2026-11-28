@@ -23,6 +23,7 @@ import {
   friendlyAccountError,
   MIN_PASSWORD_LENGTH,
   validateEmailInput,
+  validateSignInInput,
   validatePasswordInput,
 } from './accountCopy';
 import { confirmFieldOnEnter, gateFocusKey, useGateRemote } from './gateKeys';
@@ -275,7 +276,7 @@ export function AccountGate({ state, onChanged }: AccountGateProps): React.JSX.E
   const advanceToPassword = (): void => {
     const nextEmail = typed('gate-email', email).trim();
     setEmail(nextEmail);
-    const problem = validateEmailInput(nextEmail);
+    const problem = validateSignInInput(nextEmail);
     if (problem !== null) {
       setEmailError(problem);
       focusInput('gate-email');
@@ -987,13 +988,14 @@ export function AccountGate({ state, onChanged }: AccountGateProps): React.JSX.E
           onSubmit={(event) => { event.preventDefault(); advanceToPassword(); }}
         >
           <div className="gate__field">
-            <label className="gate__label" htmlFor="gate-email-input">Email</label>
+            <label className="gate__label" htmlFor="gate-email-input">Email or username</label>
             <FocusField
               id="gate-email"
               inputId="gate-email-input"
-              type="email"
+              type="text"
               name="email"
               inputMode="email"
+              autoCapitalize="none"
               autoComplete="username"
               enterKeyHint="next"
               tabIndex={0}
@@ -1007,7 +1009,7 @@ export function AccountGate({ state, onChanged }: AccountGateProps): React.JSX.E
               }}
               onBlur={() => {
                 const current = typed('gate-email', email).trim();
-                if (current !== '') setEmailError(validateEmailInput(current));
+                if (current !== '') setEmailError(validateSignInInput(current));
               }}
               onConfirm={advanceToPassword}
               afterPasteFocusId="gate-continue"

@@ -3,6 +3,33 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.2",
+      "date": "2026-11-28",
+      "title": "Sign in with a username",
+      "highlights": [
+        "You can sign in with a username instead of an email, on accounts the owner sets up that way."
+      ],
+      "changes": [
+        {
+          "area": "Account",
+          "text": "The sign-in box takes an email or a username, for accounts the owner creates without an email.",
+          "platforms": [
+            "windows",
+            "web",
+            "desktop",
+            "ios"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Android and Roku still ask for an email at sign-in; username sign-in comes to them next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet.",
+        "The Roku start page and intros have not been tried on a real Roku yet."
+      ]
+    },
+    {
       "version": "1.5.1",
       "date": "2026-11-28",
       "title": "Live TV in colour, glass filters",

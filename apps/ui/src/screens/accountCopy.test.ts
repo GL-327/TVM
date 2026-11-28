@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  validateSignInInput,
   accountStatusLabel,
   friendlyAccountError,
   friendlyPlanName,
@@ -9,6 +10,15 @@ import {
 } from './accountCopy';
 
 describe('accountCopy validation', () => {
+  it('lets sign-in take an email or a username', () => {
+    expect(validateSignInInput('FF5')).toBeNull();
+    expect(validateSignInInput('some.user_1')).toBeNull();
+    expect(validateSignInInput('name@example.com')).toBeNull();
+    expect(validateSignInInput('')).toBe('Enter your email address or username.');
+    expect(validateSignInInput('has space')).not.toBeNull();
+    expect(validateSignInInput('name@nowhere')).not.toBeNull();
+  });
+
   it('validates email addresses with plain-language messages', () => {
     expect(validateEmailInput('')).toBe('Enter your email address.');
     expect(validateEmailInput('   ')).toBe('Enter your email address.');

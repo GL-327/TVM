@@ -6,7 +6,18 @@ export const MIN_PASSWORD_LENGTH = 10;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** Validates email input for sign-in and account creation. */
+/** A sign-in username, as the accounts service allows for owner-made accounts without an email. */
+const USERNAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$/;
+
+/** Validates the sign-in box, which takes an email address or, for a few accounts, a username. */
+export function validateSignInInput(value: string): string | null {
+  const trimmed = value.trim();
+  if (trimmed === '') return 'Enter your email address or username.';
+  if (!trimmed.includes('@') && USERNAME_PATTERN.test(trimmed)) return null;
+  return validateEmailInput(trimmed);
+}
+
+/** Validates email input for account creation. */
 export function validateEmailInput(value: string): string | null {
   const trimmed = value.trim();
   if (trimmed === '') return 'Enter your email address.';

@@ -292,7 +292,7 @@ TEST(account_screen_flows_two_step_signin_create_waiting_paused_terms_and_signed
     screen.Layout(1920.0, 1080.0);
 
     // Step 1: Invalid email stays on Email and shows inline validation error without emitting a command.
-    screen.Type("invalid-email");
+    screen.Type("ada@nowhere");
     REQUIRE(!screen.ActivateItem("account:continue", 0.0).has_value());
     REQUIRE_EQ(screen.step(), tvm::ui::AccountStep::SignInEmail);
     TextPainter emailErrPainter;
