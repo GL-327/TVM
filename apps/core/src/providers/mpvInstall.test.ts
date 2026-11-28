@@ -30,8 +30,28 @@ describe('portable Windows playback setup', () => {
     try {
       expect(await ensureWindowsMpv(options)).toBe(true);
       expect(await ensureWindowsMpv(options)).toBe(true);
-      expect(calls).toBe(2);
+      // TVM's release (no matching zip in this fixture), the upstream release, then one download.
+      expect(calls).toBe(3);
       expect((await readFile(join(root, 'TVM/mpv/mpv.exe'))).toString()).toBe('MZfixture');
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  it("prefers TVM's own .zip, which Windows 10 can unpack", async () => {
+    const zip: MpvAsset = { ...asset, name: 'mpv-x86_64.zip', browser_download_url: 'https://github.com/GL-327/TVM/releases/download/mpv/mpv-x86_64.zip' };
+    expect(pickMpvAsset([zip], 'x64', 'https://github.com/GL-327/TVM/releases/download/mpv/')).toEqual(zip);
+    expect(pickMpvAsset([zip], 'x64')).toBeUndefined();
+    const root = await mkdtemp(join(tmpdir(), 'tvm-mpv-'));
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      if (url.includes('/repos/GL-327/TVM/')) return Response.json({ assets: [zip] });
+      if (url.includes('api.github.com')) return Response.json({ assets: [asset] });
+      return new Response(bytes);
+    }) as typeof fetch;
+    try {
+      expect(await ensureWindowsMpv({ platform: 'win32', arch: 'x64', env: { LOCALAPPDATA: root }, fetchImpl,
+        extract: async (_archive: string, destination: string) => { await writeFile(join(destination, 'mpv.exe'), Buffer.from('MZzip')); } })).toBe(true);
+      expect(urls).toEqual(['https://api.github.com/repos/GL-327/TVM/releases/tags/mpv', zip.browser_download_url]);
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 

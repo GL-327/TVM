@@ -6,17 +6,27 @@ import { join, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
-const RELEASE = 'https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest';
+// TVM's own .zip repack comes first: Windows 10's tar.exe can't unpack shinchiro's .7z (no LZMA), and every
+// Windows since 1803 unpacks a .zip. The upstream .7z stays as the fallback for Windows 11.
+const RELEASES = [
+  { api: 'https://api.github.com/repos/GL-327/TVM/releases/tags/mpv', download: 'https://github.com/GL-327/TVM/releases/download/mpv/' },
+  { api: 'https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest', download: 'https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/' },
+] as const;
 const LIMIT = 200 * 1024 * 1024;
+
+// Windows' own bsdtar (System32, Windows 10 1803 and later) reads .zip; a GNU tar earlier on PATH, such as Git's, does not.
+function windowsTar(env: NodeJS.ProcessEnv): string {
+  return join(env['SystemRoot'] ?? env['SYSTEMROOT'] ?? 'C:\\Windows', 'System32', 'tar.exe');
+}
 export interface MpvAsset { name: string; browser_download_url: string; digest: string; size: number }
 
-export function pickMpvAsset(assets: readonly MpvAsset[], arch: string): MpvAsset | undefined {
+export function pickMpvAsset(assets: readonly MpvAsset[], arch: string, download: string = RELEASES[1].download): MpvAsset | undefined {
   return assets.find(asset => {
     const name = asset.name.toLowerCase();
     if (!/^mpv-.+\.(7z|zip)$/.test(name) || /dev|debug|ffmpeg|src|x86_64-v[2-9]|x64-v[2-9]/.test(name)) return false;
     const supported = arch === 'arm64' ? /aarch64|arm64/.test(name) : arch === 'x64' && /x86_64|x64|win64/.test(name) && !/arm|aarch|i686/.test(name);
     return supported && /^sha256:[a-f0-9]{64}$/.test(asset.digest) && asset.size > 0 && asset.size <= LIMIT &&
-      asset.browser_download_url.startsWith('https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/');
+      asset.browser_download_url.startsWith(download);
   });
 }
 
@@ -48,10 +58,19 @@ export function ensureWindowsMpv(options: {
 
   async function install(): Promise<boolean> {
     const fetchImpl = options.fetchImpl ?? fetch;
-    const response = await fetchImpl(RELEASE, { headers: { 'User-Agent': 'TVM', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20_000) });
-    if (!response.ok) throw new Error('Playback setup could not reach the mpv release.');
-    const release = await response.json() as { assets?: MpvAsset[] };
-    const asset = pickMpvAsset(Array.isArray(release.assets) ? release.assets : [], options.arch ?? process.arch);
+    let asset: MpvAsset | undefined;
+    let reached = false;
+    for (const source of RELEASES) {
+      try {
+        const response = await fetchImpl(source.api, { headers: { 'User-Agent': 'TVM', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20_000) });
+        if (!response.ok) continue;
+        reached = true;
+        const release = await response.json() as { assets?: MpvAsset[] };
+        asset = pickMpvAsset(Array.isArray(release.assets) ? release.assets : [], options.arch ?? process.arch, source.download);
+        if (asset) break;
+      } catch { /* Try the next source. */ }
+    }
+    if (!reached) throw new Error('Playback setup could not reach the mpv release.');
     if (!asset) throw new Error('No verified mpv build is available for this computer.');
     const parent = resolve(local!, 'TVM');
     await mkdir(parent, { recursive: true });
@@ -74,10 +93,10 @@ export function ensureWindowsMpv(options: {
       await mkdir(extracted);
       if (options.extract) await options.extract(archive, extracted);
       else {
-        const { stdout } = await exec('tar.exe', ['-tf', archive], { windowsHide: true, maxBuffer: 4 * 1024 * 1024, timeout: 30_000 });
-        const { stdout: details } = await exec('tar.exe', ['-tvf', archive], { windowsHide: true, maxBuffer: 4 * 1024 * 1024, timeout: 30_000 });
+        const { stdout } = await exec(windowsTar(env), ['-tf', archive], { windowsHide: true, maxBuffer: 4 * 1024 * 1024, timeout: 30_000 });
+        const { stdout: details } = await exec(windowsTar(env), ['-tvf', archive], { windowsHide: true, maxBuffer: 4 * 1024 * 1024, timeout: 30_000 });
         if (!safeMpvEntries(stdout) || details.split(/\r?\n/).some(line => /^[lh]/.test(line))) throw new Error('Unsafe playback setup archive.');
-        await exec('tar.exe', ['-xf', archive, '-C', extracted, '--no-same-owner', '--no-same-permissions'], { windowsHide: true, timeout: 120_000 });
+        await exec(windowsTar(env), ['-xf', archive, '-C', extracted, '--no-same-owner', '--no-same-permissions'], { windowsHide: true, timeout: 120_000 });
       }
       // Keep the existing installation until the replacement has a Windows executable.
       const executable = await readFile(join(extracted, 'mpv.exe'));

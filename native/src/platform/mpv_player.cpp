@@ -19,7 +19,7 @@ constexpr DWORD kQuitGraceMs = 300;
 constexpr char kConnectError[] = "The native player started but TVM could not connect to its controls.";
 constexpr char kStoppedError[] = "The native player stopped unexpectedly. Check the connection and try again.";
 constexpr char kMissingError[] =
-    "Native playback is not installed on this device. Install mpv or set TVM_MPV_PATH, then retry.";
+    "TVM couldn\xE2\x80\x99t set up its video player. Check your internet connection, then press Play again.";
 
 // One argument quoted as CommandLineToArgvW reads it back: backslashes are doubled only before a quote.
 std::wstring QuoteArgument(const std::wstring& arg) {

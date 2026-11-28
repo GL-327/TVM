@@ -3985,7 +3985,7 @@ void App::FinishResolve(int generation, const playback::Resolution& resolution) 
     const std::optional<std::filesystem::path> executable = mpv::FindMpvExecutable(util::ProcessEnvironment());
     if (!executable.has_value()) {
         ShowPlayerError("Playback stopped",
-                        "Native playback is not installed on this device. Install mpv or set TVM_MPV_PATH, then retry.");
+                        "TVM couldn\xE2\x80\x99t set up its video player. Check your internet connection, then press Play again.");
         return;
     }
 
@@ -4021,7 +4021,7 @@ void App::LaunchPlayback(int generation, const playback::Resolution& resolution)
     const std::optional<std::filesystem::path> executable = mpv::FindMpvExecutable(util::ProcessEnvironment());
     if (!executable.has_value()) {
         ShowPlayerError("Playback stopped",
-                        "Native playback is not installed on this device. Install mpv or set TVM_MPV_PATH, then retry.");
+                        "TVM couldn\xE2\x80\x99t set up its video player. Check your internet connection, then press Play again.");
         return;
     }
 
