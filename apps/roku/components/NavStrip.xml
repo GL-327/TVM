@@ -11,21 +11,22 @@
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="NavStrip.brs" />
   <children>
-    <BrandLockup id="wordmark" kind="wordmark" translation="[160, 80]" />
-    <GlassPanel id="pillGlass" shape="pill" tintColor="0x12141AFF" width="1692" height="144" translation="[1074, 72]" />
-    <GlassPanel id="activePill" width="296" height="112" shape="pill" tintColor="0xF5F7FAFF" translation="[1098, 88]" />
-    <GlassPanel id="hl" width="296" height="112" shape="pill" tintColor="0xF5F7FAFF" translation="[1098, 88]" />
-    <Poster id="hlRing" uri="pkg:/images/glass/focus-ring.9.png" width="328" height="144" translation="[1082, 72]" visible="false" />
-    <Group id="tabs" translation="[1074, 72]" />
-    <Group id="orbGroup" translation="[3536, 72]">
-      <Poster id="orbRing" uri="pkg:/images/glass/focus-ring.9.png" width="176" height="176" translation="[-16, -16]" visible="false" />
-      <Poster id="orb" uri="pkg:/images/glass/orb.png" width="144" height="144" />
-      <Label id="orbInitial" width="144" height="144" horizAlign="center" vertAlign="center" color="0xF5F5F5FF" />
+    <Poster id="topScrim" width="3840" height="240" uri="pkg:/images/chrome/hero-vignette-bottom.png" translation="[3840, 240]" rotation="3.14159" opacity="0.58" />
+    <BrandLockup id="wordmark" kind="wordmark" translation="[80, 84]" />
+    <GlassPanel id="pillGlass" shape="pill" tintColor="0x12151CA8" width="1060" height="112" translation="[1390, 64]" />
+    <GlassPanel id="activePill" width="160" height="88" shape="pill" tintColor="0xF5F7FAFF" translation="[1402, 76]" />
+    <GlassPanel id="hl" width="160" height="88" shape="pill" tintColor="0xF5F7FAFF" translation="[1402, 76]" />
+    <Poster id="hlRing" uri="pkg:/images/glass/focus-ring.9.png" width="192" height="120" translation="[1386, 60]" visible="false" />
+    <Group id="tabs" translation="[1390, 64]" />
+    <Group id="orbGroup" translation="[3656, 68]">
+      <Poster id="orbRing" uri="pkg:/images/glass/focus-ring.9.png" width="136" height="136" translation="[-16, -16]" visible="false" />
+      <Poster id="orb" uri="pkg:/images/glass/orb.png" width="104" height="104" />
+      <Label id="orbInitial" width="104" height="104" horizAlign="center" vertAlign="center" color="0xF5F7FAFF" />
     </Group>
     <Animation id="hlAnim" duration="0.18" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator id="hlMove" key="[0.0, 0.74, 1.0]" keyValue="[[1098.0, 88.0], [1098.0, 88.0], [1098.0, 88.0]]" fieldToInterp="hl.translation" />
-      <Vector2DFieldInterpolator id="hlRingMove" key="[0.0, 1.0]" keyValue="[[1082.0, 72.0], [1082.0, 72.0]]" fieldToInterp="hlRing.translation" />
-      <Vector2DFieldInterpolator id="hlStretch" key="[0.0, 0.5, 1.0]" keyValue="[[1.0, 1.0], [1.18, 1.0], [1.0, 1.0]]" fieldToInterp="hl.scale" />
+      <Vector2DFieldInterpolator id="hlMove" key="[0.0, 0.74, 1.0]" keyValue="[[1402.0, 76.0], [1402.0, 76.0], [1402.0, 76.0]]" fieldToInterp="hl.translation" />
+      <Vector2DFieldInterpolator id="hlRingMove" key="[0.0, 1.0]" keyValue="[[1386.0, 60.0], [1386.0, 60.0]]" fieldToInterp="hlRing.translation" />
+      <Vector2DFieldInterpolator id="hlStretch" key="[0.0, 0.5, 1.0]" keyValue="[[1.0, 1.0], [1.14, 1.0], [1.0, 1.0]]" fieldToInterp="hl.scale" />
     </Animation>
   </children>
 </component>

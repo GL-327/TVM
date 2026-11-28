@@ -3,6 +3,73 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.3",
+      "date": "2026-11-28",
+      "title": "Roku looks like the PC app",
+      "highlights": [
+        "Roku now matches the Windows app: the glass top bar, the big Home spotlight, posters, Details and Live TV.",
+        "Sign in on Roku with an email or a username."
+      ],
+      "changes": [
+        {
+          "area": "Home",
+          "text": "Roku has the Windows top bar: a centred glass pill, the TVM wordmark on the left, your profile on the right.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The Roku Home spotlight, Continue Watching cards and poster rows use the Windows sizes and layout.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Details",
+          "text": "Roku Details show the poster, a blue Play button, the IMDb score and a season list, as on Windows.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Live TV",
+          "text": "Roku channel tiles take each channel's own colour, with the actions in one glass bar.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Library",
+          "text": "Roku Library has All, Movies and Series in one glass switch, with Sort beside it.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Search",
+          "text": "Roku Search, Settings, the profile menu and the player controls follow the Windows layout.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Account",
+          "text": "Roku sign-in takes an email or a username.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "The new Roku look has not been tried on a real Roku yet.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.2",
       "date": "2026-11-28",
       "title": "Sign in with a username",

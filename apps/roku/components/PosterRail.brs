@@ -7,7 +7,7 @@ sub init()
   m.track = m.top.findNode("track")
   m.slideAnim = m.top.findNode("slideAnim")
   m.slideInterp = m.top.findNode("slideInterp")
-  m.heading.font = tvmFontLabel()
+  m.heading.font = tvmFont("semibold", tvmTypeSize(44))
   m.heading.color = tvmText()
   m.liveCards = {}
   m.pool = []
@@ -27,13 +27,13 @@ sub onTitle()
 end sub
 
 function cardPitch() as Integer
-  if m.top.layout = "landscape" then return 840
-  return 600
+  if m.top.layout = "landscape" then return 872
+  return 368
 end function
 
 function cardWidth() as Integer
-  if m.top.layout = "landscape" then return 800
-  return 560
+  if m.top.layout = "landscape" then return 840
+  return 336
 end function
 
 function visibleCount() as Integer
@@ -78,7 +78,7 @@ sub onItems()
   m.count = 0
   if items <> invalid then m.count = items.Count()
   m.top.height = railRowHeight(m.top.layout)
-  m.track.translation = [trackX(0), 100]
+  m.track.translation = [trackX(0), 84]
   if m.top.live then syncWindow()
   onFocusCol()
 end sub
@@ -133,6 +133,7 @@ sub syncWindow()
         card = CreateObject("roSGNode", "PosterCard")
         card.layout = m.top.layout
       end if
+      card.alwaysCaption = (m.top.alwaysCaption = true)
       card.hasFocusStyle = false
       card.dimmed = false
       card.item = items[railWrapIndex(i - m.slotOffset, m.count)]
@@ -213,18 +214,18 @@ sub slideTo(x as Float)
   startX = tvmSafeLeft()
   if current <> invalid then startX = current[0]
   if m.slideAnim = invalid or m.slideInterp = invalid
-    m.track.translation = [x, 100]
+    m.track.translation = [x, 84]
     return
   end if
   focusX = startX + m.focusSlot * cardPitch()
   ' Snap the viewport if motion would reveal an offscreen focus ring.
-  if focusX < 96 or focusX + cardWidth() > 3744 or tvmReduceMotion() or Abs(startX - x) < 2
+  if focusX < 64 or focusX + cardWidth() > 3776 or tvmReduceMotion() or Abs(startX - x) < 2
     m.slideAnim.control = "stop"
-    m.track.translation = [x, 100]
+    m.track.translation = [x, 84]
     return
   end if
   m.slideAnim.control = "stop"
   m.slideAnim.duration = tvmMotionPanel()
-  m.slideInterp.keyValue = [[startX, 100], [x, 100]]
+  m.slideInterp.keyValue = [[startX, 84], [x, 84]]
   m.slideAnim.control = "start"
 end sub

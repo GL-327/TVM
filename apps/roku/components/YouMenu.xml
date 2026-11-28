@@ -13,16 +13,15 @@
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="YouMenu.brs" />
   <children>
-    <AmbientBackdrop />
-    <Rectangle id="scrim" width="3840" height="2160" color="0x000000A6" />
-    <Group id="panel" translation="[2520, 120]">
-      <GlassPanel id="glass" shape="panel" width="1160" height="1240" />
-      <Label id="title" translation="[80, 60]" width="1000" height="130" />
-      <Label id="subtitle" translation="[80, 170]" width="1000" height="70" color="0xC4C4C4FF" />
-      <Group id="rows" translation="[60, 280]" />
+    <Rectangle id="scrim" width="3840" height="2160" color="0x0000007A" />
+    <Group id="panel" translation="[2760, 196]">
+      <GlassPanel id="glass" shape="panel" width="960" height="980" tintColor="0x131720E6" />
+      <Label id="title" translation="[48, 36]" width="864" height="72" />
+      <Label id="subtitle" translation="[48, 108]" width="864" height="44" color="0x717986FF" />
+      <Group id="rows" translation="[32, 176]" />
     </Group>
-    <Animation id="enter" duration="0.22" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator id="enterMove" key="[0.0, 1.0]" keyValue="[[2600.0, 120.0], [2520.0, 120.0]]" fieldToInterp="panel.translation" />
+    <Animation id="enter" duration="0.2" easeFunction="outCubic" optional="true">
+      <Vector2DFieldInterpolator id="enterMove" key="[0.0, 1.0]" keyValue="[[2760.0, 168.0], [2760.0, 196.0]]" fieldToInterp="panel.translation" />
       <FloatFieldInterpolator id="enterFade" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="panel.opacity" />
     </Animation>
   </children>

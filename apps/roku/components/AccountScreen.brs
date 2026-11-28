@@ -415,11 +415,11 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
   else if phase = "signin_email"
     m.kickerLabel.text = "SIGN IN"
     m.headingLabel.text = "Welcome back"
-    m.ledeLabel.text = "Enter your email address to continue."
+    m.ledeLabel.text = "Enter your email address or username to continue."
     m.wellGroup.visible = true
     m.wellGroup.translation = [innerX, 704]
-    m.wellCaption.text = "Email"
-    paintWellValue(email, "you@example.com", false, fieldError, "Used on your account")
+    m.wellCaption.text = "Email or username"
+    paintWellValue(email, "Email or username", false, fieldError, "Used on your account")
     placeButton(m.btnPrimary, innerX, 1020, innerW, "Continue", true, busy)
     placeButton(m.btnSecondary1, innerX, 1196, innerW, "Sign in with phone instead", false, false)
     placeButton(m.btnSecondary2, innerX, 1368, innerW, "New here? Create an account", false, false)

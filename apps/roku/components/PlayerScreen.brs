@@ -47,24 +47,29 @@ sub init()
   m.cc = m.top.findNode("cc")
   m.chromeFade = m.top.findNode("chromeFade")
   m.chromeFadeInterp = m.top.findNode("chromeFadeInterp")
-  m.heading.font = tvmFontTitle()
+  m.heading.font = tvmFont("bold", tvmTypeSize(44))
   m.heading.color = tvmText()
   if m.kicker <> invalid
-    m.kicker.font = tvmFont("bold", 28)
-    m.kicker.color = "0xFFFFFFB3"
+    m.kicker.font = tvmFont("bold", tvmTypeSize(22))
+    m.kicker.color = "0xFFFFFF99"
   end if
   if m.titleRule <> invalid then m.titleRule.color = "0xFFFFFF99"
   if m.lockup <> invalid then m.lockup.kind = "wordmark"
-  m.time.font = tvmFontBody()
+  m.timeDur = m.top.findNode("timeDur")
+  m.time.font = tvmFont("medium", tvmTypeSize(28))
   m.time.color = tvmText()
+  if m.timeDur <> invalid then m.timeDur.font = tvmFont("medium", tvmTypeSize(28))
   m.status.font = tvmFontBody()
-  if m.barTrack <> invalid then m.barTrack.blendColor = "0xFFFFFF3D"
-  if m.barFill <> invalid then m.barFill.blendColor = "0xFFFFFFFF"
-  if m.barGlow <> invalid then m.barGlow.blendColor = "0xFFFFFF40"
+  if m.barTrack <> invalid then m.barTrack.blendColor = "0xFFFFFF38"
+  if m.barFill <> invalid then m.barFill.blendColor = "0x5B92FFFF"
+  if m.barGlow <> invalid then m.barGlow.blendColor = "0x2F6BFF66"
   if m.barThumb <> invalid then m.barThumb.blendColor = "0xFFFFFFFF"
-  if m.buffer <> invalid then m.buffer.color = "0xFFFFFFCC"
-  m.back.variant = "icon"
+  if m.buffer <> invalid then m.buffer.color = "0x5B92FFCC"
+  m.back.variant = "glassPill"
+  m.back.pillWidth = 0
+  m.back.pillHeight = 84
   m.back.iconUri = "pkg:/images/icons/back.png"
+  m.back.label = "Back to browse"
   m.rewind.variant = "transport"
   m.rewind.iconUri = "pkg:/images/icons/rewind.png"
   m.pause.variant = "transportPlay"
@@ -76,7 +81,8 @@ sub init()
   paintThumb()
   if m.ccBtn <> invalid
     m.ccBtn.variant = "glassPill"
-    m.ccBtn.pillWidth = 560
+    m.ccBtn.pillWidth = 0
+    m.ccBtn.pillHeight = 88
     m.ccBtn.label = "Control Centre"
     m.ccBtn.itemId = "player-control-centre"
   end if
@@ -88,14 +94,17 @@ sub init()
   m.msgTimer.observeField("fire", "onMsgClear")
   if m.skipRecap <> invalid
     m.skipRecap.variant = "glassPill"
-    m.skipRecap.pillWidth = 380
+    m.skipRecap.active = true
+    m.skipRecap.pillWidth = 0
+    m.skipRecap.pillHeight = 88
     m.skipRecap.label = "Skip Recap"
     m.skipRecap.itemId = "player-skip-recap"
     m.skipRecap.visible = false
   end if
   if m.nextUp <> invalid
     m.nextUp.variant = "glassPill"
-    m.nextUp.pillWidth = 280
+    m.nextUp.pillWidth = 0
+    m.nextUp.pillHeight = 88
     m.nextUp.label = "Next"
     m.nextUp.itemId = "player-next"
     m.nextUp.visible = false
@@ -366,6 +375,7 @@ sub updateSkipRecap()
     end if
     show = m.skipSeen[segment.key].TotalMilliseconds() < 8000
     m.skipRecap.label = "Skip " + segment.kind
+    syncSkipRecapPosition()
     if show and m.activeSegmentKey <> segment.key
       m.activeSegmentKey = segment.key
       m.skipRecap.visible = true
@@ -374,8 +384,18 @@ sub updateSkipRecap()
     end if
   end if
   m.skipRecap.visible = show
+  syncSkipRecapPosition()
   if not show and m.zone = "skip" then focusVideo()
   paintFocus()
+end sub
+
+sub syncSkipRecapPosition()
+  if m.skipRecap = invalid then return
+  sx = 3728 - m.skipRecap.width
+  if sx < 2400 then sx = 2400
+  sy = 1690
+  if m.upCard <> invalid and m.upCard.visible = true then sy = 1212
+  m.skipRecap.translation = [sx, sy]
 end sub
 
 sub updateNextUp()
@@ -409,7 +429,8 @@ sub paintBar()
   if ratio < 0 then ratio = 0
   if ratio > 1 then ratio = 1
   if m.barFill <> invalid then m.barFill.width = Int(3200 * ratio)
-  if m.time <> invalid then m.time.text = formatTime(m.position) + " / " + formatTime(m.duration)
+  if m.time <> invalid then m.time.text = formatTime(m.position)
+  if m.timeDur <> invalid then m.timeDur.text = formatTime(m.duration)
 end sub
 
 function formatTime(value as Float) as String

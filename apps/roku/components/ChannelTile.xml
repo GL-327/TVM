@@ -11,15 +11,20 @@
   <script type="text/brightscript" uri="ChannelTile.brs" />
   <children>
     <Group id="body">
-      <Rectangle id="ring" color="0x00000000" cornerRadius="28" />
-      <Rectangle id="fill" color="0x161616FF" cornerRadius="22" />
-      <Rectangle id="art" color="0x1D1D1DFF" cornerRadius="18" />
-      <Poster id="logo" loadDisplayMode="scaleToFit" />
-      <Label id="initial" color="0xF5F5F5FF" horizAlign="center" />
-      <Label id="nameLabel" color="0xF5F5F5FF" maxLines="1" />
-      <Label id="groupLabel" color="0x8A8A8AFF" maxLines="1" />
-      <Rectangle id="badge" color="0x00000099" cornerRadius="18" />
-      <Label id="badgeLabel" color="0xC4C4C4FF" horizAlign="center" />
+      <Poster id="shadow" uri="pkg:/images/glass/card-shadow.9.png" visible="false" />
+      <Poster id="ring" uri="pkg:/images/glass/focus-ring.9.png" visible="false" />
+      <MaskGroup id="mask" maskUri="pkg:/images/glass/mask-wide.png">
+        <Rectangle id="fill" color="0x121620FF" />
+        <Rectangle id="art" color="0x1D1D1DFF" />
+        <Poster id="topGrad" uri="pkg:/images/chrome/hero-vignette-bottom.png" rotation="3.14159" opacity="0.45" />
+        <Poster id="logo" loadDisplayMode="scaleToFit" />
+        <Label id="initial" color="0xFFFFFFFF" horizAlign="center" vertAlign="center" maxLines="1" />
+        <Poster id="badge" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0x00000099" />
+        <Label id="badgeLabel" color="0xC4C4C4FF" horizAlign="center" vertAlign="center" />
+      </MaskGroup>
+      <Poster id="rim" uri="pkg:/images/glass/card.9.png" />
+      <Label id="nameLabel" color="0xF5F7FAFF" horizAlign="left" maxLines="1" />
+      <Label id="groupLabel" color="0x717986FF" horizAlign="left" maxLines="1" />
     </Group>
   </children>
 </component>

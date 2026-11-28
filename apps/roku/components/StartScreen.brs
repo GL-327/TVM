@@ -20,20 +20,25 @@ sub init()
   m.caption = m.top.findNode("caption")
   m.browseBtn = m.top.findNode("browseBtn")
   m.searchBtn = m.top.findNode("searchBtn")
-  m.greeting.font = tvmFontHeroTitle()
-  m.prompt.font = tvmFont("medium", tvmTypeSize(tvmTypePrimary()))
+  m.greeting.font = tvmFont("bold", tvmTypeSize(116))
+  m.prompt.font = tvmFont("medium", tvmTypeSize(44))
   m.prompt.text = "What are you in the mood for?"
   m.caption.font = tvmFontMeta()
   m.browseBtn.variant = "glassPill"
-  m.browseBtn.pillWidth = 420
+  m.browseBtn.pillWidth = 0
+  m.browseBtn.pillHeight = 112
+  m.browseBtn.accent = true
+  m.browseBtn.accentColor = "0x2F6BFFF2"
   m.browseBtn.iconUri = "pkg:/images/icons/play.png"
   m.browseBtn.label = "Browse Home"
   m.browseBtn.itemId = "start-browse"
   m.searchBtn.variant = "glassPill"
-  m.searchBtn.pillWidth = 360
+  m.searchBtn.pillWidth = 0
+  m.searchBtn.pillHeight = 112
   m.searchBtn.iconUri = "pkg:/images/icons/search.png"
   m.searchBtn.label = "Search"
   m.searchBtn.itemId = "start-search"
+  m.searchBtn.translation = [m.browseBtn.width + 24, 290]
   m.heroArt.observeField("loadStatus", "onHeroLoad")
   m.top.observeField("visible", "onVisible")
   m.zone = "hero"
@@ -46,7 +51,7 @@ sub init()
   m.watching = []
   m.channels = []
   m.apps = tvmAppList()
-  m.rowsY = 1500
+  m.rowsY = 936
   m.heroUri = ""
   m.nav.activeId = "home"
   onGreeting()
@@ -133,9 +138,9 @@ sub rebuildRows()
       row.count = m.watching.Count()
     else
       heading = CreateObject("roSGNode", "Label")
-      heading.font = tvmFontLabel()
+      heading.font = tvmFont("semibold", tvmTypeSize(44))
       heading.color = tvmText()
-      heading.translation = [160, 0]
+      heading.translation = [112, 0]
       heading.width = 3200
       if id = "apps"
         heading.text = "Apps & services"
@@ -143,11 +148,11 @@ sub rebuildRows()
       else
         heading.text = "Free live TV"
         row.count = m.channels.Count()
-        row.pitch = 736
+        row.pitch = 512
       end if
       group.appendChild(heading)
       track = CreateObject("roSGNode", "Group")
-      track.translation = [160, 100]
+      track.translation = [112, 84]
       group.appendChild(track)
       row.track = track
     end if
@@ -173,7 +178,8 @@ end sub
 
 ' Tiles of the apps and live rows: build the visible window around the focused column.
 sub paintTiles(row as Object, focusCol as Integer)
-  visible = 5
+  visible = 7
+  if row.id = "apps" then visible = 5
   first = row.first
   if first < 0 then first = 0
   if focusCol >= 0
@@ -196,7 +202,7 @@ sub paintTiles(row as Object, focusCol as Integer)
       else
         tile = CreateObject("roSGNode", "ChannelTile")
         tile.item = m.channels[i]
-        tile.scale = [0.8, 0.8]
+        tile.scale = [1.0, 1.0]
       end if
       tile.scaleRotateCenter = [0, 0]
       tile.translation = [(i - first) * row.pitch, 0]
@@ -233,9 +239,9 @@ sub paintFocus()
   m.heroCopy.visible = not inRows
   m.railScrim.visible = inRows
   if inRows
-    slideRows(1000 - m.rows[m.row].y)
+    slideRows(840 - m.rows[m.row].y)
   else
-    slideRows(1500)
+    slideRows(936)
   end if
 end sub
 

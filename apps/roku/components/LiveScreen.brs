@@ -3,24 +3,65 @@ sub init()
   m.guide = m.top.findNode("guideGrid")
   m.guide.observeField("action", "onGuideAction")
   m.top.observeField("visible", "onLiveVisibility")
-  m.listMode = false
+  m.listMode = true
   m.top.observeField("focusedChild", "onLiveFocus")
   m.ribbon = m.top.findNode("ribbon")
-  m.heading = m.top.findNode("heading") : m.heading.font = tvmFontTitle()
-  m.lede = m.top.findNode("lede") : m.lede.font = tvmFontBody()
-  m.top.findNode("kicker").font = tvmFontCaption()
+  m.heading = m.top.findNode("heading") : m.heading.font = tvmFont("bold", tvmTypeSize(84))
+  m.lede = m.top.findNode("lede") : m.lede.font = tvmFont("regular", tvmTypeSize(30))
+  m.top.findNode("kicker").font = tvmFont("semibold", tvmTypeSize(24))
+  m.actionCapsule = m.top.findNode("actionCapsule")
+  m.actionItemsGroup = m.top.findNode("actionItems")
   m.grid = m.top.findNode("grid")
-  m.choose = m.top.findNode("choose") : m.choose.variant = "glassPill" : m.choose.label = "Choose channels" : m.choose.pillWidth = 560
-  m.playlist = m.top.findNode("playlist") : m.playlist.variant = "glassPill" : m.playlist.label = "Playlist"
-  m.listBtn = m.top.findNode("nextPage")
   m.top.findNode("loading").visible = false
   m.top.findNode("empty").visible = false
   m.top.findNode("error").visible = false
-  m.groups = [] : m.tiles = [] : m.row = 0 : m.col = 0 : m.zone = "grid" : m.navCol = 3 : m.seq = 0
+  m.groups = [] : m.tiles = [] : m.row = 0 : m.col = 0 : m.actionCol = 0 : m.zone = "grid" : m.navCol = 3 : m.seq = 0
+  m.actionSpec = [
+    { id: "picks", label: "Choose channels", w: 280 }
+    { id: "login", label: "Login", w: 160 }
+    { id: "playlist", label: "Playlist", w: 180 }
+    { id: "guide", label: "Guide", w: 160 }
+  ]
+  m.actionBtns = []
+  buildActionCapsule()
+  paintFocus()
+end sub
+
+sub buildActionCapsule()
+  if m.actionItemsGroup = invalid then return
+  while m.actionItemsGroup.getChildCount() > 0
+    m.actionItemsGroup.removeChildIndex(0)
+  end while
+  m.actionBtns = []
+  x = 0
+  for i = 0 to m.actionSpec.Count() - 1
+    spec = m.actionSpec[i]
+    bg = CreateObject("roSGNode", "GlassPanel")
+    bg.shape = "pill"
+    bg.width = spec.w
+    bg.height = 76
+    bg.translation = [x, 0]
+    bg.visible = false
+    m.actionItemsGroup.appendChild(bg)
+
+    lbl = CreateObject("roSGNode", "Label")
+    lbl.text = spec.label
+    lbl.font = tvmFont("semibold", tvmTypeSize(28))
+    lbl.color = tvmText()
+    lbl.width = spec.w
+    lbl.height = 76
+    lbl.horizAlign = "center"
+    lbl.vertAlign = "center"
+    lbl.translation = [x, 0]
+    m.actionItemsGroup.appendChild(lbl)
+
+    m.actionBtns.Push({ id: spec.id, bg: bg, lbl: lbl })
+    x = x + spec.w + 10
+  end for
+  if m.actionCapsule <> invalid then m.actionCapsule.width = x + 6
 end sub
 
 sub onMode()
-  ' Playlist failure must never hide the bundled free channels.
   if m.top.mode = "error" then m.lede.text = "Your playlist could not load. Free channels are still available."
 end sub
 
@@ -35,9 +76,9 @@ sub onStatus()
         group = asText(aaGet(ch, "group", "Other"))
         id = source + ":" + group
         if not byGroup.DoesExist(id)
-          prefix = "Your channels"
-          if free then prefix = "Free channels"
-          row = { id: id, title: prefix + " - " + group, items: [] }
+          title = group
+          if free and LCase(Left(group, 4)) <> "free" then title = "Free channels · " + group
+          row = { id: id, title: title, items: [] }
           byGroup[id] = row : groups.Push(row)
         end if
         byGroup[id].items.Push(ch)
@@ -47,7 +88,9 @@ sub onStatus()
   m.groups = groups
   m.row = 0 : m.col = 0
   m.heading.text = "Live TV"
-  m.lede.text = "Free channels play without a login or playlist. BBC channels play in the UK only."
+  countText = StrI(channels.Count()).Trim() + " channels."
+  if channels.Count() = 1 then countText = "1 channel."
+  m.lede.text = countText + " Free channels play without a login or playlist. BBC channels play in the UK only."
   rebuildPage()
 end sub
 
@@ -56,25 +99,32 @@ sub rebuildPage()
   m.tiles = []
   if m.groups.Count() = 0
     m.lede.text = "No channels match this profile's age limit. Switch profile to see other groups."
-    m.zone = "choose"
+    m.zone = "actions"
     paintFocus()
     return
   end if
   firstRow = m.row
-  for rowIndex = firstRow to firstRow + 1
+  if firstRow > m.groups.Count() - 3 then firstRow = m.groups.Count() - 3
+  if firstRow < 0 then firstRow = 0
+  visibleCols = 7
+  for rowIndex = firstRow to firstRow + 2
     if rowIndex < m.groups.Count()
       row = m.groups[rowIndex]
+      ry = (rowIndex - firstRow) * 440
       heading = CreateObject("roSGNode", "Label")
-      heading.font = tvmFont("semibold", 56) : heading.text = row.title
-      heading.translation = [0, (rowIndex - firstRow) * 620] : heading.width = 3440
+      heading.font = tvmFont("semibold", tvmTypeSize(40))
+      heading.color = tvmText()
+      heading.text = row.title
+      heading.translation = [0, ry]
+      heading.width = 3400
       m.grid.appendChild(heading)
       first = 0
-      if rowIndex = m.row and m.col > 3 then first = m.col - 3
-      for i = first to first + 3
+      if rowIndex = m.row and m.col > visibleCols - 1 then first = m.col - (visibleCols - 1)
+      for i = first to first + visibleCols - 1
         if i < row.items.Count()
           tile = CreateObject("roSGNode", "ChannelTile")
           tile.item = row.items[i]
-          tile.translation = [(i - first) * 864, (rowIndex - firstRow) * 620 + 100]
+          tile.translation = [(i - first) * 512, ry + 72]
           tile.hasFocusStyle = (m.zone = "grid" and rowIndex = m.row and i = m.col)
           m.grid.appendChild(tile)
           if rowIndex = m.row then m.tiles.Push({ node: tile, index: i })
@@ -88,9 +138,18 @@ end sub
 sub paintFocus()
   m.ribbon.activeId = "live"
   m.ribbon.hasBarFocus = m.zone = "ribbon" : m.ribbon.focusCol = m.navCol
-  m.choose.hasFocusStyle = m.zone = "choose"
-  m.playlist.hasFocusStyle = m.zone = "playlist"
-  m.listBtn.hasFocusStyle = m.zone = "guide"
+  for i = 0 to m.actionBtns.Count() - 1
+    btn = m.actionBtns[i]
+    activeBtn = (m.zone = "actions" and i = m.actionCol)
+    btn.bg.visible = activeBtn
+    if activeBtn
+      btn.bg.focused = true
+      btn.bg.tintColor = "0xF5F7FAFF"
+      btn.lbl.color = "0x111318FF"
+    else
+      btn.lbl.color = tvmText()
+    end if
+  end for
   for each tile in m.tiles
     tile.node.hasFocusStyle = (m.zone = "grid" and tile.index = m.col)
   end for
@@ -110,39 +169,52 @@ end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
   if not press then return false
   intent = intentFromKey(key)
-  if not m.listMode then return false
-  if intent = "back" then toggleChannelList() : return true
+  if not m.listMode
+    if intent = "back"
+      toggleChannelList()
+      return true
+    end if
+    return false
+  end if
+  if intent = "back" then return false
   if m.zone = "ribbon"
     if intent = "left" or intent = "right" then m.navCol = navStep(m.navCol, intent, tvmNavSpec().Count() + 1)
-    if intent = "down" then m.zone = "grid" : rebuildPage()
+    if intent = "down" then m.zone = "actions"
     if intent = "select"
       if m.navCol >= tvmNavSpec().Count() then emit("you", invalid) else emit("nav", { id: tvmNavSpec()[m.navCol].id })
     end if
-  else if m.zone = "choose" or m.zone = "playlist" or m.zone = "guide"
-    if intent = "up"
-      if m.groups.Count() > 0 then m.zone = "grid" : rebuildPage() else m.zone = "ribbon"
-    end if
-    before = m.zone
-    if intent = "left"
-      if before = "guide" then m.zone = "playlist" else m.zone = "choose"
-    end if
-    if intent = "right"
-      if before = "choose" then m.zone = "playlist" else m.zone = "guide"
-    end if
-    if intent = "select"
-      if m.zone = "choose" then emit("picks", invalid)
-      if m.zone = "playlist" then emit("playlist", invalid)
-      if m.zone = "guide" then toggleChannelList()
+  else if m.zone = "actions"
+    if intent = "up" then m.zone = "ribbon"
+    if intent = "down" and m.groups.Count() > 0 then m.zone = "grid" : rebuildPage()
+    if intent = "left" and m.actionCol > 0 then m.actionCol = m.actionCol - 1
+    if intent = "right" and m.actionCol < m.actionBtns.Count() - 1 then m.actionCol = m.actionCol + 1
+    if intent = "select" and m.actionCol < m.actionBtns.Count()
+      act = m.actionBtns[m.actionCol].id
+      if act = "guide"
+        toggleChannelList()
+      else
+        emit(act, invalid)
+      end if
     end if
   else if m.groups.Count() > 0
     count = m.groups[m.row].items.Count()
     if intent = "left" and m.col > 0 then m.col = m.col - 1 : rebuildPage()
     if intent = "right" and m.col < count - 1 then m.col = m.col + 1 : rebuildPage()
     if intent = "up"
-      if m.row > 0 then m.row = m.row - 1 : m.col = 0 : rebuildPage() else m.zone = "ribbon"
+      if m.row > 0
+        m.row = m.row - 1
+        if m.col >= m.groups[m.row].items.Count() then m.col = m.groups[m.row].items.Count() - 1
+        rebuildPage()
+      else
+        m.zone = "actions"
+      end if
     end if
     if intent = "down"
-      if m.row < m.groups.Count() - 1 then m.row = m.row + 1 : m.col = 0 : rebuildPage() else m.zone = "choose"
+      if m.row < m.groups.Count() - 1
+        m.row = m.row + 1
+        if m.col >= m.groups[m.row].items.Count() then m.col = m.groups[m.row].items.Count() - 1
+        rebuildPage()
+      end if
     end if
     if intent = "select" then emit("play", { item: m.groups[m.row].items[m.col] })
   end if

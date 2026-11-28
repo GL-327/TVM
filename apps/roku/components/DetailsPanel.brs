@@ -8,64 +8,84 @@ sub init()
   m.top.focusable = true
   m.backdrop = m.top.findNode("backdrop")
   m.backdropFill = m.top.findNode("backdropFill")
+  m.backRing = m.top.findNode("backRing")
+  m.backArrow = m.top.findNode("backArrow")
+  m.posterCard = m.top.findNode("posterCard")
+  m.posterMask = m.top.findNode("posterMask")
+  m.posterArt = m.top.findNode("posterArt")
+  m.kickerBg = m.top.findNode("kickerBg")
+  m.kickerRim = m.top.findNode("kickerRim")
   m.kicker = m.top.findNode("kicker")
   m.title = m.top.findNode("title")
   m.imdb = m.top.findNode("imdb")
+  m.imdbTag = m.top.findNode("imdbTag")
+  m.imdbOverlay = m.top.findNode("imdbPillOverlay")
   m.meta = m.top.findNode("meta")
   m.synopsis = m.top.findNode("synopsis")
   m.play = m.top.findNode("play")
   m.versionsBtn = m.top.findNode("versions")
   m.imdbBtn = m.top.findNode("imdbBtn")
   m.save = m.top.findNode("save")
-  m.back = m.top.findNode("back")
   m.picker = m.top.findNode("picker")
-  m.kicker.font = tvmFontMeta()
-  m.title.font = tvmFontScreenTitle()
-  m.imdb.font = tvmFont("bold", 56)
-  m.meta.font = tvmFontSecondary()
+  m.seasonMenu = m.top.findNode("seasonMenu")
+  m.kicker.font = tvmFont("bold", tvmTypeSize(22))
+  m.title.font = tvmFont("bold", tvmTypeSize(96))
+  if m.imdbTag <> invalid then m.imdbTag.font = tvmFont("bold", tvmTypeSize(24))
+  m.imdb.font = tvmFont("semibold", tvmTypeSize(30))
+  m.meta.font = tvmFont("medium", tvmTypeSize(36))
   qBadge = m.top.findNode("qualityBadge")
-  if qBadge <> invalid then qBadge.font = tvmFontMeta()
-  m.synopsis.font = tvmFontSecondary()
+  if qBadge <> invalid then qBadge.font = tvmFont("semibold", tvmTypeSize(24))
+  m.synopsis.font = tvmFont("regular", tvmTypeSize(34))
+  if m.posterMask <> invalid then m.posterMask.maskSize = [358 * tvmUiScale(), 538 * tvmUiScale()]
   if m.global <> invalid
     if m.global.hasField("rokuPrefs") then m.global.observeField("rokuPrefs", "onPrefsChange")
     if m.global.hasField("remoteFlags") then m.global.observeField("remoteFlags", "onPrefsChange")
   end if
   m.play.variant = "glassPill"
   m.play.accent = true
-  m.play.pillWidth = 400
+  m.play.accentColor = "0x2F6BFFF2"
+  m.play.iconUri = "pkg:/images/icons/play.png"
+  m.play.pillWidth = 0
+  m.play.pillHeight = 104
   m.play.label = "Play"
   if m.versionsBtn <> invalid
     m.versionsBtn.variant = "glassPill"
-    m.versionsBtn.pillWidth = 380
+    m.versionsBtn.pillWidth = 0
+    m.versionsBtn.pillHeight = 104
     m.versionsBtn.label = "Versions"
   end if
   m.imdbBtn.variant = "glassPill"
-  m.imdbBtn.pillWidth = 380
-  m.imdbBtn.label = "IMDb"
+  m.imdbBtn.pillWidth = 300
+  m.imdbBtn.pillHeight = 104
+  m.imdbBtn.label = ""
   m.save.variant = "glassPill"
-  m.save.pillWidth = 520
-  m.save.label = "My List"
-  m.back.variant = "glassPill"
-  m.back.pillWidth = 340
-  m.back.label = "Back"
+  m.save.pillWidth = 0
+  m.save.pillHeight = 104
+  m.save.label = "Add to My List"
   m.seq = 0
   m.itemId = ""
+  m.imdbScore = ""
   m.zone = "actions"
   m.col = 0
+  m.seasonIdx = 0
+  m.seasonMenuOpen = false
+  m.seasonMenuCol = 0
   m.seasonCol = 0
   m.episodeCol = 0
+  m.episodeFirst = 0
   m.season = 0
   m.seasons = []
   m.episodes = []
-  m.seasonBtns = []
-  m.seasonsBack = invalid
-  m.episodeRail = invalid
+  m.seasonDropBtn = invalid
+  m.seasonMenuRows = []
+  m.episodeRows = []
+  m.episodeCards = []
   m.seriesLike = false
   m.watchOn = m.top.findNode("watchOn")
-  m.watchOn.variant = "glassPill" : m.watchOn.pillWidth = 580 : m.watchOn.label = "Watch on"
+  m.watchOn.variant = "glassPill" : m.watchOn.pillWidth = 0 : m.watchOn.pillHeight = 104 : m.watchOn.label = "Watch on"
   m.reviewDelay = m.top.findNode("reviewDelay")
   m.reviewDelay.observeField("fire", "showReviewPreview")
-  m.top.findNode("reviewText").font = tvmFont("regular", 56)
+  m.top.findNode("reviewText").font = tvmFont("regular", 44)
   m.actions = []
   buildActions()
   paintFocus()
@@ -73,21 +93,23 @@ end sub
 
 sub buildActions()
   m.actions = []
-  if not m.seriesLike then m.actions.Push({ id: "play", node: m.play })
+  if not m.seriesLike or m.episodes.Count() > 0 then m.actions.Push({ id: "play", node: m.play })
+  m.actions.Push({ id: "save", node: m.save })
   if m.versionsBtn <> invalid
     showVersions = (not m.seriesLike and tvmExtraEnabled("versionPicker"))
     m.versionsBtn.visible = showVersions
     if showVersions then m.actions.Push({ id: "versions", node: m.versionsBtn })
   end if
-  m.actions.Push({ id: "imdb", node: m.imdbBtn })
-  m.actions.Push({ id: "save", node: m.save })
   if m.top.connectedServices <> invalid and m.top.connectedServices.Count() > 0 then m.actions.Push({ id: "watch-on", node: m.watchOn })
-  m.actions.Push({ id: "back", node: m.back })
-  m.play.visible = not m.seriesLike
-  x = 160
+  m.actions.Push({ id: "imdb", node: m.imdbBtn })
+  m.play.visible = (not m.seriesLike or m.episodes.Count() > 0)
+  x = 0
   for each entry in m.actions
-    entry.node.translation = [x, 830]
-    x = x + entry.node.pillWidth + 40
+    entry.node.translation = [x, 304]
+    if entry.id = "imdb" and m.imdbOverlay <> invalid
+      m.imdbOverlay.translation = [x + 28, 330]
+    end if
+    x = x + entry.node.width + 20
   end for
   if m.col > m.actions.Count() - 1 then m.col = m.actions.Count() - 1
 end sub
@@ -96,23 +118,35 @@ sub resetForItem()
   m.pendingCollectionId = ""
   m.zone = "actions"
   m.col = 0
+  m.seasonIdx = 0
+  m.seasonMenuOpen = false
+  m.seasonMenuCol = 0
   m.seasonCol = 0
   m.episodeCol = 0
+  m.episodeFirst = 0
   m.season = 0
   m.episodes = []
   m.seasons = []
-  m.seasonBtns = []
-  m.seasonsBack = invalid
-  m.episodeRail = invalid
+  m.seasonDropBtn = invalid
+  m.seasonMenuRows = []
+  m.episodeRows = []
+  m.episodeCards = []
   clearPicker()
 end sub
 
 sub clearPicker()
-  if m.picker = invalid then return
-  while m.picker.getChildCount() > 0
-    m.picker.removeChildIndex(0)
-  end while
-  m.picker.translation = [160, 1330]
+  if m.picker <> invalid
+    while m.picker.getChildCount() > 0
+      m.picker.removeChildIndex(0)
+    end while
+    m.picker.translation = [112, 880]
+  end if
+  if m.seasonMenu <> invalid
+    while m.seasonMenu.getChildCount() > 0
+      m.seasonMenu.removeChildIndex(0)
+    end while
+    m.seasonMenu.visible = false
+  end if
 end sub
 
 sub onItem()
@@ -123,6 +157,7 @@ sub onItem()
     m.imdb.text = ""
     m.meta.text = ""
     m.synopsis.text = ""
+    if m.posterArt <> invalid then m.posterArt.uri = ""
     return
   end if
 
@@ -142,35 +177,41 @@ sub onItem()
   m.seriesLike = (kind = "series")
   if m.seriesLike
     m.kicker.text = "SERIES"
-    m.imdbBtn.pillWidth = 640
-    m.imdbBtn.label = "IMDb reviews"
+    kickerW = 148
   else
     m.kicker.text = "FILM"
-    if hasProgress(item)
-      m.play.label = "Resume"
-    else
-      m.play.label = "Play"
-    end if
-    m.imdbBtn.pillWidth = 380
-    m.imdbBtn.label = "IMDb"
+    kickerW = 120
   end if
-  buildActions()
+  if m.kickerBg <> invalid then m.kickerBg.width = kickerW
+  if m.kickerRim <> invalid then m.kickerRim.width = kickerW
+  m.kicker.width = kickerW
+  if hasProgress(item)
+    m.play.label = "Resume"
+  else
+    m.play.label = "Play"
+  end if
 
   m.title.text = aaGet(item, "title", "Title")
+  posterUri = preferPosterUri(item)
+  if m.posterArt <> invalid
+    m.posterArt.uri = posterUri
+    m.posterArt.visible = (posterUri <> "")
+  end if
+
   rating = asText(aaGet(item, "imdbRating", aaGet(item, "rating", "")))
   score = ""
   if tvmExtraEnabled("ratings") then score = imdbScoreText(rating)
+  m.imdbScore = score
   if score <> ""
-    m.imdb.text = "IMDb " + score + " /10"
-    m.imdb.color = "0x000000FF"
-    m.top.findNode("imdbBadge").visible = true
-    m.imdb.visible = true
-    m.meta.translation = [600, 710]
+    m.imdb.text = score + " /10"
+    if m.imdbOverlay <> invalid then m.imdbOverlay.visible = true
+    m.imdbBtn.label = ""
+    m.imdbBtn.pillWidth = 300
   else
     m.imdb.text = ""
-    m.imdb.visible = false
-    m.top.findNode("imdbBadge").visible = false
-    m.meta.translation = [160, 710]
+    if m.imdbOverlay <> invalid then m.imdbOverlay.visible = false
+    m.imdbBtn.pillWidth = 260
+    if m.seriesLike then m.imdbBtn.label = "IMDb reviews" else m.imdbBtn.label = "IMDb"
   end if
 
   year = aaGet(item, "year", invalid)
@@ -182,23 +223,25 @@ sub onItem()
   if yearText <> "" and yearText <> "0" then bits.Push(yearText)
   if score = "" and rating <> "" then bits.Push(rating)
   if runtime <> "" then bits.Push(runtime)
+  genres = aaArray(item, "genres")
+  for i = 0 to genres.Count() - 1
+    if i >= 2 then exit for
+    bits.Push(asText(genres[i]))
+  end for
   m.meta.text = joinBits(bits)
   paintQualityBadge(item)
   m.synopsis.text = aaGet(item, "synopsis", "")
+  buildActions()
 
   art = preferHeroUri(item)
   if art <> ""
     m.backdrop.uri = art
     m.backdrop.visible = true
-    m.backdropFill.visible = false
   else
     m.backdrop.uri = ""
     m.backdrop.visible = false
-    m.backdropFill.visible = true
   end if
   onSaved()
-  ' The picker is only rebuilt for a new title or when the kind flips, so a
-  ' re-delivered item (renderStack after the player closes) keeps its episodes.
   if idChanged or wasSeries <> m.seriesLike then onChildren()
   paintFocus()
 end sub
@@ -238,11 +281,11 @@ sub paintQualityBadge(item as Object)
   w = Int(Len(badge) * 24) + 72
   if w < 180 then w = 180
   if w > 720 then w = 720
-  metaTextLen = Len(m.meta.text) * 24 + 80
-  bx = m.meta.translation[0] + metaTextLen
-  if bx > 2400 then bx = 2400
-  bg.width = w : bg.translation = [bx, 706]
-  lbl.width = w - 32 : lbl.translation = [bx + 16, 710]
+  metaTextLen = Len(m.meta.text) * 19 + 40
+  bx = metaTextLen
+  if bx > 1850 then bx = 1850
+  bg.width = w : bg.translation = [bx, 220]
+  lbl.width = w - 32 : lbl.translation = [bx + 16, 224]
   lbl.text = badge
   bg.visible = true : lbl.visible = true
 end sub
@@ -252,37 +295,265 @@ sub onSaved()
   if m.top.saved = true
     m.save.label = "In My List"
   else
-    m.save.label = "My List"
+    m.save.label = "Add to My List"
   end if
+  buildActions()
 end sub
 
 sub onChildren()
   if m.picker = invalid then return
   clearPicker()
-  m.seasonBtns = []
-  m.episodeRail = invalid
-  m.seasonsBack = invalid
+  m.seasonDropBtn = invalid
+  m.episodeRows = []
+  m.episodeCards = []
   items = m.top.children
   m.seasons = seasonNumbers(items)
   if m.seriesLike <> true or m.seasons.Count() = 0 then return
-
-  heading = CreateObject("roSGNode", "Label")
-  heading.text = "Seasons"
-  heading.color = tvmText()
-  heading.font = tvmFontLabel()
-  m.picker.appendChild(heading)
-
-  i = 0
-  while i < m.seasons.Count()
-    btn = CreateObject("roSGNode", "FocusButton")
-    btn.variant = "season"
-    btn.label = "Season " + StrI(m.seasons[i]).Trim()
-    btn.translation = [0, 100 + (i * 160)]
-    m.picker.appendChild(btn)
-    m.seasonBtns.Push(btn)
-    i = i + 1
-  end while
+  if m.seasonIdx < 0 or m.seasonIdx >= m.seasons.Count() then m.seasonIdx = 0
+  renderSeasonView(m.seasons[m.seasonIdx])
+  buildActions()
   paintFocus()
+end sub
+
+sub renderSeasonView(season as Integer)
+  m.season = season
+  m.episodes = episodesForSeason(m.top.children, season)
+  clearPicker()
+  m.episodeRows = []
+  m.episodeCards = []
+
+  btn = CreateObject("roSGNode", "FocusButton")
+  btn.variant = "glassPill"
+  btn.pillWidth = 0
+  btn.pillHeight = 88
+  btn.label = "Season " + StrI(season).Trim() + "  ▾"
+  btn.translation = [0, 0]
+  m.picker.appendChild(btn)
+  m.seasonDropBtn = btn
+
+  epCount = CreateObject("roSGNode", "Label")
+  epCount.text = StrI(m.episodes.Count()).Trim() + " episodes"
+  epCount.font = tvmFont("medium", tvmTypeSize(30))
+  epCount.color = tvmFaint()
+  epCount.translation = [btn.width + 28, 16]
+  epCount.width = 400
+  epCount.height = 56
+  epCount.vertAlign = "center"
+  m.picker.appendChild(epCount)
+
+  m.episodesHost = CreateObject("roSGNode", "Group")
+  m.episodesHost.translation = [0, 120]
+  m.picker.appendChild(m.episodesHost)
+
+  if m.episodeCol >= m.episodes.Count() then m.episodeCol = 0
+  if m.episodeCol < m.episodeFirst then m.episodeFirst = m.episodeCol
+  paintEpisodeWindow()
+  buildSeasonDropdown()
+end sub
+
+sub paintEpisodeWindow()
+  if m.episodesHost = invalid then return
+  while m.episodesHost.getChildCount() > 0
+    m.episodesHost.removeChildIndex(0)
+  end while
+  m.episodeCards = []
+  if m.episodes.Count() = 0 then return
+  visibleMax = 5
+  if m.episodeCol < m.episodeFirst then m.episodeFirst = m.episodeCol
+  if m.episodeCol > m.episodeFirst + visibleMax - 1 then m.episodeFirst = m.episodeCol - visibleMax + 1
+  if m.episodeFirst < 0 then m.episodeFirst = 0
+  last = m.episodeFirst + visibleMax - 1
+  if last >= m.episodes.Count() then last = m.episodes.Count() - 1
+  spoilerSetting = tvmExtraEnabled("spoilerBlur", false)
+  rowW = 2048
+  rowH = 158
+  gap = 20
+  for i = m.episodeFirst to last
+    ep = m.episodes[i]
+    y = (i - m.episodeFirst) * (rowH + gap)
+    rowGroup = CreateObject("roSGNode", "Group")
+    rowGroup.translation = [0, y]
+
+    bg = CreateObject("roSGNode", "GlassPanel")
+    bg.shape = "card"
+    bg.width = rowW
+    bg.height = rowH
+    bg.tintColor = "0x10141DAB"
+    rowGroup.appendChild(bg)
+
+    ring = CreateObject("roSGNode", "Poster")
+    ring.uri = "pkg:/images/glass/focus-ring.9.png"
+    ring.translation = [-12, -12]
+    ring.width = rowW + 24
+    ring.height = rowH + 24
+    ring.visible = false
+    rowGroup.appendChild(ring)
+
+    epProgress = cardProgressFromItem(ep)
+    watched = (aaGet(ep, "watched", false) = true) or (epProgress > 0)
+    spoilerHidden = spoilerSetting and not watched
+
+    stillMask = CreateObject("roSGNode", "MaskGroup")
+    stillMask.translation = [16, 16]
+    stillMask.maskUri = "pkg:/images/glass/mask-wide.png"
+    stillMask.maskSize = [224 * tvmUiScale(), 126 * tvmUiScale()]
+    stillFill = CreateObject("roSGNode", "Rectangle")
+    stillFill.width = 224
+    stillFill.height = 126
+    stillFill.color = "0x181E2BFF"
+    stillMask.appendChild(stillFill)
+    stillArt = CreateObject("roSGNode", "Poster")
+    stillArt.width = 224
+    stillArt.height = 126
+    stillArt.loadWidth = 400
+    stillArt.loadHeight = 225
+    stillArt.loadDisplayMode = "scaleToZoom"
+    stillUri = ""
+    if not spoilerHidden then stillUri = preferCardUri(ep, true)
+    stillArt.uri = stillUri
+    stillMask.appendChild(stillArt)
+    rowGroup.appendChild(stillMask)
+
+    if epProgress > 0
+      pTrack = CreateObject("roSGNode", "Poster")
+      pTrack.uri = "pkg:/images/glass/progress.9.png"
+      pTrack.translation = [26, 128]
+      pTrack.width = 204
+      pTrack.height = 6
+      pTrack.blendColor = "0xFFFFFF44"
+      rowGroup.appendChild(pTrack)
+      pFill = CreateObject("roSGNode", "Poster")
+      pFill.uri = "pkg:/images/glass/progress.9.png"
+      pFill.translation = [26, 128]
+      pFill.width = Int(204 * epProgress)
+      pFill.height = 6
+      pFill.blendColor = "0xF5F7FAFF"
+      rowGroup.appendChild(pFill)
+    end if
+
+    seasonStr = asText(aaGet(ep, "season", m.season))
+    epStr = asText(aaGet(ep, "episode", i + 1))
+    if Len(seasonStr) = 1 then seasonStr = "0" + seasonStr
+    if Len(epStr) = 1 then epStr = "0" + epStr
+    codeLbl = CreateObject("roSGNode", "Label")
+    codeLbl.text = "S" + seasonStr + "E" + epStr
+    codeLbl.font = tvmFont("semibold", tvmTypeSize(30))
+    codeLbl.color = "0x5B92FFFF"
+    codeLbl.translation = [268, 20]
+    codeLbl.width = 160
+    codeLbl.height = 46
+    rowGroup.appendChild(codeLbl)
+
+    titleLbl = CreateObject("roSGNode", "Label")
+    epTitle = asText(aaGet(ep, "episodeName", aaGet(ep, "title", "Episode")))
+    if spoilerHidden then epTitle = "Episode " + asText(aaGet(ep, "episode", i + 1))
+    titleLbl.text = epTitle
+    titleLbl.font = tvmFont("bold", tvmTypeSize(34))
+    titleLbl.color = tvmText()
+    titleLbl.translation = [428, 18]
+    titleLbl.width = 1380
+    titleLbl.height = 48
+    titleLbl.maxLines = 1
+    rowGroup.appendChild(titleLbl)
+
+    rtText = asText(aaGet(ep, "runtime", ""))
+    if rtText <> ""
+      rtLbl = CreateObject("roSGNode", "Label")
+      rtLbl.text = rtText
+      rtLbl.font = tvmFont("regular", tvmTypeSize(28))
+      rtLbl.color = tvmFaint()
+      rtLbl.horizAlign = "right"
+      rtLbl.translation = [1820, 22]
+      rtLbl.width = 196
+      rtLbl.height = 44
+      rowGroup.appendChild(rtLbl)
+    end if
+
+    descLbl = CreateObject("roSGNode", "Label")
+    descText = asText(aaGet(ep, "synopsis", aaGet(ep, "overview", "")))
+    if spoilerHidden then descText = "Description hidden until watched."
+    descLbl.text = descText
+    descLbl.font = tvmFont("regular", tvmTypeSize(28))
+    descLbl.color = tvmMuted()
+    descLbl.translation = [268, 72]
+    descLbl.width = 1720
+    descLbl.height = 76
+    descLbl.wrap = true
+    descLbl.maxLines = 2
+    rowGroup.appendChild(descLbl)
+
+    m.episodesHost.appendChild(rowGroup)
+    m.episodeCards.Push({ index: i, bg: bg, ring: ring })
+  end for
+end sub
+
+function cardProgressFromItem(ep as Object) as Float
+  p = aaGet(ep, "progress", invalid)
+  if p = invalid then return 0.0
+  if GetInterface(p, "ifAssociativeArray") <> invalid
+    r = aaGet(p, "ratio", invalid)
+    if r <> invalid then return r * 1.0
+    epPos = aaGet(p, "position", 0)
+    dur = aaGet(p, "duration", 0)
+    if dur > 0 then return (epPos * 1.0) / (dur * 1.0)
+    return 0.0
+  end if
+  return p * 1.0
+end function
+
+sub buildSeasonDropdown()
+  if m.seasonMenu = invalid then return
+  while m.seasonMenu.getChildCount() > 0
+    m.seasonMenu.removeChildIndex(0)
+  end while
+  m.seasonMenuRows = []
+  if m.seasons.Count() = 0 then return
+  menuW = 540
+  rowH = 88
+  pad = 12
+  panelH = pad * 2 + m.seasons.Count() * rowH
+  bg = CreateObject("roSGNode", "GlassPanel")
+  bg.shape = "panel"
+  bg.width = menuW
+  bg.height = panelH
+  bg.tintColor = "0x151A24F0"
+  m.seasonMenu.appendChild(bg)
+  for i = 0 to m.seasons.Count() - 1
+    y = pad + i * rowH
+    plate = CreateObject("roSGNode", "GlassPanel")
+    plate.shape = "pill"
+    plate.width = menuW - 24
+    plate.height = rowH - 8
+    plate.translation = [12, y + 4]
+    plate.visible = false
+    m.seasonMenu.appendChild(plate)
+
+    lbl = CreateObject("roSGNode", "Label")
+    lbl.text = "Season " + StrI(m.seasons[i]).Trim()
+    lbl.font = tvmFont("semibold", tvmTypeSize(32))
+    lbl.color = tvmText()
+    lbl.translation = [36, y + 4]
+    lbl.width = 240
+    lbl.height = rowH - 8
+    lbl.vertAlign = "center"
+    m.seasonMenu.appendChild(lbl)
+
+    cnt = episodesForSeason(m.top.children, m.seasons[i]).Count()
+    rightLbl = CreateObject("roSGNode", "Label")
+    checkStr = ""
+    if i = m.seasonIdx then checkStr = "  ✓"
+    rightLbl.text = StrI(cnt).Trim() + " ep" + checkStr
+    rightLbl.font = tvmFont("regular", tvmTypeSize(28))
+    rightLbl.color = tvmMuted()
+    rightLbl.horizAlign = "right"
+    rightLbl.translation = [260, y + 4]
+    rightLbl.width = menuW - 304
+    rightLbl.height = rowH - 8
+    rightLbl.vertAlign = "center"
+    m.seasonMenu.appendChild(rightLbl)
+
+    m.seasonMenuRows.Push({ plate: plate, lbl: lbl, rightLbl: rightLbl })
+  end for
 end sub
 
 function joinBits(bits as Object) as String
@@ -312,40 +583,45 @@ sub paintFocus()
       m.reviewShown = false
     end if
   end if
+  if m.backRing <> invalid then m.backRing.visible = (m.zone = "backArrow")
   i = 0
   while i < m.actions.Count()
     m.actions[i].node.hasFocusStyle = (m.zone = "actions" and m.col = i)
     i = i + 1
   end while
-
-  i = 0
-  while i < m.seasonBtns.Count()
-    m.seasonBtns[i].hasFocusStyle = (m.zone = "seasons" and m.seasonCol = i)
-    i = i + 1
-  end while
-  if m.zone = "seasons" and m.seasonCol > 3
-    m.picker.translation = [160, 1330 - ((m.seasonCol - 3) * 160)]
-  else if m.zone <> "episodes" and m.zone <> "seasonsBack"
-    m.picker.translation = [160, 1330]
-  end if
-  if m.seasonsBack <> invalid then m.seasonsBack.hasFocusStyle = (m.zone = "seasonsBack")
-  if m.episodeRail <> invalid
-    if m.zone = "episodes"
-      m.episodeRail.focusCol = m.episodeCol
+  if m.seasonDropBtn <> invalid then m.seasonDropBtn.hasFocusStyle = (m.zone = "seasons" and not m.seasonMenuOpen)
+  if m.seasonMenu <> invalid then m.seasonMenu.visible = (m.seasonMenuOpen = true and m.seasonMenuRows.Count() > 0)
+  for i = 0 to m.seasonMenuRows.Count() - 1
+    row = m.seasonMenuRows[i]
+    activeRow = (m.seasonMenuOpen and i = m.seasonMenuCol)
+    row.plate.visible = activeRow
+    if activeRow
+      row.plate.tintColor = "0xF5F7FAFF"
+      row.lbl.color = "0x111318FF"
+      row.rightLbl.color = "0x111318FF"
     else
-      m.episodeRail.focusCol = -1
+      row.lbl.color = tvmText()
+      row.rightLbl.color = tvmMuted()
     end if
-  end if
+  end for
+  for each card in m.episodeCards
+    epFocused = (m.zone = "episodes" and card.index = m.episodeCol)
+    card.ring.visible = epFocused
+    card.bg.focused = epFocused
+    if epFocused
+      card.bg.tintColor = tvmGlassTintFocused()
+    else
+      card.bg.tintColor = "0x10141DAB"
+    end if
+  end for
   rememberFocus()
 end sub
 
 sub rememberFocus()
   if m.zone = "actions"
     m.top.focusKey = "actions:" + currentActionId()
-  else if m.zone = "seasons" and m.seasonCol < m.seasons.Count()
-    m.top.focusKey = "seasons:" + StrI(m.seasons[m.seasonCol]).Trim()
-  else if m.zone = "seasonsBack"
-    m.top.focusKey = "seasonsBack:" + StrI(m.season).Trim()
+  else if m.zone = "seasons" and m.seasonIdx < m.seasons.Count()
+    m.top.focusKey = "seasons:" + StrI(m.seasons[m.seasonIdx]).Trim()
   else if m.zone = "episodes" and m.episodeCol < m.episodes.Count()
     episodeId = asText(aaGet(m.episodes[m.episodeCol], "id", ""))
     m.top.focusKey = "episodes:" + StrI(m.season).Trim() + ":" + episodeId
@@ -376,7 +652,8 @@ sub onRestoreKey()
     while i < m.seasons.Count()
       if StrI(m.seasons[i]).Trim() = parsed.a
         m.zone = "seasons"
-        m.seasonCol = i
+        m.seasonIdx = i
+        renderSeasonView(m.seasons[i])
       end if
       i = i + 1
     end while
@@ -387,7 +664,10 @@ sub onRestoreKey()
       if second > 0 then seasonNo = Int(Val(Left(parsed.a, second - 1)))
     end if
     if m.seriesLike and m.seasons.Count() > 0
-      if m.zone <> "episodes" and m.zone <> "seasonsBack" or m.season <> seasonNo then showEpisodes(seasonNo)
+      for i = 0 to m.seasons.Count() - 1
+        if m.seasons[i] = seasonNo then m.seasonIdx = i
+      end for
+      renderSeasonView(seasonNo)
       if parsed.zone = "episodes"
         second = Instr(1, parsed.a, ":")
         wanted = Mid(parsed.a, second + 1)
@@ -396,34 +676,13 @@ sub onRestoreKey()
           if asText(aaGet(m.episodes[j], "id", "")) = wanted then m.episodeCol = j
           j = j + 1
         end while
+        paintEpisodeWindow()
         m.zone = "episodes"
       else
-        m.zone = "seasonsBack"
+        m.zone = "seasons"
       end if
     end if
   end if
-  paintFocus()
-end sub
-
-sub showEpisodes(season as Integer)
-  m.season = season
-  m.episodes = episodesForSeason(m.top.children, season)
-  clearPicker()
-  m.seasonBtns = []
-  back = CreateObject("roSGNode", "FocusButton")
-  back.variant = "glass"
-  back.label = "All seasons"
-  m.picker.appendChild(back)
-  m.seasonsBack = back
-  rail = CreateObject("roSGNode", "PosterRail")
-  rail.title = "Season " + StrI(season).Trim()
-  rail.layout = "landscape"
-  rail.items = m.episodes
-  rail.translation = [0, 190]
-  m.picker.appendChild(rail)
-  m.episodeRail = rail
-  m.zone = "episodes"
-  m.episodeCol = 0
   paintFocus()
 end sub
 
@@ -442,22 +701,41 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   if not press then return false
   intent = intentFromKey(key)
   if intent = "" then return true
-  if handleCollectionIntent(intent) then return true
-  if intent = "back"
-    if m.zone = "episodes" or m.zone = "seasonsBack"
-      onChildren()
-      m.zone = "seasons"
+  if m.seasonMenuOpen
+    if intent = "back"
+      m.seasonMenuOpen = false
       paintFocus()
       return true
     end if
-    return false
+    if intent = "up" and m.seasonMenuCol > 0 then m.seasonMenuCol = m.seasonMenuCol - 1
+    if intent = "down" and m.seasonMenuCol < m.seasons.Count() - 1 then m.seasonMenuCol = m.seasonMenuCol + 1
+    if intent = "select"
+      m.seasonMenuOpen = false
+      m.seasonIdx = m.seasonMenuCol
+      m.episodeCol = 0
+      m.episodeFirst = 0
+      renderSeasonView(m.seasons[m.seasonIdx])
+      m.zone = "seasons"
+    end if
+    paintFocus()
+    return true
+  end if
+  if handleCollectionIntent(intent) then return true
+  if intent = "back" then return false
+
+  if m.zone = "backArrow"
+    if intent = "down" then m.zone = "actions"
+    if intent = "select" then emit("close", invalid)
+    paintFocus()
+    return true
   end if
 
   if m.zone = "actions"
     maxCol = m.actions.Count() - 1
+    if intent = "up" then m.zone = "backArrow"
     if intent = "left" and m.col > 0 then m.col = m.col - 1
     if intent = "right" and m.col < maxCol then m.col = m.col + 1
-    if intent = "down" and m.seriesLike and m.seasonBtns.Count() > 0
+    if intent = "down" and m.seriesLike and m.seasons.Count() > 0
       m.zone = "seasons"
     end if
     if intent = "select" then activateAction()
@@ -466,15 +744,20 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   end if
 
   if m.zone = "seasons"
-    if intent = "up"
-      if m.seasonCol > 0
-        m.seasonCol = m.seasonCol - 1
-      else
-        m.zone = "actions"
-      end if
+    if intent = "up" then m.zone = "actions"
+    if intent = "down" and m.episodes.Count() > 0 then m.zone = "episodes"
+    if intent = "left" and m.seasonIdx > 0
+      m.seasonIdx = m.seasonIdx - 1
+      m.episodeCol = 0 : m.episodeFirst = 0
+      renderSeasonView(m.seasons[m.seasonIdx])
+    else if intent = "right" and m.seasonIdx < m.seasons.Count() - 1
+      m.seasonIdx = m.seasonIdx + 1
+      m.episodeCol = 0 : m.episodeFirst = 0
+      renderSeasonView(m.seasons[m.seasonIdx])
+    else if intent = "select" and m.seasons.Count() > 0
+      m.seasonMenuCol = m.seasonIdx
+      m.seasonMenuOpen = true
     end if
-    if intent = "down" and m.seasonCol < m.seasonBtns.Count() - 1 then m.seasonCol = m.seasonCol + 1
-    if intent = "select" then showEpisodes(m.seasons[m.seasonCol])
     paintFocus()
     return true
   end if
@@ -482,24 +765,23 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   if m.zone = "episodes"
     count = m.episodes.Count()
     if intent = "up"
-      m.zone = "seasonsBack"
+      if m.episodeCol > 0
+        m.episodeCol = m.episodeCol - 1
+        paintEpisodeWindow()
+      else
+        m.zone = "seasons"
+      end if
       paintFocus()
       return true
     end if
-    if intent = "left" and m.episodeCol > 0 then m.episodeCol = m.episodeCol - 1
-    if intent = "right" and m.episodeCol < count - 1 then m.episodeCol = m.episodeCol + 1
+    if intent = "down" and m.episodeCol < count - 1
+      m.episodeCol = m.episodeCol + 1
+      paintEpisodeWindow()
+      paintFocus()
+      return true
+    end if
     if intent = "select" and count > 0
       emit("play", { item: m.episodes[m.episodeCol] })
-    end if
-    paintFocus()
-    return true
-  end if
-
-  if m.zone = "seasonsBack"
-    if intent = "down" then m.zone = "episodes"
-    if intent = "select"
-      onChildren()
-      m.zone = "seasons"
     end if
     paintFocus()
     return true
@@ -511,12 +793,17 @@ sub activateAction()
   id = currentActionId()
   if id = "" then return
   m.actions[m.col].node.pressed = true
-  if id = "play" then emit("play", invalid)
+  if id = "play"
+    if m.seriesLike and m.episodes.Count() > 0
+      emit("play", { item: m.episodes[0] })
+    else
+      emit("play", invalid)
+    end if
+  end if
   if id = "versions" then emit("versions", invalid)
   if id = "imdb" then emit("reviews", invalid)
   if id = "watch-on" then emit("watch-on", invalid)
   if id = "save" then emit("save", invalid)
-  if id = "back" then emit("close", invalid)
 end sub
 
 ' TVM Hub nav command: the same key a physical remote would send.

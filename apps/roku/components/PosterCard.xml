@@ -4,6 +4,7 @@
     <field id="item" type="assocarray" onChange="onItem" />
     <field id="hasFocusStyle" type="boolean" onChange="onFocusStyle" />
     <field id="dimmed" type="boolean" onChange="onFocusStyle" />
+    <field id="alwaysCaption" type="boolean" value="false" onChange="onFocusStyle" />
     <field id="layout" type="string" value="portrait" onChange="onLayout" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
@@ -18,7 +19,9 @@
       <Poster id="fill" uri="pkg:/images/glass/card-fill.9.png" blendColor="0x161D24FF" />
       <MaskGroup id="mask">
         <Poster id="art" loadDisplayMode="scaleToZoom" />
+        <Poster id="innerScrim" uri="pkg:/images/chrome/hero-vignette-bottom.png" visible="false" />
       </MaskGroup>
+      <Label id="innerTitle" color="0xF5F7FAFF" horizAlign="left" vertAlign="bottom" maxLines="1" visible="false" />
       <Poster id="badgeBg" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0x12141AE6" visible="false" />
       <Label id="badgeText" color="0xF5F7FAFF" horizAlign="center" vertAlign="center" maxLines="1" visible="false" />
       <Poster id="progressTrack" uri="pkg:/images/glass/progress.9.png" blendColor="0xFFFFFF55" visible="false" />

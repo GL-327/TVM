@@ -8,26 +8,38 @@
     <field id="remoteIntent" type="string" alwaysNotify="true" onChange="onRemoteIntent" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/intents.brs" />
+  <script type="text/brightscript" uri="pkg:/source/media.brs" />
+  <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
   <script type="text/brightscript" uri="SearchPanel.brs" />
   <children>
-    <Rectangle width="3840" height="2160" color="0x000000D6" />
-    <Label id="heading" text="Search" translation="[400, 88]" color="0xF5F5F5FF" />
-    <Rectangle id="pillRing" width="2512" height="208" translation="[384, 160]" color="0x00000000" cornerRadius="104" />
-    <Rectangle id="pill" width="2480" height="176" translation="[400, 176]" color="0x2B2B2BFF" cornerRadius="88" />
-    <Poster
-      id="pillIcon"
-      uri="pkg:/images/icons/search.png"
-      width="72"
-      height="72"
-      translation="[456, 228]"
-      loadDisplayMode="scaleToFit"
-    />
-    <Label id="queryLabel" translation="[560, 216]" width="2200" height="96" color="0xF5F5F5FF" />
-    <FocusButton id="close" translation="[2960, 184]" />
-    <Label id="lede" translation="[400, 400]" width="3040" color="0xC4C4C4FF" />
-    <Group id="keys" translation="[400, 500]" />
-    <PosterRail id="rail" translation="[0, 1320]" />
+    <Rectangle width="3840" height="2160" color="0x07080BF2" />
+    <NavStrip id="nav" activeId="search" />
+    <Group id="searchBar" translation="[112, 232]">
+      <GlassPanel id="pillRing" shape="card" width="3616" height="128" tintColor="0x00000000" visible="false" />
+      <Poster id="pillIcon" uri="pkg:/images/icons/search.png" width="56" height="56" translation="[0, 32]" loadDisplayMode="scaleToFit" blendColor="0x717986FF" />
+      <Label id="queryLabel" translation="[84, 8]" width="2680" height="104" vertAlign="center" color="0xF5F7FAFF" />
+      <FocusButton id="kbBtn" translation="[2800, 12]" />
+      <FocusButton id="clearBtn" translation="[3120, 12]" />
+      <FocusButton id="close" translation="[3380, 12]" />
+      <Rectangle id="hairline" width="3616" height="2" translation="[0, 132]" color="0xFFFFFF22" />
+    </Group>
+    <Label id="lede" translation="[112, 384]" width="3040" height="48" color="0x717986FF" />
+    <Label id="topSectionLbl" text="Top Result" translation="[112, 432]" width="800" height="56" color="0xF5F7FAFF" visible="false" />
+    <Group id="topCard" translation="[112, 496]" visible="false">
+      <GlassPanel id="topGlass" shape="card" width="960" height="540" tintColor="0x121620C8" />
+      <Poster id="topRing" uri="pkg:/images/glass/focus-ring.9.png" width="992" height="572" translation="[-16, -16]" visible="false" />
+      <MaskGroup id="topMask" translation="[0, 0]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[480, 270]">
+        <Poster id="topPoster" width="960" height="540" loadWidth="400" loadHeight="225" loadDisplayMode="scaleToZoom" />
+        <Poster id="topScrim" width="960" height="280" translation="[0, 260]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
+      </MaskGroup>
+      <Label id="topKicker" text="TOP RESULT" translation="[36, 360]" width="400" height="36" color="0x5B92FFFF" visible="false" />
+      <Label id="topTitle" translation="[36, 404]" width="888" height="60" color="0xF5F7FAFF" maxLines="1" />
+      <Label id="topMeta" translation="[36, 466]" width="888" height="44" color="0xA9B0BCFF" maxLines="1" />
+      <Label id="topSynopsis" translation="[36, 466]" width="888" height="44" wrap="true" maxLines="1" color="0x717986FF" visible="false" />
+    </Group>
+    <Group id="keys" translation="[112, 480]" />
+    <PosterRail id="rail" translation="[0, 1084]" alwaysCaption="true" />
   </children>
 </component>

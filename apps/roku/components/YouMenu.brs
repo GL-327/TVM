@@ -10,10 +10,10 @@ sub init()
   m.subtitle = m.top.findNode("subtitle")
   m.rowsGroup = m.top.findNode("rows")
   m.enter = m.top.findNode("enter")
-  m.title.font = tvmFontScreenTitle()
+  m.title.font = tvmFont("bold", tvmTypeSize(44))
   m.title.color = tvmText()
-  m.subtitle.font = tvmFontMeta()
-  m.subtitle.color = tvmMuted()
+  m.subtitle.font = tvmFont("regular", tvmTypeSize(26))
+  m.subtitle.color = tvmFaint()
   m.page = "root"
   m.col = 0
   m.seq = 0
@@ -31,59 +31,60 @@ sub buildPage()
   if m.page = "sources"
     m.spec = tvmSourcesMenuSpec()
     m.title.text = "Sources"
-    m.subtitle.text = "Back returns to You"
+    m.subtitle.text = "Back returns to Profile menu"
   else
     m.spec = tvmYouMenuSpec()
-    m.title.text = "You"
-    m.subtitle.text = "Back closes this menu"
+    m.title.text = "Account & TVM"
+    m.subtitle.text = "Choose where to go or Back to close"
   end if
   if m.global.hasField("kidsProfile") and m.global.kidsProfile
     m.spec = [{ id: "profiles", label: "Switch profile", detail: "Choose who is watching" }]
   else if m.page = "root"
     m.spec.Push({ id: "services", label: "Services", detail: "Your streaming channels" })
   end if
-  rowW = 1040
-  rowH = 176
-  labelFont = tvmFont("semibold", tvmTypeSize(tvmTypeSecondary()))
-  detailFont = tvmFontMeta()
+  rowW = 896
+  rowH = 112
+  labelFont = tvmFont("semibold", tvmTypeSize(34))
+  detailFont = tvmFont("regular", tvmTypeSize(24))
   i = 0
   while i < m.spec.Count()
     row = CreateObject("roSGNode", "Group")
-    row.translation = [0, i * (rowH + 16)]
+    row.translation = [0, i * (rowH + 10)]
     hl = CreateObject("roSGNode", "GlassPanel")
     hl.width = rowW
     hl.height = rowH
     hl.shape = "pill"
     hl.tintColor = "0x00000000"
+    hl.visible = false
     ring = CreateObject("roSGNode", "Poster")
     ring.uri = "pkg:/images/glass/focus-ring.9.png"
-    ring.translation = [-16, -16]
-    ring.width = rowW + 32
-    ring.height = rowH + 32
+    ring.translation = [-12, -12]
+    ring.width = rowW + 24
+    ring.height = rowH + 24
     ring.visible = false
     title = CreateObject("roSGNode", "Label")
     title.text = m.spec[i].label
     title.font = labelFont
     title.color = tvmText()
-    title.translation = [48, 18]
-    title.width = rowW - 96
-    title.height = 70
+    title.translation = [36, 12]
+    title.width = rowW - 72
+    title.height = 46
     detail = CreateObject("roSGNode", "Label")
     detail.text = m.spec[i].detail
     detail.font = detailFont
     detail.color = tvmMuted()
-    detail.translation = [48, 92]
-    detail.width = rowW - 96
-    detail.height = 64
+    detail.translation = [36, 58]
+    detail.width = rowW - 72
+    detail.height = 38
     row.appendChild(hl)
     row.appendChild(ring)
     row.appendChild(title)
     row.appendChild(detail)
     m.rowsGroup.appendChild(row)
-    m.rows.Push({ hl: hl, ring: ring })
+    m.rows.Push({ hl: hl, ring: ring, title: title, detail: detail })
     i = i + 1
   end while
-  m.glass.height = 280 + (m.spec.Count() * (rowH + 16)) + 60
+  m.glass.height = 196 + (m.spec.Count() * (rowH + 10)) + 24
   if m.col > m.spec.Count() - 1 then m.col = m.spec.Count() - 1
   paintFocus()
 end sub
@@ -92,12 +93,16 @@ sub paintFocus()
   i = 0
   while i < m.rows.Count()
     focused = (i = m.col)
-    if focused
-      m.rows[i].hl.tintColor = tvmGlassTintFocused()
-    else
-      m.rows[i].hl.tintColor = "0x00000000"
-    end if
+    m.rows[i].hl.visible = focused
     m.rows[i].hl.focused = focused
+    if focused
+      m.rows[i].hl.tintColor = "0xF5F7FAFF"
+      m.rows[i].title.color = "0x111318FF"
+      m.rows[i].detail.color = "0x3E4554FF"
+    else
+      m.rows[i].title.color = tvmText()
+      m.rows[i].detail.color = tvmMuted()
+    end if
     m.rows[i].ring.visible = false
     i = i + 1
   end while

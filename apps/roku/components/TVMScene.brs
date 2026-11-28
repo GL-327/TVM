@@ -1055,7 +1055,11 @@ sub onAccountAction()
   action = m.accountNode.action
   if action = invalid then return
   kind = aaGet(action, "type", "")
-  if kind = "editEmail" then showKeyboard("accountEmail", "Email", m.accountEmail, "Next")
+  if kind = "editEmail"
+    kbTitle = "Email"
+    if m.accountMode = "signin_email" then kbTitle = "Email or username"
+    showKeyboard("accountEmail", kbTitle, m.accountEmail, "Next")
+  end if
   if kind = "editPassword" then showKeyboard("accountPassword", "Password", "", "Next")
   if kind = "editName" then showKeyboard("accountName", "Your name (optional)", m.accountName, "Next")
   if kind = "editInvite" then showKeyboard("accountInvite", "Invite code (optional)", m.accountInviteCode, "Next")
@@ -1202,6 +1206,7 @@ sub onLiveAction()
   if kind = "retry" then loadLive()
   if kind = "guideWindow" then loadGuide(asText(aaGet(action, "start", "")))
   if kind = "guideSearch" then showKeyboard("guideSearch", "Search guide", m.liveNode.guideQuery, "Search")
+  if kind = "login" then showKeyboard("xtreamServer", "Xtream server URL", "", "Next")
   if kind = "playlist" then showLiveKeyboard()
   if kind = "picks" then navigate("push", "live-picks", {})
   if kind = "play" then startPlayback(aaGet(action, "item", {}))
@@ -1422,7 +1427,11 @@ sub showKeyboard(mode as String, title as String, text as String, confirmLabel a
     dialog.textEditBox.secureMode = true
   end if
   if mode = "accountEmail"
-    dialog.keyboardDomain = "email"
+    if m.accountMode = "signin_email"
+      dialog.keyboardDomain = "default"
+    else
+      dialog.keyboardDomain = "email"
+    end if
   end if
   dialog.observeField("buttonSelected", "onKeyboardButton")
   m.top.dialog = dialog
@@ -1514,7 +1523,11 @@ sub onKeyboardButton()
   end if
   if mode = "accountEmail"
     m.accountEmail = text.Trim()
-    err = tvmAccountValidateEmail(m.accountEmail)
+    if m.accountMode = "signin_email"
+      err = validateSignInInput(m.accountEmail)
+    else
+      err = tvmAccountValidateEmail(m.accountEmail)
+    end if
     m.accountFieldError = err
     if err = ""
       if m.accountMode = "signin_email" then m.accountMode = "signin_password"
@@ -1855,10 +1868,10 @@ sub advanceAccountStep()
   if m.accountMode = "signin_email"
     email = m.accountEmail.Trim()
     if email = ""
-      showKeyboard("accountEmail", "Email", m.accountEmail, "Next")
+      showKeyboard("accountEmail", "Email or username", m.accountEmail, "Next")
       return
     end if
-    err = tvmAccountValidateEmail(email)
+    err = validateSignInInput(email)
     if err <> ""
       m.accountFieldError = err
       paintAccountGate(m.accountState)
@@ -1919,7 +1932,11 @@ sub submitAccount()
   password = m.accountPassword
   isReg = (m.accountMode = "register_terms" or m.accountMode = "register_invite" or m.accountMode = "register_password" or m.accountMode = "register_email" or m.accountMode = "register_name")
 
-  emailErr = tvmAccountValidateEmail(email)
+  if isReg
+    emailErr = tvmAccountValidateEmail(email)
+  else
+    emailErr = validateSignInInput(email)
+  end if
   if emailErr <> ""
     m.accountFieldError = emailErr
     if isReg then m.accountMode = "register_email" else m.accountMode = "signin_email"
@@ -3272,6 +3289,11 @@ sub onSearchAction()
     navigate("pop", "", {})
     return
   end if
+  if kind = "nav" or kind = "you"
+    navigate("pop", "", {})
+    handleNavAction(action)
+    return
+  end if
   if kind = "keyboard"
     showKeyboard("search", "Search", query, "Search")
     return
@@ -3358,6 +3380,7 @@ end sub
 sub onLibraryAction()
   action = m.libraryNode.action
   if action = invalid then return
+  if handleNavAction(action) then return
   kind = aaGet(action, "type", "")
   if kind = "home" then navigate("home", "home", {})
   if kind = "search" then navigate("modal", "search", {})

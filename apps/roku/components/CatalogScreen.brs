@@ -9,7 +9,7 @@ sub init()
   m.error = m.top.findNode("error")
   m.empty = m.top.findNode("empty")
   m.loading = m.top.findNode("loading")
-  m.title.font = tvmFontScreenTitle()
+  m.title.font = tvmFont("bold", tvmTypeSize(84))
   m.loading.font = tvmFontSecondary()
   m.nav.activeId = "library"
   m.zone = "rail"
@@ -39,8 +39,10 @@ sub onItems()
   kind = m.top.kind
   if kind = "watchlist" or kind = "children"
     m.rail.layout = "landscape"
+    m.rail.alwaysCaption = false
   else
     m.rail.layout = "portrait"
+    m.rail.alwaysCaption = true
   end if
   m.rail.loop = (m.top.railId <> "")
   m.pagePending = false

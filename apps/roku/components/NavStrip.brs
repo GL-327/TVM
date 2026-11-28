@@ -18,40 +18,57 @@ sub init()
   m.hlStretch = m.top.findNode("hlStretch")
   m.spec = tvmNavSpec()
   m.labels = []
-  m.pillX = 1074
-  m.pitch = 300
-  m.orbInitial.font = tvmFontLabel()
-  size = tvmTypeSize(tvmTypeSecondary())
+  m.pillX = 1390
+  m.tabSlots = [
+    { x: 12, w: 160 }
+    { x: 182, w: 188 }
+    { x: 380, w: 176 }
+    { x: 566, w: 190 }
+    { x: 766, w: 184 }
+    { x: 960, w: 88 }
+  ]
+  m.orbInitial.font = tvmFont("semibold", tvmTypeSize(38))
+  size = tvmTypeSize(34)
   i = 0
   while i < m.spec.Count()
-    label = CreateObject("roSGNode", "Label")
-    label.text = m.spec[i].label
-    label.font = tvmFont("semibold", size)
-    label.width = m.pitch
-    label.height = 144
-    label.horizAlign = "center"
-    label.vertAlign = "center"
-    label.translation = [24 + (i * m.pitch), 0]
+    slot = m.tabSlots[i]
     if m.spec[i].id = "search"
       icon = CreateObject("roSGNode", "Poster")
       icon.id = "Search"
       icon.uri = "pkg:/images/icons/search.png"
-      icon.width = 60 : icon.height = 60
-      icon.translation = [24 + i * m.pitch + 42, 42]
+      icon.width = 40 : icon.height = 40
+      icon.translation = [slot.x + Int((slot.w - 40) / 2), 36]
       m.tabs.appendChild(icon)
       m.labels.Push(icon)
     else
+      label = CreateObject("roSGNode", "Label")
+      label.text = m.spec[i].label
+      label.font = tvmFont("semibold", size)
+      label.width = slot.w
+      label.height = 112
+      label.horizAlign = "center"
+      label.vertAlign = "center"
+      label.translation = [slot.x, 0]
       m.tabs.appendChild(label)
       m.labels.Push(label)
     end if
     i = i + 1
   end while
-  m.orbGroup.scaleRotateCenter = [72, 72]
+  m.orbGroup.scaleRotateCenter = [52, 52]
   m.hlX = -1.0
   if m.global <> invalid
     if m.global.hasField("reduceTransparency") then m.global.observeField("reduceTransparency", "paint")
+    if m.global.hasField("trendingHeroUri") then m.global.observeField("trendingHeroUri", "onBackdropChange")
   end if
+  onBackdropChange()
   paint()
+end sub
+
+sub onBackdropChange()
+  if m.pillGlass = invalid or m.global = invalid then return
+  if m.global.hasField("trendingHeroUri")
+    m.pillGlass.backdropUri = asText(m.global.trendingHeroUri)
+  end if
 end sub
 
 sub onProfile()
@@ -74,26 +91,29 @@ sub paint()
   barFocus = (m.top.hasBarFocus = true)
   onOrb = (barFocus and m.top.focusCol >= m.spec.Count())
   onTab = (barFocus and not onOrb)
-  reduceT = tvmReduceTransparency()
   active = tvmNavIndex(m.top.activeId)
   col = shownCol()
+  activeSlot = m.tabSlots[active]
+  focusSlot = m.tabSlots[col]
 
   m.activePill.visible = (col <> active)
-  m.activePill.translation = [m.pillX + 24 + (active * m.pitch), 88]
-  m.activePill.width = navThumbWidth(active)
-  m.hl.width = navThumbWidth(col)
-  m.hl.tintColor = "0xFFFFFF24"
+  m.activePill.translation = [m.pillX + activeSlot.x, 76]
+  m.activePill.width = activeSlot.w
+  m.activePill.active = true
+  m.hl.width = focusSlot.w
+  m.hl.tintColor = "0xFFFFFF2E"
   if col = active then m.hl.tintColor = "0xF5F7FAFF"
-  m.hl.scaleRotateCenter = [m.hl.width / 2, 56]
+  m.hl.scaleRotateCenter = [m.hl.width / 2, 44]
   m.hl.scale = [1.0, 1.0]
   m.hl.focused = onTab
+  m.hl.active = (col = active)
   m.hlRing.visible = false
 
   i = 0
   while i < m.labels.Count()
     ink = "0xA9B0BCFF"
-    if i = col then ink = "0xF5F7FAFF"
-    if i = active then ink = "0x12141AFF"
+    if i = col and onTab then ink = "0xFFFFFFFF"
+    if i = active then ink = "0x111318FF"
     if m.spec[i].id = "search"
       m.labels[i].blendColor = ink
     else
@@ -102,7 +122,7 @@ sub paint()
     i = i + 1
   end while
 
-  moveHighlight(m.pillX + 24 + (col * m.pitch))
+  moveHighlight(m.pillX + focusSlot.x)
 
   m.orbRing.visible = onOrb
   if onOrb and not tvmReduceMotion()
@@ -113,14 +133,14 @@ sub paint()
 end sub
 
 sub moveHighlight(x as Float)
-  y = 88
+  y = 76
   if m.hlX = x and m.hlY = y then return
   m.hlY = y
   fromX = m.hlX
   m.hlX = x
   if fromX < 0 or tvmReduceMotion() or m.hlAnim = invalid
     m.hl.translation = [x, y]
-    m.hlRing.translation = [x - 16, 72]
+    m.hlRing.translation = [x - 16, 60]
     return
   end if
   m.hlAnim.control = "stop"
@@ -129,16 +149,16 @@ sub moveHighlight(x as Float)
   if current <> invalid then startX = current[0]
   m.hlAnim.duration = tvmMotionTab()
   overshoot = (x - startX) * 0.025
-  if overshoot > 24 then overshoot = 24
-  if overshoot < -24 then overshoot = -24
+  if overshoot > 20 then overshoot = 20
+  if overshoot < -20 then overshoot = -20
   m.hlMove.keyValue = [current, [x + overshoot, y], [x, y]]
-  m.hlRingMove.keyValue = [[startX - 16, 72], [x - 16, 72]]
+  m.hlRingMove.keyValue = [[startX - 16, 60], [x - 16, 60]]
   scale = 1.0
-  m.hlStretch.keyValue = [[scale, scale], [1.18, scale], [scale, scale]]
+  m.hlStretch.keyValue = [[scale, scale], [1.14, scale], [scale, scale]]
   m.hlAnim.control = "start"
 end sub
 
 function navThumbWidth(col as Integer) as Integer
-  if col = 5 then return 144
-  return 296
+  if col >= 0 and col < m.tabSlots.Count() then return m.tabSlots[col].w
+  return 160
 end function

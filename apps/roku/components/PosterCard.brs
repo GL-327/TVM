@@ -8,6 +8,8 @@ sub init()
   m.fill = m.top.findNode("fill")
   m.mask = m.top.findNode("mask")
   m.art = m.top.findNode("art")
+  m.innerScrim = m.top.findNode("innerScrim")
+  m.innerTitle = m.top.findNode("innerTitle")
   m.art.observeField("loadStatus", "onArtLoad")
   m.fallbackTitle = m.top.findNode("fallbackTitle")
   m.fallbackTitle.font = tvmFontSecondary()
@@ -22,8 +24,9 @@ sub init()
   m.liftInterp = m.top.findNode("liftInterp")
   m.opacityInterp = m.top.findNode("opacityInterp")
   m.maskInterp = m.top.findNode("maskInterp")
-  m.caption.font = tvmFontMeta()
-  if m.badgeText <> invalid then m.badgeText.font = tvmFont("semibold", 26)
+  m.caption.font = tvmFont("medium", tvmTypeSize(32))
+  if m.innerTitle <> invalid then m.innerTitle.font = tvmFont("semibold", tvmTypeSize(34))
+  if m.badgeText <> invalid then m.badgeText.font = tvmFont("semibold", 24)
   if m.global <> invalid and m.global.hasField("posterTitles") then m.global.observeField("posterTitles", "onFocusStyle")
   if m.global <> invalid and m.global.hasField("rokuPrefs") then m.global.observeField("rokuPrefs", "onItem")
   if m.global <> invalid and m.global.hasField("remoteFlags") then m.global.observeField("remoteFlags", "onItem")
@@ -40,14 +43,14 @@ sub applyLayout()
   if m.landscape = landscape and m.artW <> invalid then return
   m.landscape = landscape
   if landscape
-    w = 800
-    h = 450
+    w = 840
+    h = 472
     m.mask.maskUri = "pkg:/images/glass/mask-wide.png"
     m.art.loadWidth = 400
     m.art.loadHeight = 225
   else
-    w = 560
-    h = 840
+    w = 336
+    h = 504
     m.mask.maskUri = "pkg:/images/glass/mask-portrait.png"
     m.art.loadWidth = 300
     m.art.loadHeight = 450
@@ -55,7 +58,11 @@ sub applyLayout()
   m.artW = w
   m.artH = h
   m.top.width = w
-  m.top.height = h + 96
+  if landscape
+    m.top.height = h
+  else
+    m.top.height = h + 68
+  end if
   m.body.scaleRotateCenter = [w / 2, h / 2]
   m.glow.translation = [-48, -48]
   m.glow.width = w + 96
@@ -69,19 +76,31 @@ sub applyLayout()
   m.mask.maskSize = [w * tvmUiScale(), h * tvmUiScale()]
   m.art.width = w
   m.art.height = h
-  m.fallbackTitle.translation = [32, 32]
-  m.fallbackTitle.width = w - 64
-  m.fallbackTitle.height = h - 64
+  if m.innerScrim <> invalid
+    m.innerScrim.width = w
+    m.innerScrim.height = 240
+    m.innerScrim.translation = [0, h - 240]
+    m.innerScrim.visible = landscape
+  end if
+  if m.innerTitle <> invalid
+    m.innerTitle.translation = [32, h - 110]
+    m.innerTitle.width = w - 64
+    m.innerTitle.height = 54
+    m.innerTitle.visible = landscape
+  end if
+  m.fallbackTitle.translation = [24, 24]
+  m.fallbackTitle.width = w - 48
+  m.fallbackTitle.height = h - 48
   m.progressTrack.width = w - 64
   m.progressTrack.height = 8
-  m.progressTrack.translation = [32, h - 40]
+  m.progressTrack.translation = [32, h - 36]
   m.progressFill.height = 8
-  m.progressFill.translation = [32, h - 40]
+  m.progressFill.translation = [32, h - 36]
   m.caption.width = w
-  m.caption.height = 88
+  m.caption.height = 60
   m.caption.wrap = true
   m.caption.maxLines = 2
-  m.caption.translation = [0, h + 20]
+  m.caption.translation = [0, h + 14]
 end sub
 
 sub onItem()
@@ -111,6 +130,16 @@ sub onItem()
   m.fallbackTitle.text = title
   if spoilerHidden then m.fallbackTitle.text = "S" + asText(season) + " E" + asText(ep) + Chr(10) + "Spoiler hidden"
   m.fallbackTitle.visible = true
+  if m.innerTitle <> invalid
+    m.innerTitle.text = title
+    if ratio > 0
+      m.innerTitle.translation = [32, m.artH - 110]
+    else
+      m.innerTitle.translation = [32, m.artH - 86]
+    end if
+    m.innerTitle.visible = m.landscape
+  end if
+  if m.innerScrim <> invalid then m.innerScrim.visible = m.landscape
 
   poster = preferCardUri(item, m.landscape)
   if poster <> "" and not spoilerHidden
@@ -208,7 +237,7 @@ sub onFocusStyle()
 
   m.glow.visible = focused
   m.ring.visible = focused
-  m.caption.visible = focused or loadFlag("posterTitles")
+  m.caption.visible = (not m.landscape) and (focused or m.top.alwaysCaption = true or loadFlag("posterTitles"))
   m.caption.wrap = focused
   m.caption.maxLines = 1
   if focused then m.caption.maxLines = 2

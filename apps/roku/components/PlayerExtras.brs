@@ -13,9 +13,10 @@ sub initPlayerExtras()
   if upMask <> invalid then upMask.maskSize = [320 * tvmUiScale(), 180 * tvmUiScale()]
   m.upPlay = m.top.findNode("upPlay") : m.upCancel = m.top.findNode("upCancel")
   m.upPlay.label = "Play now" : m.upCancel.label = "Cancel"
-  m.upPlay.variant = "glassPill" : m.upPlay.accent = true
+  m.upPlay.variant = "glassPill" : m.upPlay.active = true
   m.upCancel.variant = "glassPill"
-  m.upPlay.pillWidth = 480 : m.upCancel.pillWidth = 480
+  m.upPlay.pillWidth = 460 : m.upCancel.pillWidth = 460
+  m.upPlay.pillHeight = 96 : m.upCancel.pillHeight = 96
   upTitle = m.top.findNode("upTitle")
   upTitle.font = tvmFontLabel() : upTitle.color = tvmText()
   upCountdown = m.top.findNode("upCountdown")
@@ -317,6 +318,7 @@ sub showUpNextCard()
   m.top.findNode("upImage").uri = preferHeroUri(item)
   m.zone = "upnext"
   paintUpNextFocus()
+  syncSkipRecapPosition()
   holdFocus()
 end sub
 
@@ -327,6 +329,7 @@ end sub
 
 sub cancelUpNext()
   m.upCancelled = true : m.upCard.visible = false
+  syncSkipRecapPosition()
   focusVideo()
 end sub
 

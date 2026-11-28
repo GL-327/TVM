@@ -1,20 +1,46 @@
 sub init()
   m.top.focusable = true
-  m.heading = m.top.findNode("heading")
+  m.nav = m.top.findNode("nav")
   m.lede = m.top.findNode("lede")
   m.queryLabel = m.top.findNode("queryLabel")
-  m.pill = m.top.findNode("pill")
   m.pillRing = m.top.findNode("pillRing")
+  m.hairline = m.top.findNode("hairline")
   m.keys = m.top.findNode("keys")
   m.rail = m.top.findNode("rail")
+  m.kbBtn = m.top.findNode("kbBtn")
+  m.clearBtn = m.top.findNode("clearBtn")
   m.close = m.top.findNode("close")
-  m.heading.font = tvmFontTitle()
-  m.lede.font = tvmFontBody()
-  m.queryLabel.font = tvmFontTitle()
-  m.close.variant = "pill"
-  m.close.label = "Close"
-  m.close.focusable = false
-  m.lede.text = "Type in the pill, or use the keys below."
+  m.topCard = m.top.findNode("topCard")
+  m.topSectionLbl = m.top.findNode("topSectionLbl")
+  m.topGlass = m.top.findNode("topGlass")
+  m.topRing = m.top.findNode("topRing")
+  m.topMask = m.top.findNode("topMask")
+  m.topPoster = m.top.findNode("topPoster")
+  m.topKicker = m.top.findNode("topKicker")
+  m.topTitle = m.top.findNode("topTitle")
+  m.topMeta = m.top.findNode("topMeta")
+  m.topSynopsis = m.top.findNode("topSynopsis")
+
+  m.lede.font = tvmFont("regular", tvmTypeSize(30))
+  m.queryLabel.font = tvmFont("bold", tvmTypeSize(68))
+  if m.topSectionLbl <> invalid then m.topSectionLbl.font = tvmFont("semibold", tvmTypeSize(44))
+  m.topKicker.font = tvmFont("bold", tvmTypeSize(22))
+  m.topTitle.font = tvmFont("bold", tvmTypeSize(46))
+  m.topMeta.font = tvmFont("medium", tvmTypeSize(30))
+  m.topSynopsis.font = tvmFont("regular", tvmTypeSize(26))
+  m.topMask.maskSize = [960 * tvmUiScale(), 540 * tvmUiScale()]
+
+  m.kbBtn.variant = "glassPill" : m.kbBtn.pillWidth = 0 : m.kbBtn.pillHeight = 88 : m.kbBtn.label = "Keyboard" : m.kbBtn.focusable = false
+  m.clearBtn.variant = "glassPill" : m.clearBtn.pillWidth = 0 : m.clearBtn.pillHeight = 88 : m.clearBtn.label = "Clear" : m.clearBtn.focusable = false
+  m.close.variant = "glassPill" : m.close.pillWidth = 0 : m.close.pillHeight = 88 : m.close.label = "Close" : m.close.focusable = false
+  xBtn = 2780
+  m.kbBtn.translation = [xBtn, 16] : xBtn = xBtn + m.kbBtn.width + 16
+  m.clearBtn.translation = [xBtn, 16] : xBtn = xBtn + m.clearBtn.width + 16
+  m.close.translation = [xBtn, 16]
+
+  m.nav.activeId = "search"
+  m.navCol = 5
+  m.lede.text = "Type with the keyboard or keys below."
   m.query = ""
   m.seq = 0
   m.zone = "pill"
@@ -40,11 +66,11 @@ sub init()
       if r = 4
         btn.variant = "keywide"
         if label = "Search" then btn.variant = "primary"
-        btn.translation = [x, r * 144]
+        btn.translation = [x, r * 140]
         x = x + 400
       else
         btn.variant = "key"
-        btn.translation = [c * 192, r * 144]
+        btn.translation = [c * 192, r * 140]
       end if
       btn.label = label
       btn.focusable = false
@@ -75,15 +101,31 @@ end sub
 sub onResults()
   items = m.top.results
   if items = invalid then items = []
-  m.rail.title = ""
-  m.rail.items = items
+  hasResults = (items.Count() > 0)
+  m.topCard.visible = hasResults
+  if m.topSectionLbl <> invalid then m.topSectionLbl.visible = hasResults
+  m.keys.visible = not hasResults
+  if hasResults
+    topItem = items[0]
+    m.topPoster.uri = preferCardUri(topItem, true)
+    m.topTitle.text = asText(aaGet(topItem, "title", ""))
+    m.topMeta.text = homeHeroMeta(topItem)
+    m.topSynopsis.text = asText(aaGet(topItem, "synopsis", ""))
+    m.rail.title = "Matches  ·  " + StrI(items.Count()).Trim()
+    m.rail.items = items
+    if m.zone = "keys" then m.zone = "top"
+  else
+    m.rail.title = ""
+    m.rail.items = []
+  end if
   if m.zone = "results" then m.rail.focusCol = m.resultCol else m.rail.focusCol = -1
   if m.resultCol >= items.Count() then m.resultCol = 0
+  paintFocus()
 end sub
 
 sub paintQuery()
   if m.query = ""
-    m.queryLabel.text = "Title or https://…"
+    m.queryLabel.text = "Search films, series..."
     m.queryLabel.color = tvmFaint()
   else
     m.queryLabel.text = m.query
@@ -94,14 +136,20 @@ end sub
 
 sub paintFocus()
   pillOn = (m.zone = "pill")
-  if pillOn
-    m.pillRing.color = tvmFocus()
-    m.pill.color = "0x3A3A3AFF"
-  else
-    m.pillRing.color = "0x00000000"
-    m.pill.color = tvmSurfaceHover()
+  if m.nav <> invalid
+    m.nav.activeId = "search"
+    m.nav.hasBarFocus = (m.zone = "nav")
+    m.nav.focusCol = m.navCol
   end if
+  if m.pillRing <> invalid then m.pillRing.visible = pillOn
+  if m.hairline <> invalid
+    if pillOn then m.hairline.color = "0x5B92FFFF" else m.hairline.color = "0xFFFFFF22"
+  end if
+  if m.kbBtn <> invalid then m.kbBtn.hasFocusStyle = (m.zone = "kb")
+  if m.clearBtn <> invalid then m.clearBtn.hasFocusStyle = (m.zone = "clear")
   m.close.hasFocusStyle = (m.zone = "close")
+  if m.topRing <> invalid then m.topRing.visible = (m.zone = "top")
+  if m.topGlass <> invalid then m.topGlass.focused = (m.zone = "top")
   r = 0
   while r < m.keyNodes.Count()
     c = 0
@@ -184,24 +232,69 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   if intent = "" then return true
   if intent = "back" then return false
 
+  if m.zone = "nav"
+    if intent = "left" or intent = "right" then m.navCol = navStep(m.navCol, intent, tvmNavSpec().Count() + 1)
+    if intent = "down" then m.zone = "pill"
+    if intent = "select"
+      if m.navCol >= tvmNavSpec().Count() then emit("you", invalid) else emit("nav", { id: tvmNavSpec()[m.navCol].id })
+    end if
+    paintFocus() : holdFocus() : return true
+  end if
+
   if m.zone = "pill"
-    if intent = "right" then m.zone = "close"
-    if intent = "down" then m.zone = "keys"
+    if intent = "up" then m.zone = "nav"
+    if intent = "right" then m.zone = "kb"
     if intent = "left" then m.zone = "close"
+    if intent = "down"
+      if resultCount() > 0 then m.zone = "top" else m.zone = "keys"
+    end if
     if intent = "select" then emit("keyboard", invalid)
-    paintFocus()
-    holdFocus()
-    return true
+    paintFocus() : holdFocus() : return true
+  end if
+
+  if m.zone = "kb"
+    if intent = "up" then m.zone = "nav"
+    if intent = "left" then m.zone = "pill"
+    if intent = "right" then m.zone = "clear"
+    if intent = "down"
+      if resultCount() > 0 then m.zone = "top" else m.zone = "keys"
+    end if
+    if intent = "select" then emit("keyboard", invalid)
+    paintFocus() : holdFocus() : return true
+  end if
+
+  if m.zone = "clear"
+    if intent = "up" then m.zone = "nav"
+    if intent = "left" then m.zone = "kb"
+    if intent = "right" then m.zone = "close"
+    if intent = "down"
+      if resultCount() > 0 then m.zone = "top" else m.zone = "keys"
+    end if
+    if intent = "select" then typeKey("Clear")
+    paintFocus() : holdFocus() : return true
   end if
 
   if m.zone = "close"
-    if intent = "left" then m.zone = "pill"
+    if intent = "up" then m.zone = "nav"
+    if intent = "left" then m.zone = "clear"
     if intent = "right" then m.zone = "pill"
-    if intent = "down" then m.zone = "keys"
+    if intent = "down"
+      if resultCount() > 0 then m.zone = "top" else m.zone = "keys"
+    end if
     if intent = "select" then emit("close", invalid)
-    paintFocus()
-    holdFocus()
-    return true
+    paintFocus() : holdFocus() : return true
+  end if
+
+  if m.zone = "top"
+    if intent = "up" then m.zone = "pill"
+    if intent = "down" and resultCount() > 0
+      m.zone = "results"
+      m.resultCol = 0
+    end if
+    if intent = "select" and resultCount() > 0
+      emit("details", { item: m.top.results[0] })
+    end if
+    paintFocus() : holdFocus() : return true
   end if
 
   if m.zone = "keys"
@@ -240,7 +333,9 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   if m.zone = "results"
     items = m.top.results
     count = resultCount()
-    if intent = "up" then m.zone = "keys"
+    if intent = "up"
+      if m.topCard.visible then m.zone = "top" else m.zone = "keys"
+    end if
     if intent = "left" and count > 0
       if m.resultCol > 0 then m.resultCol = m.resultCol - 1 else m.resultCol = count - 1
     end if

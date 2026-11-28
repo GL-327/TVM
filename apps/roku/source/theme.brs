@@ -93,7 +93,7 @@ function tvmThemePalette(id as Dynamic) as Object
     p.faint = "0x6E7684FF"
     p.focus = "0xFFFFFFFF"
     p.accentInk = "0x111111FF"
-    p.accentBlue = "0x00A8E1FF"
+    p.accentBlue = "0x2F6BFFFF"
     p.sceneFar = "0x14284C88"
     p.sceneMid = "0x1A4A7259"
     p.sceneNear = "0x07101C70"

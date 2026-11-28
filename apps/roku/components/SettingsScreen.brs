@@ -183,14 +183,14 @@ sub paintSettings()
   m.sections = categories()
   if m.category >= m.sections.Count() then m.category = 0
   settingsLabel(m.nav, "Settings", 0, 0, 960, 116, tvmFontScreenTitle(), tvmText())
-  searchColor = tvmSurface()
-  if m.focusSide and m.category = -1 then searchColor = tvmSurfaceHover()
-  settingPlate(m.nav, 0, 158, 960, 112, searchColor)
-  settingsIcon(m.nav, "search", 28, 186, tvmMuted())
+  searchColor = tvmGlassTint()
+  if m.focusSide and m.category = -1 then searchColor = tvmGlassTintFocused()
+  settingPlate(m.nav, 0, 158, 920, 108, searchColor, "pill")
+  settingsIcon(m.nav, "search", 32, 186, tvmMuted())
   query = m.top.query.Trim()
   search = "Search settings"
   if query <> "" then search = query
-  settingsLabel(m.nav, search, 105, 158, 817, 112, tvmFontLabel(), tvmText())
+  settingsLabel(m.nav, search, 105, 158, 780, 108, tvmFontLabel(), tvmText())
   first = 0
   if m.category > 11 then first = m.category - 11
   lastCategory = first + 11
@@ -199,13 +199,13 @@ sub paintSettings()
     y = 310 + (i - first) * 125
     color = tvmMuted()
     if i = m.category
-      tint = tvmSurfaceHover()
-      if m.focusSide then tint = "0xF5F7FAFF" : color = "0x12141AFF"
-      settingPlate(m.nav, 0, y, 960, 109, tint)
+      tint = tvmGlassTint()
+      if m.focusSide then tint = "0xF5F7FAFF" : color = "0x111318FF"
+      settingPlate(m.nav, 0, y, 920, 104, tint, "pill")
       if not m.focusSide then color = tvmText()
     end if
-    settingsIcon(m.nav, m.sections[i].icon, 28, y + 28, color)
-    settingsLabel(m.nav, m.sections[i].name, 105, y, 825, 109, tvmFontLabel(), color)
+    settingsIcon(m.nav, m.sections[i].icon, 32, y + 26, color)
+    settingsLabel(m.nav, m.sections[i].name, 105, y, 780, 104, tvmFontLabel(), color)
   end for
   rows = []
   heading = "Search settings"
@@ -298,13 +298,22 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
     end for
     return
   end if
-  control = "›"
-  if row.values <> invalid then control = row.labels[settingIndex(row.values, value)] + "  ›"
-  if row.id = "cycleTheme" then control = tvmThemeLabel(m.top.themeId) + "  ›"
-  if row.id = "toggleBackground" then control = loadBackground() + "  ›"
+    control = "›"
+  if row.values <> invalid then control = row.labels[settingIndex(row.values, value)] + "  ▾"
+  if row.id = "cycleTheme" then control = tvmThemeLabel(m.top.themeId) + "  ▾"
+  if row.id = "toggleBackground" then control = loadBackground() + "  ▾"
   if row.id = "subtitleLanguages" then control = aaArray(m.top.extrasPrefs, "subtitleLanguages").Join(", ") + "  ›"
-  valueLabel = settingsLabel(m.panel, control, 1580, y + 22, 755, 128, tvmFontLabel(), tvmText())
-  valueLabel.horizAlign = "right"
+  if row.values <> invalid or row.id = "cycleTheme" or row.id = "toggleBackground"
+    pillW = Int(Len(control) * 20) + 96
+    if pillW < 220 then pillW = 220
+    if pillW > 640 then pillW = 640
+    settingPlate(m.panel, 2340 - pillW, y + 46, pillW, 84, tvmGlassTint(), "pill")
+    valueLabel = settingsLabel(m.panel, control, 2340 - pillW + 16, y + 46, pillW - 32, 84, tvmFont("semibold", 30), tvmText())
+    valueLabel.horizAlign = "center"
+  else
+    valueLabel = settingsLabel(m.panel, control, 1580, y + 22, 755, 128, tvmFontLabel(), tvmText())
+    valueLabel.horizAlign = "right"
+  end if
 end sub
 
 sub paintSubtitlePreview(y as Integer)

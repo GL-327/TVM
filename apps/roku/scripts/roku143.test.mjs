@@ -56,7 +56,7 @@ test('version picker stays inside playback and forwards injected remote keys', (
 test('glass uses the shared rim, a small art decode, and an opaque accessibility fallback', () => {
   assert.match(read('components/GlassPanel.xml'), /loadWidth="96" loadHeight="54"/);
   assert.match(read('components/GlassPanel.brs'), /if tvmReduceTransparency\(\) then tint = Left\(tint, 8\) \+ "FF"/);
-  assert.match(read('components/NavStrip.xml'), /id="pillGlass"[^>]+tintColor="0x12141AFF"/);
+  assert.match(read('components/NavStrip.xml'), /id="pillGlass"[^>]+tintColor="0x12151CA8"/);
   assert.match(read('components/GlassOverlay.xml'), /GlassPanel id="material"/);
   assert.doesNotMatch(read('components/GlassOverlay.xml'), /cornerRadius/);
 });

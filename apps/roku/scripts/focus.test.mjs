@@ -13,11 +13,11 @@ const fixture = JSON.parse(
 // ---- Ports of focus.brs ----
 
 export function tvmSafeLeft() {
-  return 160;
+  return 112;
 }
 
 export function tvmSafeRight() {
-  return 3680;
+  return 3728;
 }
 
 // asText: '' for null/undefined, String(x) otherwise.
@@ -177,8 +177,8 @@ export function railsSignature(rails) {
 }
 
 export function railRowHeight(layout) {
-  if (layout === 'landscape') return 640;
-  return 1040;
+  if (layout === 'landscape') return 600;
+  return 680;
 }
 
 export function railLiveNodeEstimate(count, visible, buffer, live) {
@@ -309,8 +309,8 @@ test('poll re-apply: focus follows itemB after continue list reorders', () => {
   assert.equal(focus.found, true);
 });
 
-const PORTRAIT = { pitch: 600, width: 560 };
-const LANDSCAPE = { pitch: 840, width: 800 };
+const PORTRAIT = { pitch: 368, width: 336 };
+const LANDSCAPE = { pitch: 872, width: 840 };
 const FIXED_OVERHEAD = 400;
 
 test('node budget: max live nodes over focus rows 0..7 stays under 1500', () => {

@@ -54,43 +54,44 @@
       <Rectangle width="3840" height="320" color="0x000000D6" />
       <Rectangle width="3840" height="200" translation="[0, 280]" color="0x00000088" />
       <Rectangle width="3840" height="160" translation="[0, 440]" color="0x00000044" />
-      <FocusButton id="back" translation="[160, 72]" />
-      <Label id="kicker" text="NOW PLAYING" translation="[352, 80]" width="2400" color="0xFFFFFFB3" />
-      <Label id="heading" translation="[352, 128]" width="2800" color="0xF5F5F5FF" />
-      <Rectangle id="titleRule" width="160" height="6" translation="[352, 216]" color="0xFFFFFF99" cornerRadius="3" />
-      <BrandLockup id="lockup" translation="[3360, 96]" />
-      <Poster width="3840" height="840" translation="[0, 1320]" uri="pkg:/images/chrome/details-vignette-bottom.png" />
-      <Rectangle width="3840" height="360" translation="[0, 1800]" color="0x000000AA" />
-      <GlassPanel id="transportShelf" shape="panel" width="3520" height="400" translation="[160, 1680]" />
-      <Rectangle id="barRing" width="3232" height="48" translation="[304, 1704]" color="0x00000000" cornerRadius="20" />
-      <Poster id="barTrack" uri="pkg:/images/glass/progress.9.png" width="3200" height="16" translation="[320, 1720]" blendColor="0xFFFFFF3D" />
-      <Poster id="barGlow" uri="pkg:/images/glass/progress.9.png" width="8" height="28" translation="[320, 1714]" blendColor="0xFFFFFF40" />
-      <Poster id="barFill" uri="pkg:/images/glass/progress.9.png" width="8" height="16" translation="[320, 1720]" blendColor="0xFFFFFFFF" />
-      <Poster id="barThumb" uri="pkg:/images/glass/dot.png" width="32" height="32" translation="[304, 1712]" blendColor="0xFFFFFFFF" />
-      <Label id="time" translation="[320, 1752]" width="1200" color="0xF5F5F5FF" />
-      <FocusButton id="ccBtn" translation="[320, 1856]" />
-      <FocusButton id="rewind" translation="[1592, 1848]" />
-      <FocusButton id="pause" translation="[1816, 1832]" />
-      <FocusButton id="forward" translation="[2072, 1848]" />
-      <FocusButton id="nextUp" translation="[2840, 1864]" visible="false" />
-      <Rectangle id="buffer" width="3840" height="8" translation="[0, 0]" color="0xFFFFFFCC" />
+      <FocusButton id="back" translation="[112, 64]" />
+      <Label id="kicker" text="NOW PLAYING" translation="[1020, 52]" width="1800" horizAlign="center" color="0xFFFFFF99" />
+      <Label id="heading" translation="[1020, 96]" width="1800" horizAlign="center" color="0xF5F7FAFF" maxLines="1" />
+      <Rectangle id="titleRule" width="160" height="6" translation="[1840, 216]" color="0xFFFFFF99" visible="false" />
+      <BrandLockup id="lockup" translation="[3460, 76]" />
+      <Poster width="3840" height="920" translation="[0, 1240]" uri="pkg:/images/chrome/details-vignette-bottom.png" />
+      <Rectangle width="3840" height="240" translation="[0, 1920]" color="0x07080BAA" />
+      <GlassPanel id="transportShelf" shape="panel" width="3520" height="400" translation="[160, 1680]" visible="false" />
+      <Rectangle id="barRing" width="3232" height="44" translation="[304, 1814]" color="0x00000000" />
+      <Poster id="barTrack" uri="pkg:/images/glass/progress.9.png" width="3200" height="12" translation="[320, 1830]" blendColor="0xFFFFFF38" />
+      <Poster id="barGlow" uri="pkg:/images/glass/progress.9.png" width="8" height="24" translation="[320, 1824]" blendColor="0x2F6BFF66" />
+      <Poster id="barFill" uri="pkg:/images/glass/progress.9.png" width="8" height="12" translation="[320, 1830]" blendColor="0x5B92FFFF" />
+      <Poster id="barThumb" uri="pkg:/images/glass/dot.png" width="32" height="32" translation="[304, 1820]" blendColor="0xFFFFFFFF" />
+      <Label id="time" translation="[112, 1810]" width="192" height="52" vertAlign="center" color="0xF5F7FAFF" />
+      <Label id="timeDur" translation="[3540, 1810]" width="200" height="52" horizAlign="right" vertAlign="center" color="0xA9B0BCFF" />
+      <FocusButton id="ccBtn" translation="[112, 1936]" />
+      <FocusButton id="rewind" translation="[1616, 1900]" />
+      <FocusButton id="pause" translation="[1832, 1884]" />
+      <FocusButton id="forward" translation="[2072, 1900]" />
+      <FocusButton id="nextUp" translation="[2920, 1936]" visible="false" />
+      <Rectangle id="buffer" width="3840" height="6" translation="[0, 0]" color="0x5B92FFCC" />
     </Group>
-    <Label id="status" translation="[160, 1520]" width="3520" color="0xF5F5F5FF" />
-    <FocusButton id="skipRecap" translation="[2320, 1864]" visible="false" />
-    <Group id="upCard" translation="[2580, 1180]" visible="false">
-      <Rectangle id="upBg" width="1100" height="500" color="0x12141AF2" />
-      <GlassPanel width="1100" height="500" shape="panel" />
-      <MaskGroup id="upMask" translation="[48, 48]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[320, 180]">
-        <Poster id="upImage" width="320" height="180" loadDisplayMode="scaleToZoom" />
+    <Label id="status" translation="[112, 1680]" width="3616" color="0xF5F7FAFF" />
+    <FocusButton id="skipRecap" translation="[3280, 1690]" visible="false" />
+    <Group id="upCard" translation="[2680, 1340]" visible="false">
+      <Rectangle id="upBg" width="1048" height="440" color="0x121620D8" visible="false" />
+      <GlassPanel width="1048" height="440" shape="panel" tintColor="0x121620E6" />
+      <MaskGroup id="upMask" translation="[40, 40]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[280, 158]">
+        <Poster id="upImage" width="280" height="158" loadDisplayMode="scaleToZoom" />
       </MaskGroup>
-      <Label id="upTitle" translation="[408, 48]" width="644" height="180" wrap="true" maxLines="3" />
-      <Label id="upCountdown" translation="[48, 254]" width="1004" height="64" />
-      <FocusButton id="upPlay" translation="[48, 336]" />
-      <FocusButton id="upCancel" translation="[572, 336]" />
+      <Label id="upTitle" translation="[356, 40]" width="652" height="158" wrap="true" maxLines="3" />
+      <Label id="upCountdown" translation="[40, 224]" width="968" height="56" />
+      <FocusButton id="upPlay" translation="[40, 300]" />
+      <FocusButton id="upCancel" translation="[540, 300]" />
     </Group>
     <Timer id="extrasTick" duration="1" repeat="true" />
     <OrbitLoader id="orbit" translation="[1400, 760]" />
-    <Label translation="[192, 2050]" width="2800" height="60" text="Use the TV volume buttons" font="font:MediumSystemFont" color="0xFFFFFFAA" />
+    <Label translation="[2680, 1956]" width="1048" height="60" horizAlign="right" text="Use the TV volume buttons  ·  OK for controls" font="font:SmallSystemFont" color="0xFFFFFF88" />
     <FeatureScreen id="qualityPanel" visible="false" />
     <Timer id="qualityStall" duration="5" repeat="false" />
     <Timer id="qualityRecover" duration="60" repeat="false" />

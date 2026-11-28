@@ -17,6 +17,7 @@ import {
   tierDisplayName,
   validateEmailInput,
   validatePasswordInput,
+  validateSignInInput,
   yearlySavingsPercent,
 } from './accountCopy.mjs';
 
@@ -27,6 +28,16 @@ test('account copy maps states, plans, dates, prices, and errors without raw cod
   assert.equal(validateEmailInput(''), 'Enter your email address.');
   assert.equal(validateEmailInput('bad'), 'Check the email address. It should look like name@example.com.');
   assert.equal(validateEmailInput('alex@example.com'), '');
+
+  assert.equal(validateSignInInput(''), 'Enter your email address or username.');
+  assert.equal(validateSignInInput('alex_01.tvm-user'), '');
+  assert.equal(validateSignInInput('ab'), '');
+  assert.equal(validateSignInInput('a'), 'Check the email address. It should look like name@example.com.');
+  assert.equal(validateSignInInput('.alex'), 'Check the email address. It should look like name@example.com.');
+  assert.equal(validateSignInInput('bad user'), 'Check the email address. It should look like name@example.com.');
+  assert.equal(validateSignInInput('alex@example.com'), '');
+  assert.equal(validateSignInInput('alex@bad'), 'Check the email address. It should look like name@example.com.');
+  assert.equal(validateSignInInput('a'.repeat(33)), 'Check the email address. It should look like name@example.com.');
 
   assert.equal(validatePasswordInput('', false), 'Enter your password.');
   assert.equal(validatePasswordInput('short', true), 'Use at least 10 characters.');
@@ -88,6 +99,12 @@ test('BrightScript accountCopy.brs matches JS reference across all helpers', { t
         check(validateEmailInput("") = "${validateEmailInput('')}", "empty email")
         check(validateEmailInput("bad@x") = "${validateEmailInput('bad@x')}", "bad email")
         check(validateEmailInput("alex@example.com") = "", "good email")
+        check(validateSignInInput("") = "${validateSignInInput('')}", "empty signin")
+        check(validateSignInInput("alex_01.tvm-user") = "", "valid username")
+        check(validateSignInInput("a") = "${validateSignInInput('a')}", "short username falls through")
+        check(validateSignInInput(".alex") = "${validateSignInInput('.alex')}", "dot start username falls through")
+        check(validateSignInInput("alex@example.com") = "", "signin email valid")
+        check(validateSignInInput("bad@x") = "${validateSignInInput('bad@x')}", "signin bad email")
         check(validatePasswordInput("", false) = "${validatePasswordInput('', false)}", "empty pw")
         check(validatePasswordInput("123456789", true) = "${validatePasswordInput('123456789', true)}", "short pw")
         check(validatePasswordInput("1234567890", true) = "", "good pw")

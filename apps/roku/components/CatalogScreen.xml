@@ -27,11 +27,12 @@
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="CatalogScreen.brs" />
   <children>
+    <Rectangle width="3840" height="2160" color="0x07080BFF" />
     <NavStrip id="nav" translation="[0, 0]" />
-    <Label id="title" translation="[160, 330]" width="2400" height="140" color="0xF5F5F5FF" />
-    <PosterRail id="rail" translation="[0, 520]" />
-    <ErrorState id="error" translation="[0, 520]" visible="false" />
-    <EmptyState id="empty" translation="[0, 520]" visible="false" />
-    <Label id="loading" translation="[160, 560]" color="0xC4C4C4FF" text="Loading..." />
+    <Label id="title" translation="[112, 248]" width="2400" height="112" color="0xF5F7FAFF" />
+    <PosterRail id="rail" translation="[0, 420]" />
+    <ErrorState id="error" translation="[0, 420]" visible="false" />
+    <EmptyState id="empty" translation="[0, 420]" visible="false" />
+    <Label id="loading" translation="[112, 460]" color="0xA9B0BCFF" text="Loading..." />
   </children>
 </component>

@@ -308,15 +308,17 @@ end sub
 ' ---------------------------------------------------------------------------
 function glassPillWidth() as Integer
   if m.top.pillWidth > 0 then return m.top.pillWidth
-  size = tvmTypeSize(tvmTypePrimary())
-  w = Int(Len(m.top.label) * size * 0.6) + 168
-  if w < 340 then w = 340
+  size = tvmTypeSize(38)
+  w = Int(Len(m.top.label) * size * 0.56) + 128
+  if m.top.iconUri <> invalid and m.top.iconUri <> "" then w = w + 48
+  if w < 220 then w = 220
   return w
 end function
 
 sub layoutGlassPill()
   w = glassPillWidth()
-  h = 144
+  h = m.top.pillHeight
+  if h <= 0 then h = 112
   m.bg.visible = false
   m.ring.visible = false
   m.text.visible = false
@@ -327,19 +329,19 @@ sub layoutGlassPill()
   m.top.scaleRotateCenter = [w / 2, h / 2]
   m.pill.visible = true
   m.pill.scaleRotateCenter = [w / 2, h / 2]
-  m.pillGlass.shape = "card"
+  m.pillGlass.shape = "pill"
   m.pillGlass.width = w
   m.pillGlass.height = h
-  m.pillGlyph.width = 56
-  m.pillGlyph.height = 56
-  m.pillGlyph.translation = [64, 44]
-  m.pillText.font = tvmFontLabel()
+  m.pillGlyph.width = 36
+  m.pillGlyph.height = 36
+  m.pillGlyph.translation = [44, Int((h - 36) / 2)]
+  m.pillText.font = tvmFont("semibold", tvmTypeSize(38))
   m.pillText.width = w
   m.pillText.height = h
   m.pillText.translation = [0, 0]
   m.pillText.text = m.top.label
   m.sub.font = tvmFontMeta()
-  m.sub.translation = [0, h + 12]
+  m.sub.translation = [0, h + 10]
   m.sub.width = w
   m.sub.horizAlign = "center"
   paintGlassPill()
@@ -354,14 +356,23 @@ sub paintGlassPill()
   accent = m.top.accent = true
 
   m.pillGlass.focused = focused
-  m.pillGlass.active = accent or m.top.active
+  m.pillGlass.active = m.top.active
   m.pillGlass.selected = m.top.active and not focused
   m.pillGlass.tintColor = ""
+  if m.top.active = true and not accent then m.pillGlass.tintColor = "0xF5F7FAFF"
   if pressed then m.pillGlass.tintColor = tvmGlassTintPressed()
   m.pillText.color = tvmText()
   m.pillGlass.accent = accent
-  m.pillGlass.accentColor = m.top.accentColor
-  if accent or m.top.active then m.pillText.color = "0xFFFFFFFF"
+  if accent and focused
+    m.pillGlass.accentColor = "0x427BFFFF"
+  else
+    m.pillGlass.accentColor = m.top.accentColor
+  end if
+  if accent
+    m.pillText.color = "0xFFFFFFFF"
+  else if m.top.active = true
+    m.pillText.color = "0x111318FF"
+  end if
   if m.top.quiet = true and not focused and not accent and not m.top.active
     m.pillGlass.visible = false
     m.pillText.color = tvmMuted()
@@ -377,8 +388,8 @@ sub paintGlassPill()
   m.pillText.width = glassPillWidth()
   m.pillText.translation = [0, 0]
   if uri <> ""
-    m.pillText.width = glassPillWidth() - 100
-    m.pillText.translation = [88, 0]
+    m.pillText.width = glassPillWidth() - 52
+    m.pillText.translation = [44, 0]
   end if
 
   showDisabledHint = disabled and not (m.top.hideDisabledHint = true)

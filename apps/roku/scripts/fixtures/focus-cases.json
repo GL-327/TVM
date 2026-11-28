@@ -683,16 +683,16 @@
   ],
   "railVisibleCount": [
     {
-      "name": "portrait pitch 302 width 275",
-      "pitch": 302,
-      "cardWidth": 275,
-      "expected": 11
+      "name": "portrait pitch 368 width 336",
+      "pitch": 368,
+      "cardWidth": 336,
+      "expected": 9
     },
     {
-      "name": "landscape pitch 424 width 396",
-      "pitch": 424,
-      "cardWidth": 396,
-      "expected": 8
+      "name": "landscape pitch 872 width 840",
+      "pitch": 872,
+      "cardWidth": 840,
+      "expected": 4
     },
     {
       "name": "card wider than safe width clamps to 1",
@@ -739,12 +739,12 @@
     {
       "name": "landscape",
       "layout": "landscape",
-      "expected": 640
+      "expected": 600
     },
     {
       "name": "portrait",
       "layout": "portrait",
-      "expected": 1040
+      "expected": 680
     }
   ],
   "navStep": [

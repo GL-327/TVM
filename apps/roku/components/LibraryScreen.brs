@@ -1,176 +1,193 @@
 sub init()
   m.top.focusable = true
-  m.heroArt = m.top.findNode("heroArt")
-  m.heroArtB = m.top.findNode("heroArtB")
-  m.heroFallback = m.top.findNode("heroFallback")
-  m.heroCopy = m.top.findNode("heroCopy")
-  m.heroTitle = m.top.findNode("heroTitle")
-  m.watchNow = m.top.findNode("watchNow")
-  m.learnMore = m.top.findNode("learnMore")
-  m.heroBrand = m.top.findNode("heroBrand")
-  m.heroRule = m.top.findNode("heroRule")
-  m.heroFade = m.top.findNode("heroFade")
-  m.heroFadeA = m.top.findNode("heroFadeA")
-  m.heroFadeB = m.top.findNode("heroFadeB")
-  m.avatar = m.top.findNode("avatar")
-  m.searchBtn = m.top.findNode("searchBtn")
-  m.homeBtn = m.top.findNode("homeBtn")
-  m.showsBtn = m.top.findNode("showsBtn")
-  m.moviesBtn = m.top.findNode("moviesBtn")
-  m.mark = m.top.findNode("mark")
+  m.nav = m.top.findNode("nav")
+  m.kicker = m.top.findNode("kicker")
+  m.heading = m.top.findNode("heading")
+  m.filterGlass = m.top.findNode("filterGlass")
+  m.filterItems = m.top.findNode("filterItems")
+  m.sortGlass = m.top.findNode("sortGlass")
+  m.sortLabel = m.top.findNode("sortLabel")
   m.gate = m.top.findNode("gate")
   m.gateTitle = m.top.findNode("gateTitle")
   m.gateBody = m.top.findNode("gateBody")
   m.tokenBtn = m.top.findNode("tokenBtn")
   m.railsGroup = m.top.findNode("rails")
+  m.empty = m.top.findNode("empty")
   m.loading = m.top.findNode("loading")
   m.railsAnim = m.top.findNode("railsAnim")
   m.railsInterp = m.top.findNode("railsInterp")
-  if m.heroTitle <> invalid then m.heroTitle.font = tvmFontHero()
-  if m.heroRule <> invalid then m.heroRule.font = tvmFont("bold", 40)
+
+  m.kicker.font = tvmFont("semibold", tvmTypeSize(24))
+  m.heading.font = tvmFont("bold", tvmTypeSize(84))
+  m.sortLabel.font = tvmFont("semibold", tvmTypeSize(30))
   m.gateTitle.font = tvmFontTitle()
   m.gateBody.font = tvmFontBody()
   m.loading.font = tvmFontBody()
-  m.searchBtn.variant = "chromelink"
-  m.searchBtn.label = "Search"
-  m.homeBtn.variant = "chromelink"
-  m.homeBtn.label = "Home"
-  m.showsBtn.variant = "chromelink"
-  m.showsBtn.label = "Shows"
-  m.moviesBtn.variant = "chromelink"
-  m.moviesBtn.label = "Movies"
-  m.watchNow.variant = "watchnow"
-  m.watchNow.label = "WATCH NOW"
-  m.learnMore.variant = "pill"
-  m.learnMore.label = "Learn More"
-  m.tokenBtn.variant = "primary"
+  m.tokenBtn.variant = "glassPill"
+  m.tokenBtn.accent = true
   m.tokenBtn.label = "Paste token"
-  m.gateTitle.text = "Connect Real-Debrid"
-  m.gateBody.text = "TVM Stream plays your files and Real-Debrid links. Paste a token to continue."
-  m.lane = "all"
-  m.zone = "chrome"
-  m.chromeCol = 1
-  m.heroCol = 0
+  m.empty.title = "Nothing in your library yet"
+  m.empty.body = "Add titles from Home, Movies or Series with Add to My List."
+
+  m.nav.activeId = "library"
+  m.navCol = 4
+  m.filter = "all"
+  m.filterSpec = [
+    { id: "all", label: "All", w: 120 }
+    { id: "movies", label: "Movies", w: 168 }
+    { id: "series", label: "Series", w: 160 }
+  ]
+  m.filterNodes = []
+  m.filterCol = 0
+  m.sortModes = ["Recently saved", "Title A-Z", "Newest year"]
+  m.sortIdx = 0
+  m.zone = "rails"
   m.railRow = 0
   m.railCol = 0
   m.rails = []
   m.railNodes = []
-  m.heroItem = invalid
   m.seq = 0
-  m.configured = true
-  m.heroFront = "a"
-  m.shownUri = ""
+  m.allSaved = []
+
+  buildFilterBar()
   paintFocus()
+end sub
+
+sub buildFilterBar()
+  if m.filterItems = invalid then return
+  while m.filterItems.getChildCount() > 0
+    m.filterItems.removeChildIndex(0)
+  end while
+  m.filterNodes = []
+  x = 0
+  for i = 0 to m.filterSpec.Count() - 1
+    spec = m.filterSpec[i]
+    bg = CreateObject("roSGNode", "GlassPanel")
+    bg.shape = "pill"
+    bg.width = spec.w
+    bg.height = 76
+    bg.translation = [x, 0]
+    bg.visible = false
+    m.filterItems.appendChild(bg)
+
+    lbl = CreateObject("roSGNode", "Label")
+    lbl.text = spec.label
+    lbl.font = tvmFont("semibold", tvmTypeSize(30))
+    lbl.width = spec.w
+    lbl.height = 76
+    lbl.horizAlign = "center"
+    lbl.vertAlign = "center"
+    lbl.translation = [x, 0]
+    m.filterItems.appendChild(lbl)
+
+    m.filterNodes.Push({ id: spec.id, bg: bg, lbl: lbl })
+    x = x + spec.w + 8
+  end for
+  totalW = x + 8
+  if m.filterGlass <> invalid then m.filterGlass.width = totalW
+  if m.sortGlass <> invalid then m.sortGlass.translation = [totalW + 24, 0]
+  if m.sortLabel <> invalid then m.sortLabel.translation = [totalW + 48, 0]
 end sub
 
 sub onProfile()
   profile = m.top.profile
   if profile = invalid then return
-  m.avatar.name = asText(aaGet(profile, "name", "Profile"))
-  hue = aaGet(profile, "hue", 220)
-  if hue <> invalid then m.avatar.hue = Int(hue)
+  if m.nav <> invalid then m.nav.profileName = asText(aaGet(profile, "name", ""))
 end sub
 
-function inLane(item as Object) as Boolean
-  if m.lane = "all" then return true
-  kind = LCase(asText(aaGet(item, "kind", "")))
-  if m.lane = "shows" then return kind = "series"
-  return kind <> "series"
+function isSeriesItem(item as Object) as Boolean
+  k = LCase(asText(aaGet(item, "kind", "")))
+  return (k = "series" or k = "show" or k = "tv")
 end function
 
-function filterItems(items as Object) as Object
+function sortedLibraryItems(items as Object) as Object
   out = []
-  if items = invalid then return out
-  for each item in items
-    if inLane(item) then out.Push(item)
+  for each it in items
+    out.Push(it)
   end for
+  if m.sortIdx = 1 and out.Count() > 1
+    i = 1
+    while i < out.Count()
+      keyItem = out[i]
+      keyName = LCase(asText(aaGet(keyItem, "title", "")))
+      j = i - 1
+      while j >= 0 and LCase(asText(aaGet(out[j], "title", ""))) > keyName
+        out[j + 1] = out[j]
+        j = j - 1
+      end while
+      out[j + 1] = keyItem
+      i = i + 1
+    end while
+  else if m.sortIdx = 2 and out.Count() > 1
+    i = 1
+    while i < out.Count()
+      keyItem = out[i]
+      keyYr = Int(Val(asText(aaGet(keyItem, "year", "0"))))
+      j = i - 1
+      while j >= 0 and Int(Val(asText(aaGet(out[j], "year", "0")))) < keyYr
+        out[j + 1] = out[j]
+        j = j - 1
+      end while
+      out[j + 1] = keyItem
+      i = i + 1
+    end while
+  end if
   return out
 end function
 
 sub onPayload()
   payload = m.top.payload
-  rd = aaGet(payload, "rd", {})
-  m.configured = aaGet(rd, "configured", false) = true
   m.rails = []
-  m.heroItem = invalid
-  if m.configured
-    featured = aaGet(payload, "featured", invalid)
-    watching = filterItems(aaArray(payload, "continueWatching"))
-    if isMediaItem(featured)
-      m.heroItem = featured
-    else if watching.Count() > 0
-      m.heroItem = watching[0]
+  collected = []
+  seen = {}
+  if payload <> invalid
+    sources = []
+    wl = aaArray(payload, "watchlist")
+    if wl.Count() > 0 then sources.Push(wl)
+    cw = aaArray(payload, "continueWatching")
+    if cw.Count() > 0 then sources.Push(cw)
+    if wl.Count() = 0
+      for each r in aaArray(payload, "rails")
+        sources.Push(aaArray(r, "items"))
+      end for
     end if
-    if watching.Count() > 0 then m.rails.Push({ id: "continue", title: "Continue Watching", items: clipItems(watching, 16), layout: "landscape" })
-    mine = filterItems(aaArray(payload, "watchlist"))
-    if mine.Count() > 0 then m.rails.Push({ id: "mylist", title: "My List", items: clipItems(mine, 16), layout: "portrait" })
-    incoming = aaArray(payload, "rails")
-    for each rail in incoming
-      items = filterItems(aaArray(rail, "items"))
-      if items.Count() > 0
-        m.rails.Push({
-          id: aaGet(rail, "id", "rail")
-          title: aaGet(rail, "title", "Titles")
-          items: clipItems(items, 16)
-          layout: "portrait"
-        })
-        if not isMediaItem(m.heroItem) then m.heroItem = items[0]
-      end if
-      if m.rails.Count() >= 24 then exit for
+    for each arr in sources
+      for each it in arr
+        id = asText(aaGet(it, "id", ""))
+        if id <> "" and not seen.DoesExist(id)
+          seen[id] = true
+          collected.Push(it)
+        end if
+      end for
     end for
   end if
-  renderHero()
+  m.allSaved = collected
+  rebuildLibraryView()
+end sub
+
+sub rebuildLibraryView()
+  movies = []
+  series = []
+  for each it in sortedLibraryItems(m.allSaved)
+    if isSeriesItem(it)
+      series.Push(it)
+    else
+      movies.Push(it)
+    end if
+  end for
+  m.kicker.text = StrI(m.allSaved.Count()).Trim() + " SAVED  ·  " + StrI(movies.Count()).Trim() + " FILMS  ·  " + StrI(series.Count()).Trim() + " SERIES"
+  m.sortLabel.text = "Sort: " + m.sortModes[m.sortIdx] + "  ▾"
+
+  m.rails = []
+  if (m.filter = "all" or m.filter = "movies") and movies.Count() > 0
+    m.rails.Push({ id: "lib-movies", title: "Movies", items: clipItems(movies, 32), layout: "portrait" })
+  end if
+  if (m.filter = "all" or m.filter = "series") and series.Count() > 0
+    m.rails.Push({ id: "lib-series", title: "Series", items: clipItems(series, 32), layout: "portrait" })
+  end if
   renderRails()
+  if m.rails.Count() = 0 and m.zone = "rails" then m.zone = "controls"
   onMode()
-end sub
-
-sub renderHero()
-  show = (m.configured = true and isMediaItem(m.heroItem))
-  if m.heroCopy <> invalid then m.heroCopy.visible = show
-  if not show
-    if m.heroArt <> invalid then m.heroArt.uri = ""
-    if m.heroArtB <> invalid then m.heroArtB.uri = ""
-    if m.heroFallback <> invalid then m.heroFallback.visible = true
-    m.shownUri = ""
-    return
-  end if
-  m.heroTitle.text = UCase(asText(aaGet(m.heroItem, "title", "TVM")))
-  uri = preferHeroUri(m.heroItem)
-  if uri <> ""
-    showHeroUri(uri)
-    m.heroFallback.visible = false
-  else
-    m.heroArt.uri = ""
-    if m.heroArtB <> invalid then m.heroArtB.uri = ""
-    m.heroFallback.visible = true
-    m.shownUri = ""
-  end if
-end sub
-
-sub showHeroUri(uri as String)
-  if uri = m.shownUri then return
-  if m.shownUri = "" or m.heroArtB = invalid or m.heroFade = invalid
-    m.heroArt.uri = uri
-    m.heroArt.opacity = 1
-    if m.heroArtB <> invalid then m.heroArtB.opacity = 0
-    m.shownUri = uri
-    m.heroFront = "a"
-    return
-  end if
-  m.heroFade.control = "stop"
-  if m.heroFront = "a"
-    m.heroArtB.uri = uri
-    if m.heroFadeA <> invalid then m.heroFadeA.keyValue = [1.0, 0.0]
-    if m.heroFadeB <> invalid then m.heroFadeB.keyValue = [0.0, 1.0]
-    m.heroFront = "b"
-  else
-    m.heroArt.uri = uri
-    if m.heroFadeA <> invalid then m.heroFadeA.keyValue = [0.0, 1.0]
-    if m.heroFadeB <> invalid then m.heroFadeB.keyValue = [1.0, 0.0]
-    m.heroFront = "a"
-  end if
-  m.heroFade.control = "start"
-  m.shownUri = uri
 end sub
 
 sub renderRails()
@@ -179,47 +196,62 @@ sub renderRails()
   end while
   m.railNodes = []
   y = 0
-  i = 0
-  while i < m.rails.Count()
+  for i = 0 to m.rails.Count() - 1
     rail = CreateObject("roSGNode", "PosterRail")
     rail.title = m.rails[i].title
-    rail.layout = m.rails[i].layout
+    rail.layout = "portrait"
+    rail.loop = false
+    rail.alwaysCaption = true
     rail.items = m.rails[i].items
     rail.translation = [0, y]
-    if m.rails[i].layout = "landscape"
-      y = y + 430
-    else
-      y = y + 620
-    end if
+    y = y + 700
     m.railsGroup.appendChild(rail)
     m.railNodes.Push(rail)
-    i = i + 1
-  end while
+  end for
+  if m.railRow >= m.rails.Count() then m.railRow = 0
+  m.railCol = 0
 end sub
 
 sub onMode()
   mode = m.top.mode
-  showGate = (m.configured <> true)
-  m.gate.visible = showGate
-  if m.heroCopy <> invalid then m.heroCopy.visible = (showGate <> true and isMediaItem(m.heroItem))
-  m.railsGroup.visible = (mode = "ready" and showGate <> true)
-  m.loading.visible = (mode = "loading")
-  if showGate then m.zone = "gate"
+  if m.gate <> invalid then m.gate.visible = false
+  m.loading.visible = (mode = "loading" and m.rails.Count() = 0)
+  m.empty.visible = (mode <> "loading" and m.rails.Count() = 0)
+  m.railsGroup.visible = (m.rails.Count() > 0)
   paintFocus()
 end sub
 
 sub paintFocus()
-  m.avatar.hasFocusStyle = (m.zone = "chrome" and m.chromeCol = 0)
-  m.searchBtn.hasFocusStyle = (m.zone = "chrome" and m.chromeCol = 1)
-  m.homeBtn.hasFocusStyle = (m.zone = "chrome" and m.chromeCol = 2)
-  m.showsBtn.hasFocusStyle = (m.zone = "chrome" and m.chromeCol = 3)
-  m.moviesBtn.hasFocusStyle = (m.zone = "chrome" and m.chromeCol = 4)
-  m.showsBtn.active = (m.lane = "shows")
-  m.moviesBtn.active = (m.lane = "movies")
-  m.homeBtn.active = false
-  if m.watchNow <> invalid then m.watchNow.hasFocusStyle = (m.zone = "hero" and m.heroCol = 0)
-  if m.learnMore <> invalid then m.learnMore.hasFocusStyle = (m.zone = "hero" and m.heroCol = 1)
-  m.tokenBtn.hasFocusStyle = (m.zone = "gate")
+  m.nav.activeId = "library"
+  m.nav.hasBarFocus = (m.zone = "nav")
+  m.nav.focusCol = m.navCol
+
+  for i = 0 to m.filterNodes.Count() - 1
+    node = m.filterNodes[i]
+    isSelected = (node.id = m.filter)
+    isFocused = (m.zone = "controls" and m.filterCol = i)
+    node.bg.visible = (isSelected or isFocused)
+    node.bg.focused = isFocused
+    if isSelected
+      node.bg.tintColor = "0xF5F7FAFF"
+      node.lbl.color = "0x111318FF"
+    else if isFocused
+      node.bg.tintColor = tvmGlassTintFocused()
+      node.lbl.color = "0xFFFFFFFF"
+    else
+      node.lbl.color = tvmMuted()
+    end if
+  end for
+
+  sortFocused = (m.zone = "controls" and m.filterCol = 3)
+  if m.sortGlass <> invalid
+    m.sortGlass.focused = sortFocused
+    if sortFocused then m.sortGlass.tintColor = "0xF5F7FAFF" else m.sortGlass.tintColor = tvmGlassTint()
+  end if
+  if m.sortLabel <> invalid
+    if sortFocused then m.sortLabel.color = "0x111318FF" else m.sortLabel.color = tvmText()
+  end if
+
   r = 0
   while r < m.railNodes.Count()
     if m.zone = "rails" and r = m.railRow
@@ -229,27 +261,17 @@ sub paintFocus()
     end if
     r = r + 1
   end while
-  if m.zone = "rails"
-    offset = 0
-    i = 0
-    while i < m.railRow and i < m.railNodes.Count()
-      if m.railNodes[i].layout = "landscape"
-        offset = offset + 430
-      else
-        offset = offset + 620
-      end if
-      i = i + 1
-    end while
-    slideRails(1320 - offset)
+  if m.zone = "rails" and m.railRow > 0
+    slideRails(548 - (m.railRow * 700))
   else
-    slideRails(1320)
+    slideRails(548)
   end if
 end sub
 
 sub slideRails(y as Float)
   if m.railsGroup = invalid then return
   current = m.railsGroup.translation
-  startY = 1320
+  startY = 548
   if current <> invalid then startY = current[1]
   if Abs(startY - y) < 2 or m.railsAnim = invalid or m.railsInterp = invalid
     m.railsGroup.translation = [0, y]
@@ -280,42 +302,34 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     emit("home", invalid)
     return true
   end if
-  if m.zone = "gate"
+  if m.zone = "nav"
+    if intent = "left" or intent = "right" then m.navCol = navStep(m.navCol, intent, tvmNavSpec().Count() + 1)
+    if intent = "down" then m.zone = "controls"
     if intent = "select"
-      emit("rdToken", invalid)
-      return true
+      if m.navCol >= tvmNavSpec().Count() then emit("you", invalid) else emit("nav", { id: tvmNavSpec()[m.navCol].id })
     end if
-    return true
-  end if
-  if m.zone = "chrome"
-    if intent = "left" and m.chromeCol > 0 then m.chromeCol = m.chromeCol - 1
-    if intent = "right" and m.chromeCol < 4 then m.chromeCol = m.chromeCol + 1
-    if intent = "down"
-      if isMediaItem(m.heroItem)
-        m.zone = "hero"
-        m.heroCol = 0
-      else if m.railNodes.Count() > 0
-        m.zone = "rails"
-        m.railRow = 0
-        m.railCol = 0
-      end if
-    end if
-    if intent = "select" then activateChrome()
     paintFocus()
     return true
   end if
-  if m.zone = "hero"
-    if intent = "up" then m.zone = "chrome"
-    if intent = "down"
-      if m.heroCol = 0
-        m.heroCol = 1
-      else if m.railNodes.Count() > 0
-        m.zone = "rails"
-        m.railRow = 0
-        m.railCol = 0
-      end if
+  if m.zone = "controls"
+    if intent = "up" then m.zone = "nav"
+    if intent = "left" and m.filterCol > 0 then m.filterCol = m.filterCol - 1
+    if intent = "right" and m.filterCol < 3 then m.filterCol = m.filterCol + 1
+    if intent = "down" and m.railNodes.Count() > 0
+      m.zone = "rails"
+      m.railRow = 0
+      m.railCol = 0
     end if
-    if intent = "select" then emit("details", { item: m.heroItem })
+    if intent = "select"
+      if m.filterCol < 3
+        m.filter = m.filterSpec[m.filterCol].id
+        rebuildLibraryView()
+      else
+        m.sortIdx = (m.sortIdx + 1) mod m.sortModes.Count()
+        rebuildLibraryView()
+      end if
+      return true
+    end if
     paintFocus()
     return true
   end if
@@ -323,24 +337,21 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     row = m.rails[m.railRow]
     count = 0
     if row <> invalid then count = row.items.Count()
-    if intent = "left" and count > 0
-      if m.railCol > 0 then m.railCol = m.railCol - 1 else m.railCol = count - 1
-    end if
-    if intent = "right" and count > 0
-      if m.railCol < count - 1 then m.railCol = m.railCol + 1 else m.railCol = 0
-    end if
+    if intent = "left" and count > 0 and m.railCol > 0 then m.railCol = m.railCol - 1
+    if intent = "right" and count > 0 and m.railCol < count - 1 then m.railCol = m.railCol + 1
     if intent = "up"
       if m.railRow > 0
         m.railRow = m.railRow - 1
-      else if isMediaItem(m.heroItem)
-        m.zone = "hero"
-        m.heroCol = 1
+        if m.railCol >= m.rails[m.railRow].items.Count() then m.railCol = m.rails[m.railRow].items.Count() - 1
       else
-        m.zone = "chrome"
+        m.zone = "controls"
       end if
     end if
-    if intent = "down" and m.railRow < m.railNodes.Count() - 1 then m.railRow = m.railRow + 1
-    if intent = "select" and row <> invalid
+    if intent = "down" and m.railRow < m.railNodes.Count() - 1
+      m.railRow = m.railRow + 1
+      if m.railCol >= m.rails[m.railRow].items.Count() then m.railCol = m.rails[m.railRow].items.Count() - 1
+    end if
+    if intent = "select" and row <> invalid and m.railCol < row.items.Count()
       emit("details", { item: row.items[m.railCol] })
     end if
     paintFocus()
@@ -349,21 +360,6 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   return true
 end function
 
-sub activateChrome()
-  if m.chromeCol = 0 then emit("profiles", invalid)
-  if m.chromeCol = 1 then emit("search", invalid)
-  if m.chromeCol = 2 then emit("home", invalid)
-  if m.chromeCol = 3
-    if m.lane = "shows" then m.lane = "all" else m.lane = "shows"
-    onPayload()
-  end if
-  if m.chromeCol = 4
-    if m.lane = "movies" then m.lane = "all" else m.lane = "movies"
-    onPayload()
-  end if
-end sub
-
-' TVM Hub nav command: the same key a physical remote would send.
 sub onRemoteIntent()
   intent = m.top.remoteIntent
   if intent = invalid or intent = "" then return

@@ -180,8 +180,8 @@ end function
 
 ' Vertical room one rail takes on Home (heading + cards + caption + focus lift).
 function railRowHeight(layout as String) as Integer
-  if layout = "landscape" then return 640
-  return 1040
+  if layout = "landscape" then return 600
+  return 680
 end function
 
 ' Live-node estimate includes the card, body, glow, rim, fill, mask, artwork,

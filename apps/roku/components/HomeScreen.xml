@@ -26,40 +26,43 @@
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="HomeScreen.brs" />
   <children>
+    <Rectangle id="pageBg" width="3840" height="2160" color="0x07080BFF" />
     <Group id="heroMedia">
-    <Poster id="heroFallback" width="3840" height="2160" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" />
-    <Poster id="heroArt" width="3840" height="2160" loadDisplayMode="scaleToZoom" loadWidth="1920" loadHeight="1080" />
-    <Poster id="heroArtB" width="3840" height="2160" loadDisplayMode="scaleToZoom" loadWidth="1920" loadHeight="1080" opacity="0" />
+    <Poster id="heroFallback" width="3840" height="1680" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" />
+    <Poster id="heroArt" width="3840" height="1680" loadDisplayMode="scaleToZoom" loadWidth="1920" loadHeight="1080" />
+    <Poster id="heroArtB" width="3840" height="1680" loadDisplayMode="scaleToZoom" loadWidth="1920" loadHeight="1080" opacity="0" />
     </Group>
-    <Poster id="heroVignetteLeft" width="2200" height="2160" uri="pkg:/images/chrome/hero-vignette-left.png" />
-    <Poster id="heroVignetteBottom" width="3840" height="1100" translation="[0, 1060]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
+    <Poster id="heroVignetteLeft" width="2400" height="1680" uri="pkg:/images/chrome/hero-vignette-left.png" />
+    <Poster id="heroVignetteBottom" width="3840" height="960" translation="[0, 720]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
+    <Rectangle id="heroBottomFill" width="3840" height="480" translation="[0, 1680]" color="0x07080BFF" />
     <Poster id="eventGlow" width="1800" height="1800" uri="pkg:/images/glass/orb-halo.png" translation="[-300, -100]" opacity="0.2" visible="false" />
-    <Rectangle id="railScrim" width="3840" height="2160" color="0x000000B8" visible="false" />
-    <Group id="heroCopy" translation="[160, 332]">
-      <Label id="heroKicker" translation="[0, -62]" width="1500" height="56" />
-      <Poster id="eventLogo" width="1680" height="320" loadDisplayMode="scaleToFit" visible="false" />
-      <Label id="eventLine" translation="[0, 430]" width="1840" height="140" wrap="true" maxLines="2" visible="false" />
-      <Poster id="heroRatingBadge" translation="[1300, 340]" width="480" height="72" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0xF5C518FF" visible="false" />
-      <Label id="heroRating" translation="[1320, 344]" width="440" height="64" horizAlign="center" color="0x000000FF" />
-      <Label id="heroTitle" width="1780" height="320" wrap="true" maxLines="2" vertAlign="bottom" color="0xF5F5F5FF" />
-      <Label id="heroMeta" translation="[0, 344]" width="1200" height="64" color="0xD8D9E8FF" />
-      <FocusButton id="playBtn" translation="[0, 456]" />
-      <FocusButton id="detailsBtn" translation="[460, 456]" />
-      <FocusButton id="surpriseBtn" translation="[860, 456]" visible="false" />
-      <Group id="dots" translation="[0, 654]">
-        <Poster id="dot0" uri="pkg:/images/glass/dot.png" width="16" height="16" blendColor="0xFFFFFFFF" />
-        <Poster id="dot1" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[32, 0]" blendColor="0xFFFFFF59" />
-        <Poster id="dot2" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[64, 0]" blendColor="0xFFFFFF59" />
-        <Poster id="dot3" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[96, 0]" blendColor="0xFFFFFF59" />
+    <Rectangle id="railScrim" width="3840" height="2160" color="0x07080BB8" visible="false" />
+    <Group id="heroCopy" translation="[112, 276]">
+      <Poster id="spotlightDot" uri="pkg:/images/glass/dot.png" width="14" height="14" translation="[0, 14]" blendColor="0x2F6BFFFF" visible="true" />
+      <Label id="heroKicker" translation="[28, 0]" width="1500" height="42" />
+      <Poster id="eventLogo" width="1680" height="260" loadDisplayMode="scaleToFit" visible="false" />
+      <Label id="eventLine" translation="[0, 310]" width="1840" height="120" wrap="true" maxLines="2" visible="false" />
+      <Poster id="heroRatingBadge" translation="[1300, 244]" width="380" height="60" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0xF5C518FF" visible="false" />
+      <Label id="heroRating" translation="[1316, 248]" width="348" height="52" horizAlign="center" color="0x000000FF" />
+      <Label id="heroTitle" translation="[0, 44]" width="1800" height="184" wrap="true" maxLines="2" vertAlign="bottom" color="0xF5F7FAFF" />
+      <Label id="heroMeta" translation="[0, 246]" width="1600" height="56" color="0xA9B0BCFF" />
+      <FocusButton id="playBtn" translation="[0, 336]" />
+      <FocusButton id="detailsBtn" translation="[280, 336]" />
+      <FocusButton id="surpriseBtn" translation="[560, 336]" visible="false" />
+      <Group id="dots" translation="[0, 480]">
+        <Poster id="dot0" uri="pkg:/images/glass/dot.png" width="14" height="14" blendColor="0xFFFFFFFF" />
+        <Poster id="dot1" uri="pkg:/images/glass/dot.png" width="14" height="14" translation="[30, 0]" blendColor="0xFFFFFF59" />
+        <Poster id="dot2" uri="pkg:/images/glass/dot.png" width="14" height="14" translation="[60, 0]" blendColor="0xFFFFFF59" />
+        <Poster id="dot3" uri="pkg:/images/glass/dot.png" width="14" height="14" translation="[90, 0]" blendColor="0xFFFFFF59" />
       </Group>
     </Group>
-    <Group id="rails" translation="[0, 1160]" />
-    <Group id="maintenanceBar" translation="[160, 188]" visible="false">
+    <Group id="rails" translation="[0, 936]" />
+    <Group id="maintenanceBar" translation="[112, 188]" visible="false">
       <GlassPanel id="maintenanceGlass" shape="pill" width="1600" height="72" />
       <Poster id="maintenanceDot" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[28, 28]" />
       <Label id="maintenanceText" translation="[64, 8]" width="1500" height="56" vertAlign="center" maxLines="1" color="0xF5F7FAFF" />
     </Group>
-    <Group id="announceBar" translation="[160, 188]" visible="false">
+    <Group id="announceBar" translation="[112, 188]" visible="false">
       <GlassPanel id="announceGlass" shape="pill" width="1600" height="72" />
       <Poster id="announceDot" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[28, 28]" />
       <Label id="announceText" translation="[64, 8]" width="1500" height="56" vertAlign="center" maxLines="1" color="0xF5F7FAFF" />
@@ -68,7 +71,7 @@
     <Group id="status" translation="[0, 700]" visible="false">
       <ErrorState id="error" />
       <EmptyState id="empty" translation="[0, 0]" />
-      <Label id="loading" text="Loading..." color="0xC4C4C4FF" translation="[160, 80]" />
+      <Label id="loading" text="Loading..." color="0xC4C4C4FF" translation="[112, 80]" />
     </Group>
     <Animation id="heroMotion" duration="40" repeat="true" easeFunction="inOutQuad">
       <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[1.0, 1.0], [1.08, 1.08], [1.0, 1.0]]" fieldToInterp="heroMedia.scale" />
@@ -79,7 +82,7 @@
     </Animation>
     <Animation id="heroEntrance" duration="0.9" easeFunction="outCubic">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroCopy.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[160.0, 356.0], [160.0, 332.0]]" fieldToInterp="heroCopy.translation" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[112.0, 300.0], [112.0, 276.0]]" fieldToInterp="heroCopy.translation" />
     </Animation>
     <Timer id="heroDebounce" duration="0.3" repeat="false" />
     <Timer id="heroTimer" duration="24" repeat="true" />
@@ -88,7 +91,7 @@
       <FloatFieldInterpolator id="heroFadeB" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroArtB.opacity" />
     </Animation>
     <Animation id="railsAnim" duration="0.22" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator id="railsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 1160.0], [0.0, 1160.0]]" fieldToInterp="rails.translation" />
+      <Vector2DFieldInterpolator id="railsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 936.0], [0.0, 936.0]]" fieldToInterp="rails.translation" />
     </Animation>
   </children>
 </component>

@@ -31,6 +31,38 @@ function validateEmailInput(value as Dynamic) as String
   return ""
 end function
 
+function acIsLetterOrDigit(ch as String) as Boolean
+  if Len(ch) <> 1 then return false
+  code = Asc(ch)
+  if code >= 48 and code <= 57 then return true
+  if code >= 65 and code <= 90 then return true
+  if code >= 97 and code <= 122 then return true
+  return false
+end function
+
+function validateSignInInput(value as Dynamic) as String
+  trimmed = ""
+  if value <> invalid then trimmed = asText(value).Trim()
+  if trimmed = "" then return "Enter your email address or username."
+  if Instr(1, trimmed, "@") = 0
+    n = Len(trimmed)
+    if n >= 2 and n <= 32 and acIsLetterOrDigit(Left(trimmed, 1))
+      ok = true
+      i = 2
+      while i <= n
+        ch = Mid(trimmed, i, 1)
+        if not acIsLetterOrDigit(ch) and ch <> "." and ch <> "_" and ch <> "-"
+          ok = false
+          exit while
+        end if
+        i = i + 1
+      end while
+      if ok then return ""
+    end if
+  end if
+  return validateEmailInput(trimmed)
+end function
+
 function validatePasswordInput(value as Dynamic, requireLength = false as Boolean) as String
   pw = ""
   if value <> invalid then pw = asText(value)
@@ -257,6 +289,10 @@ end function
 
 function tvmAccountValidateEmail(value as Dynamic) as String
   return validateEmailInput(value)
+end function
+
+function tvmAccountValidateSignIn(value as Dynamic) as String
+  return validateSignInInput(value)
 end function
 
 function tvmAccountValidatePassword(value as Dynamic, requireLength = false as Boolean) as String

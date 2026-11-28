@@ -47,23 +47,29 @@ end sub
 
 sub paint()
   if m.tint = invalid then return
-  tint = tvmThemeColor("bgElevated", "0x12141AFF")
-  if m.top.focused then tint = tvmSurfaceHover()
-  if m.top.active then tint = "0xFFFFFF38"
+  reduceT = tvmReduceTransparency()
+  tint = tvmGlassTint()
+  if m.top.focused then tint = tvmGlassTintFocused()
+  if m.top.active then tint = "0xFFFFFF40"
   if m.top.tintColor <> "" then tint = m.top.tintColor
   if m.top.accent then tint = m.top.accentColor
   if tvmReduceTransparency() then tint = Left(tint, 8) + "FF"
   m.tint.blendColor = tint
-  m.blurMask.visible = m.top.backdropUri <> "" and not tvmReduceTransparency()
+  m.blurMask.visible = m.top.backdropUri <> "" and not reduceT
   m.tint.opacity = 1.0
-  if m.blurMask.visible then m.tint.opacity = 0.82
+  if m.blurMask.visible then m.tint.opacity = 0.78
   m.rim.uri = "pkg:/images/glass/" + m.shape + ".9.png"
   m.rim.blendColor = "0xF2F9FFFF"
   if m.top.focused
     m.rim.uri = "pkg:/images/glass/" + m.shape + "-focus.9.png"
     m.rim.blendColor = "0xE6F4FFFF"
   end if
-  if m.shape = "pill" and (m.top.selected or m.top.active) then m.rim.uri = "pkg:/images/glass/pill-thumb.9.png"
+  if m.shape = "pill" and m.top.accent
+    m.rim.uri = "pkg:/images/glass/pill-accent.9.png"
+    m.rim.blendColor = "0xFFFFFFFF"
+  else if m.shape = "pill" and (m.top.selected or m.top.active)
+    m.rim.uri = "pkg:/images/glass/pill-thumb.9.png"
+  end if
   if m.top.selected then m.rim.blendColor = "0xFFFFFFFF"
   m.rim.opacity = tvmGlassRimOpacity()
   if m.top.focused then m.rim.opacity = 1.0
@@ -72,11 +78,16 @@ sub paint()
     m.glow.opacity = 0.94
     m.glow.blendColor = "0xCFE8FFFF"
   else if m.top.active
-    m.glow.opacity = 0.42
+    m.glow.opacity = 0.36
     m.glow.blendColor = "0xFFFFFFCC"
   end if
-  m.shadow.opacity = 0.85
+  m.shadow.opacity = 0.78
+  if m.top.active and not m.top.focused then m.shadow.opacity = 0.45
   if m.top.focused then m.shadow.opacity = 1.0
-  m.bodyGradient.visible = m.blurMask.visible
-  m.sheen.visible = false
+  m.bodyGradient.visible = not reduceT
+  m.bodyGradient.opacity = 0.85
+  if m.top.focused then m.bodyGradient.opacity = 1.0
+  m.sheen.visible = not reduceT
+  m.sheen.opacity = 0.78
+  if m.top.focused then m.sheen.opacity = 1.0
 end sub

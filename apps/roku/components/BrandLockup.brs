@@ -14,11 +14,13 @@ sub layout()
     m.mark.translation = [0, 10]
     m.word.text = "TVM"
     m.word.color = tvmText()
-    m.word.font = tvmFont("bold", 80)
+    m.word.font = tvmFont("semibold", 60)
     m.word.translation = [0, 0]
-    m.word.width = 280
-    m.top.width = 324
-    m.top.height = 56
+    m.word.width = 240
+    m.word.height = 72
+    m.word.vertAlign = "center"
+    m.top.width = 240
+    m.top.height = 72
   else
     m.mark.visible = true
     m.mark.width = 22

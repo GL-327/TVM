@@ -14,7 +14,7 @@ sub init()
   m.digits = ""
   m.seq = 0
   m.window = 10800
-  m.x = 640 : m.width = 3040 : m.height = 128
+  m.x = 592 : m.width = 3136 : m.height = 132
   m.now = CreateObject("roDateTime").AsSeconds()
   m.start = m.now - (m.now mod 1800) - 10800
   m.end = m.start + 86400
@@ -117,13 +117,13 @@ end function
 
 function guideButton(parent as Object, x as Integer, y as Integer, w as Integer, label as String, focused as Boolean) as Object
   node = CreateObject("roSGNode", "GlassPanel")
-  node.shape = "card" : node.width = w : node.height = 104 : node.translation = [x, y]
-  node.tintColor = tvmSurface()
+  node.shape = "pill" : node.width = w : node.height = 88 : node.translation = [x, y]
   if focused then node.tintColor = "0xF5F7FAFF"
+  node.focused = focused
   parent.appendChild(node)
   ink = tvmText()
-  if focused then ink = "0x12141AFF"
-  text = guideLabel(parent, label, x + 12, y, w - 24, 104, tvmFontLabel(), ink)
+  if focused then ink = "0x111318FF"
+  text = guideLabel(parent, label, x + 16, y, w - 32, 88, tvmFont("semibold", tvmTypeSize(30)), ink)
   text.horizAlign = "center"
   return node
 end function
@@ -269,31 +269,32 @@ sub paintGuide()
   end for
   if m.now >= m.left and m.now < m.left + m.window
     x = m.x + positionX(m.now)
-    guideRect(m.marker, x, 570, 4, 20 + (last - m.first + 1) * m.height, "0xE5484DFF")
-    dot = CreateObject("roSGNode", "Poster")
-    dot.uri = "pkg:/images/glass/dot.png" : dot.blendColor = "0xE5484DFF"
-    dot.width = 24 : dot.height = 24 : dot.translation = [x - 10, 566]
-    m.marker.appendChild(dot)
+    guideRect(m.marker, x, 464, 4, 32 + (last - m.first + 1) * m.height, "0xE5484DFF")
+    nowBg = CreateObject("roSGNode", "Poster")
+    nowBg.uri = "pkg:/images/glass/chip-fill.9.png" : nowBg.blendColor = "0xE5484DFF"
+    nowBg.width = 104 : nowBg.height = 42 : nowBg.translation = [x - 50, 422]
+    m.marker.appendChild(nowBg)
+    nowLbl = guideLabel(m.marker, "NOW", x - 50, 422, 104, 42, tvmFont("bold", 22), "0xFFFFFFFF")
+    nowLbl.horizAlign = "center"
   end if
 end sub
 
 sub drawGuideInfo(channel as Object, block as Object)
   panel = CreateObject("roSGNode", "GlassPanel")
   panel.backdropUri = asText(aaGet(block.meta, "image", ""))
-  panel.width = 3520 : panel.height = 390 : panel.tintColor = tvmSurface()
+  panel.width = 3616 : panel.height = 380
   m.info.appendChild(panel)
-  guideRect(m.info, 0, 0, 3520, 2, "0xFFFFFF22")
-  guideLogo(m.info, asText(aaGet(channel, "logo", "")), 12, 96, 300, 180)
-  guideLabel(m.info, block.title, 350, 28, 2580, 98, tvmFont("bold", 72), tvmText())
+  guideLogo(m.info, asText(aaGet(channel, "logo", "")), 40, 100, 280, 168)
+  guideLabel(m.info, block.title, 360, 28, 2580, 92, tvmFont("bold", 64), tvmText())
   range = clockText(block.from) + " – " + clockText(block.until)
   if m.now >= block.from and m.now < block.until and block.meta <> invalid then range = "NOW  ·  " + range
   category = asText(aaGet(block.meta, "category", ""))
   if category <> "" then range = range + "  ·  " + category
-  guideLabel(m.info, range, 350, 126, 2250, 64, tvmFontLabel(), tvmMuted())
+  guideLabel(m.info, range, 360, 122, 2250, 56, tvmFont("medium", 32), tvmMuted())
   desc = asText(aaGet(block.meta, "description", guideChannelName(channel)))
-  description = guideLabel(m.info, desc, 350, 194, 2500, 160, tvmFontSecondary(), tvmMuted())
+  description = guideLabel(m.info, desc, 360, 184, 2500, 152, tvmFont("regular", 30), tvmMuted())
   description.wrap = true : description.maxLines = 2
-  guideButton(m.info, 3000, 94, 520, "Watch", m.zone = "info")
+  guideButton(m.info, 3100, 136, 440, "Watch", m.zone = "info")
 end sub
 
 sub guideEmit(kind as String, data = {} as Object)

@@ -231,13 +231,13 @@ end function
 ' so every size below is the 1080p reference px x 2, in canvas units.
 ' ---------------------------------------------------------------------------
 
-' Safe insets: 80 px left/right and 60 px top/bottom at 1080p.
+' Safe insets matched to desktop Windows layout: 56 px left/right (3.5 rem) and 60 px top/bottom at 1080p.
 function tvmSafeLeft() as Integer
-  return 160
+  return 112
 end function
 
 function tvmSafeRight() as Integer
-  return 3680
+  return 3728
 end function
 
 function tvmSafeTop() as Integer
@@ -349,15 +349,15 @@ function tvmReduceTransparency() as Boolean
   return m.global.reduceTransparency = true
 end function
 
-' Glass fills. Normal: ~18% white over dark scenes. Reduce Transparency: opaque ink.
+' Glass fills. Normal: translucent smoked frosted glass over dark scenes. Reduce Transparency: opaque ink.
 function tvmGlassTint() as String
   if tvmReduceTransparency() then return "0x12151CFF"
-  return "0xFFFFFF17"
+  return "0x151A24A8"
 end function
 
 function tvmGlassTintFocused() as String
   if tvmReduceTransparency() then return "0x232833FF"
-  return "0xF5FBFF38"
+  return "0xFFFFFF36"
 end function
 
 function tvmGlassTintPressed() as String

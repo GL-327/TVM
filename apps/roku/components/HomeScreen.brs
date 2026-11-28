@@ -14,7 +14,7 @@ sub init()
   m.heroEntrance = m.top.findNode("heroEntrance")
   m.top.observeField("visible", "syncHeroMotion")
   if m.global.hasField("reduceMotion") then m.global.observeField("reduceMotion", "syncHeroMotion")
-  m.top.findNode("heroKicker").font = tvmFontMeta()
+  m.top.findNode("heroKicker").font = tvmFont("semibold", tvmTypeSize(26))
   m.heroArt = m.top.findNode("heroArt")
   m.heroArtB = m.top.findNode("heroArtB")
   m.heroFallback = m.top.findNode("heroFallback")
@@ -57,24 +57,28 @@ sub init()
   m.top.findNode("eventLine").font = tvmFontBody()
   m.top.findNode("heroRating").font = tvmFontMeta()
   m.top.findNode("eventLogo").observeField("loadStatus", "onEventLogo")
-  m.heroTitle.font = tvmFontHeroTitle()
-  m.heroMeta.font = tvmFontSecondary()
+  m.heroTitle.font = tvmFont("bold", tvmTypeSize(128))
+  m.heroMeta.font = tvmFont("medium", tvmTypeSize(38))
   m.loading.font = tvmFontSecondary()
 
   m.playBtn.variant = "glassPill"
-  m.playBtn.pillWidth = 420
-  m.playBtn.accent = false
+  m.playBtn.pillWidth = 0
+  m.playBtn.pillHeight = 112
+  m.playBtn.accent = true
+  m.playBtn.accentColor = "0x2F6BFFF2"
   m.playBtn.iconUri = "pkg:/images/icons/play.png"
   m.playBtn.label = "Play"
   m.playBtn.itemId = "hero-play"
   m.detailsBtn.variant = "glassPill"
-  m.detailsBtn.pillWidth = 360
+  m.detailsBtn.pillWidth = 0
+  m.detailsBtn.pillHeight = 112
   m.detailsBtn.label = "Details"
   m.detailsBtn.itemId = "hero-info"
-  m.detailsBtn.translation = [460, 456]
+  m.detailsBtn.translation = [m.playBtn.width + 24, 336]
   if m.surpriseBtn <> invalid
     m.surpriseBtn.variant = "glassPill"
-    m.surpriseBtn.pillWidth = 380
+    m.surpriseBtn.pillWidth = 0
+    m.surpriseBtn.pillHeight = 112
     m.surpriseBtn.label = "Surprise me"
     m.surpriseBtn.itemId = "hero-surprise"
     m.surpriseBtn.visible = false
@@ -109,7 +113,7 @@ sub init()
   m.requestedHeroUri = ""
   m.heroLoadSide = ""
   m.shownUri = ""
-  m.railsY = 1160
+  m.railsY = 936
 
   m.empty.title = "Nothing to show yet"
   m.empty.body = "Core is reachable, but Home has no titles yet."
@@ -320,40 +324,46 @@ sub paintHeroCopy(item as Object)
   m.top.findNode("heroRatingBadge").visible = score <> ""
   if score <> "" then m.top.findNode("heroRating").text = "IMDb " + score + " /10"
   m.top.findNode("eventLine").visible = false
-  m.top.findNode("heroKicker").text = ""
+  m.top.findNode("spotlightDot").visible = true
+  m.top.findNode("spotlightDot").blendColor = "0x2F6BFFFF"
+  m.top.findNode("heroKicker").text = "SPOTLIGHT"
+  m.top.findNode("heroKicker").color = tvmMuted()
   m.top.findNode("eventLogo").uri = asText(aaGet(item, "logo", ""))
   onEventLogo()
   m.top.findNode("eventGlow").visible = false
-  m.playBtn.pillWidth = 420
-  m.playBtn.translation = [0, 456] : m.detailsBtn.translation = [460, 456]
-  m.dots.translation = [0, 654]
   m.playBtn.accent = true
+  m.playBtn.accentColor = "0x2F6BFFF2"
+  m.playBtn.pillWidth = 0
   if m.event <> invalid and asText(aaGet(item, "id", "")) = m.event.imdbId
     m.heroTitle.text = m.event.title
-    m.top.findNode("heroKicker").text = UCase(asText(aaGet(m.event, "kicker", "")))
+    kicker = UCase(asText(aaGet(m.event, "kicker", "")))
+    if kicker <> "" then m.top.findNode("heroKicker").text = kicker
     m.top.findNode("heroKicker").color = "0x" + Mid(m.event.accent, 2) + "FF"
+    m.top.findNode("spotlightDot").blendColor = "0x" + Mid(m.event.accent, 2) + "FF"
     m.heroMeta.text = m.heroMeta.text + "  ·  " + StrI(m.event.items.Count()).Trim() + " titles"
     m.top.findNode("eventLine").visible = true
     m.top.findNode("eventLine").text = m.event.line
     m.top.findNode("eventGlow").visible = true
     m.top.findNode("eventGlow").blendColor = "0x" + Mid(asText(aaGet(m.event, "glow", m.event.accent)), 2) + "FF"
     m.playBtn.accentColor = "0x" + Mid(m.event.accent, 2) + "FF"
-    m.playBtn.pillWidth = 640
-    m.playBtn.translation = [0, 620] : m.detailsBtn.translation = [680, 620]
-    m.dots.translation = [0, 820]
     m.playBtn.label = "Watch the saga"
+    m.playBtn.translation = [0, 444]
+    m.detailsBtn.translation = [m.playBtn.width + 24, 444]
+    m.dots.translation = [0, 588]
     syncSurpriseButton()
     syncHeroMotion()
     return
   end if
-  syncSurpriseButton()
-  syncHeroMotion()
-  m.playBtn.accentColor = "0x2F6BFFFF"
   if hasProgress(item)
     m.playBtn.label = "Resume"
   else
     m.playBtn.label = "Play"
   end if
+  m.playBtn.translation = [0, 336]
+  m.detailsBtn.translation = [m.playBtn.width + 24, 336]
+  m.dots.translation = [0, 480]
+  syncSurpriseButton()
+  syncHeroMotion()
 
 end sub
 
@@ -589,9 +599,9 @@ sub paintFocus()
   m.railScrim.visible = inRails
 
   if inRails
-    slideRails(1000 - railOffset(m.railRow))
+    slideRails(840 - railOffset(m.railRow))
   else
-    slideRails(1160)
+    slideRails(936)
   end if
 
   syncHeroMotion()
@@ -860,7 +870,7 @@ sub syncHeroMotion()
       m.top.findNode("heroMedia").scale = [1.0, 1.0]
       m.top.findNode("heroMedia").translation = [0, 0]
       m.heroCopy.opacity = 1.0
-      m.heroCopy.translation = [160, 332]
+      m.heroCopy.translation = [112, 276]
     end if
   end if
   glow = m.top.findNode("eventGlow")
@@ -903,7 +913,7 @@ sub syncSurpriseButton()
   show = (m.top.mode = "ready" and m.zone <> "rails" and tvmExtraEnabled("surpriseMe") and isMediaItem(m.top.surpriseItem))
   m.surpriseBtn.visible = show
   if show and m.detailsBtn <> invalid
-    dx = m.detailsBtn.translation[0] + m.detailsBtn.pillWidth + 40
+    dx = m.detailsBtn.translation[0] + m.detailsBtn.width + 24
     dy = m.detailsBtn.translation[1]
     m.surpriseBtn.translation = [dx, dy]
   else if m.heroCol > 1
@@ -932,9 +942,9 @@ sub paintAnnouncementBar()
   m.announceBar.visible = show
   if not show then return
   if m.maintenanceBar <> invalid and m.maintenanceBar.visible = true
-    m.announceBar.translation = [160, 272]
+    m.announceBar.translation = [112, 272]
   else
-    m.announceBar.translation = [160, 188]
+    m.announceBar.translation = [112, 188]
   end if
   level = LCase(asText(aaGet(ann, "level", "info")))
   dotColor = tvmAccentBlue()

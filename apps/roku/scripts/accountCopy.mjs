@@ -10,6 +10,15 @@ export function validateEmailInput(value) {
   return '';
 }
 
+export function validateSignInInput(value) {
+  const trimmed = value == null ? '' : String(value).trim();
+  if (trimmed === '') return 'Enter your email address or username.';
+  if (!trimmed.includes('@') && /^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$/.test(trimmed)) {
+    return '';
+  }
+  return validateEmailInput(trimmed);
+}
+
 export function validatePasswordInput(value, requireLength = false) {
   const pw = value == null ? '' : String(value);
   if (pw.length === 0) return requireLength ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : 'Enter your password.';
