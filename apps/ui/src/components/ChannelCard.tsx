@@ -20,6 +20,17 @@ function hueFor(name: string): number {
   return hash % 360;
 }
 
+// Up to three letters, one from the start of each word, as the Windows app draws a channel without a logo.
+export function channelInitials(name: string): string {
+  let initials = '';
+  let start = true;
+  for (const c of name) {
+    if (/[A-Za-z0-9]/.test(c) && start && initials.length < 3) initials += c.toUpperCase();
+    start = c === ' ' || c === '-';
+  }
+  return initials || '#';
+}
+
 function ChannelFace({
   channel,
   hue,
@@ -92,7 +103,7 @@ export const ChannelCard = memo(function ChannelCard({
 }): React.JSX.Element {
   const selected = channel.picked === true;
   const hue = hueFor(channel.name);
-  const initial = (channel.name.trim().charAt(0) || '#').toUpperCase();
+  const initial = channelInitials(channel.name);
   const group = channel.group?.trim() || 'Live';
   const clone = loopCopy !== 1;
   const id = clone ? `${focusId}--${loopCopy}` : focusId;

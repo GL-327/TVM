@@ -14,8 +14,8 @@
   contain: layout paint;
   background: linear-gradient(
     145deg,
-    hsl(var(--channel-hue) 28% 22%),
-    hsl(var(--channel-hue) 18% 10%)
+    hsl(var(--channel-hue) 42% 30%),
+    hsl(var(--channel-hue) 30% 12%)
   );
 }
 

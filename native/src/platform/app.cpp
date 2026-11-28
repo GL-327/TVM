@@ -3009,6 +3009,8 @@ void App::BuildWatchlistPage() {
             ui::TopButton{"Series", act("watchlist-filter", "series"), watchlistFilter_ == "series"},
             ui::TopButton{"Sort: " + sortLabel, act("watchlist-sort")},
         };
+        // All · Movies · Series is one segmented control; Sort stays a dropdown beside it.
+        for (std::size_t i = 0; i < 3; ++i) lane.topButtons[i].segment = true;
         if (saved.empty()) {
             lane.status = "Nothing saved yet. Open any film or series and choose Add to My List \xE2\x80\x94 it appears "
                           "here, on this device.";

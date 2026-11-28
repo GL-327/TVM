@@ -195,6 +195,7 @@ tvm::ui::SceneView SnapshotPageLane(int lane, const std::string& art) {
         view.pageButtons = {tvm::ui::TopButton{"Choose channels", act("live-choose")},
                             tvm::ui::TopButton{"Login", act("live-xtream")},
                             tvm::ui::TopButton{"Playlist", act("live-playlist")}};
+        for (auto& button : view.pageButtons) button.segment = true;
         const char* groups[] = {"News", "Sports", "Movies"};
         const char* names[] = {"TVM News", "World Report", "City 24", "Arena One", "Match Day", "Goal Line",
                                "Cinema Classics", "Late Show", "Premiere", "Studio Nine", "Night Owl", "Replay"};
@@ -217,6 +218,7 @@ tvm::ui::SceneView SnapshotPageLane(int lane, const std::string& art) {
                             tvm::ui::TopButton{"Movies", act("watchlist-filter")},
                             tvm::ui::TopButton{"Series", act("watchlist-filter")},
                             tvm::ui::TopButton{"Sort: Recently saved", act("watchlist-sort")}};
+        for (std::size_t i = 0; i < 3; ++i) view.pageButtons[i].segment = true;
         std::vector<tvm::ui::CardData> movies, series;
         const char* films[] = {"The Last Light", "Cold Meridian", "Vesper", "The Glass Coast", "Solstice", "Low Tide"};
         const char* shows[] = {"Northward", "Quiet Harbor", "Pale Signal", "Far Sound"};

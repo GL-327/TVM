@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 
 namespace tvm::ui {
 
@@ -239,6 +240,25 @@ Box SnappedArt(const Box& box, double focus) {
     return Box{left, top, right - left, bottom - top};
 }
 
+// A channel's own colour, from its name, as the web's ChannelCard picks `--channel-hue`: the same channel always gets
+// the same hue on every platform (for ASCII names; the web hashes UTF-16 units).
+double ChannelHue(const std::string& name) {
+    std::uint32_t hash = 0;
+    for (unsigned char c : name) hash = hash * 33u + c;
+    return static_cast<double>(hash % 360u);
+}
+
+Color Hsl(double hue, double saturation, double lightness) {
+    const double c = (1.0 - std::abs(2.0 * lightness - 1.0)) * saturation;
+    const double h = std::fmod(hue, 360.0) / 60.0;
+    const double x = c * (1.0 - std::abs(std::fmod(h, 2.0) - 1.0));
+    double r = 0.0, g = 0.0, b = 0.0;
+    if (h < 1.0) { r = c; g = x; } else if (h < 2.0) { r = x; g = c; } else if (h < 3.0) { g = c; b = x; }
+    else if (h < 4.0) { g = x; b = c; } else if (h < 5.0) { r = x; b = c; } else { r = c; b = x; }
+    const double m = lightness - c / 2.0;
+    return Color{r + m, g + m, b + m, 1.0};
+}
+
 }  // namespace
 
 void Card::Paint(Painter& painter, const Metrics& metrics) const {
@@ -297,13 +317,15 @@ void Card::PaintCopy(Painter& painter, const Metrics& metrics, bool ownsFocus) c
         const double bottom = box_.y + artHeight - metrics.Rem(kPosterLiftRem) * motionFocus;
         const Box tile = SnappedArt(Box{box_.CenterX() - width / 2.0, bottom - height, width, height}, focus);
         const double radius = metrics.Rem(kPosterRadiusRem);
-        // The plate is rounded with the tile, so its corners never show outside the glass rim.
-        painter.FillRoundRectLinear(tile, radius, tile.x, tile.y, tile.x, tile.Bottom(),
-                                    {GradientStop{0.0, Rgb(0x1A2130)}, GradientStop{1.0, Rgb(0x0D121B)}});
+        // The plate is rounded with the tile, so its corners never show outside the glass rim. It takes the channel's
+        // own colour, deep enough under any logo, so a row of channels reads as a guide rather than a list.
+        const double hue = ChannelHue(title_);
+        painter.FillRoundRectLinear(tile, radius, tile.x, tile.y, tile.Right(), tile.Bottom(),
+                                    {GradientStop{0.0, Hsl(hue, 0.42, 0.30)}, GradientStop{1.0, Hsl(hue, 0.30, 0.12)}});
         const Box logoBox{tile.x + tile.width * 0.18, tile.y + tile.height * 0.2, tile.width * 0.64, tile.height * 0.6};
         const bool hasLogo = !posterUrl_.empty() && painter.ImageContain(logoBox, posterUrl_);
         if (!hasLogo) {
-            // No logo: the channel's initials, large and quiet.
+            // No logo: the channel's initials, large, on its own colour.
             std::string initials;
             bool start = true;
             for (char c : title_) {
@@ -315,7 +337,7 @@ void Card::PaintCopy(Painter& painter, const Metrics& metrics, bool ownsFocus) c
             const TextStyle style{metrics.Rem(2.0), true, 800};
             const double textWidth = painter.MeasureText(initials, style);
             painter.Text(Box{tile.CenterX() - textWidth / 2.0, tile.y, textWidth + 4.0, tile.height}, initials, style,
-                         Rgb(0xFFFFFF, 0.55));
+                         Rgb(0xFFFFFF, 0.92));
         }
         GlassStyle glass;
         glass.kind = GlassKind::Card;

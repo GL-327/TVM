@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
 import { FocusButton } from '../components/FocusButton';
+import { GlassSegmented, type SegmentedOption } from '../components/GlassSegmented';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { PageScene } from '../components/PageScene';
 import { PosterCard } from '../components/PosterCard';
@@ -21,6 +22,11 @@ export function Watchlist(_props: ScreenProps): React.JSX.Element {
   const [filter, setFilter] = useState<WatchlistFilter>('all');
   const [sort, setSort] = useState<WatchlistSort>('saved');
   const visible = useMemo(() => watchlistView(items, filter, sort).map((item) => ({ item, title: asTitle(item) })), [items, filter, sort]);
+  const filterOptions: SegmentedOption<WatchlistFilter>[] = [
+    { id: 'all', label: 'All titles' },
+    { id: 'movie', label: 'Movies' },
+    { id: 'series', label: 'Series' },
+  ];
   const sorts: WatchlistSort[] = ['saved', 'title', 'year', 'rating'];
   const sortLabels = { saved: 'Recently saved', title: 'Title A–Z', year: 'Newest release', rating: 'Highest rated' };
 
@@ -61,13 +67,14 @@ export function Watchlist(_props: ScreenProps): React.JSX.Element {
       </header>
       {!loading && items.length > 0 && (
         <div className="collection-controls" aria-label="Watchlist controls">
-          <div className="collection-controls__filters" data-wrap="row" aria-label="Filter titles">
-            {(['all', 'movie', 'series'] as const).map((value) => (
-              <FocusButton key={value} id={`filter-${value}`} variant={filter === value ? 'primary' : 'standard'} onSelect={() => setFilter(value)}>
-                {value === 'all' ? 'All titles' : value === 'movie' ? 'Movies' : 'Series'}
-              </FocusButton>
-            ))}
-          </div>
+          <GlassSegmented<WatchlistFilter>
+            idPrefix="filter"
+            ariaLabel="Filter titles"
+            className="collection-controls__filters"
+            options={filterOptions}
+            value={filter}
+            onChange={setFilter}
+          />
           <FocusButton id="watchlist-sort" detail={sortLabels[sort]} onSelect={() => setSort(sorts[(sorts.indexOf(sort) + 1) % sorts.length]!)}>Sort by</FocusButton>
           <p className="collection-controls__count" role="status">{visible.length} {visible.length === 1 ? 'title' : 'titles'}</p>
         </div>

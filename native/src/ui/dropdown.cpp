@@ -17,7 +17,6 @@ constexpr double kMinWidthRem = 11.0;
 constexpr double kMaxWidthRem = 24.0;
 constexpr double kGapRem = 0.45;
 constexpr double kSlideMs = 160.0;
-constexpr Color kSurface = Rgb(0x141720, 0.97);
 constexpr Color kCheck = Rgb(0x3B9CFF);
 // `--tvma-ease`, the Android popup's curve, which the player's menus and the profile menu share.
 constexpr motion::CubicBezier kPopEase{0.22, 1.0, 0.36, 1.0};
@@ -165,8 +164,8 @@ void Dropdown::Paint(Painter& painter, double nowMs) const {
                                   panel.height + 2.0 * spread},
                               radius + spread, Rgb(0x000000, 0.10 * fade));
     }
-    painter.FillRoundRect(panel, radius, Rgb(0x141720, kSurface.a * fade));
-    painter.StrokeRoundRect(panel, radius, 1.0, Rgb(0xFFFFFF, 0.08 * fade));
+    // Frosted Liquid Glass, like every menu: the rows stay legible and nothing behind reads through as shapes.
+    painter.Glass(panel, radius, glass::MenuPanel(fade));
 
     const double rowHeight = rem_ * kRowRem;
     const Box rows{panel.x + rem_ * kPadRem, panel.y + rem_ * kPadRem, panel.width - 2.0 * rem_ * kPadRem,

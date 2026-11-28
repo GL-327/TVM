@@ -23,20 +23,26 @@ constexpr char kPickedMark[] = "\xE2\x9C\x93 ";
 TopButton LoginButton() {
     Command command;
     command.name = "live-xtream";
-    return TopButton{"Login", command};
+    TopButton button{"Login", command};
+    button.segment = true;
+    return button;
 }
 
 TopButton PlaylistButton() {
     Command command;
     command.name = "live-playlist";
-    return TopButton{"Playlist", command};
+    TopButton button{"Playlist", command};
+    button.segment = true;
+    return button;
 }
 
 TopButton ActionButton(const std::string& label, const std::string& action) {
     Command command;
     command.name = action;
     command.action = true;
-    return TopButton{label, command};
+    TopButton button{label, command};
+    button.segment = true;
+    return button;
 }
 
 // The channels in rails, one rail per group, in the order the groups first appear.

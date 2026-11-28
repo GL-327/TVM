@@ -74,7 +74,6 @@ constexpr Color kInk = Rgb(0xF6F7FA);
 constexpr Color kInkMuted = Rgb(0xFFFFFF, 0.67);       // #fffa
 constexpr Color kFill = Rgb(0x67BAFF);                 // the cinema chrome's --player-fill
 constexpr Color kTrack = Rgb(0xFFFFFF, 0x45 / 255.0);  // #ffffff45
-constexpr Color kHover = Rgb(0xFFFFFF, 0x15 / 255.0);  // #ffffff15
 // The menus open with a short fade and rise, and close a little faster, on the glass easing curve.
 constexpr double kMenuOpenMs = 190.0;
 constexpr double kMenuCloseMs = 150.0;
@@ -1231,17 +1230,12 @@ void PlayerScreen::PaintNextUp(Painter& painter) const {
 
     const Box dismiss = *BoxOf(kNextDismissKey);
     const bool dismissFocused = ShowsFocus(focused_, kNextDismissKey);
-    GlassStyle dismissGlass;
-    dismissGlass.kind = GlassKind::Card;
-    dismissGlass.focused = dismissFocused;
-    dismissGlass.focusAmount = dismissFocused ? 1.0 : 0.0;
-    dismissGlass.reduceTransparency = tokens::reduceTransparency;
-    dismissGlass.tint = dismissFocused ? kHover : Rgb(0xFFFFFF, 0.08);
-    dismissGlass.ringWidth = 2.0;
-    dismissGlass.ringOutset = 3.0;
-    dismissGlass.ringColor = tokens::kFocusRing;
-    painter.Glass(dismiss, radius, dismissGlass);
-    CenteredText(painter, dismiss, "Cancel", TextStyle{Rem(0.84), true, 600}, dismissFocused ? kInk : kInkMuted);
+    // The Details buttons' glass, so it refracts the picture without taking on its colour.
+    const double dismissRing = Rem(kButtonRingWidthRem);
+    painter.Glass(dismiss, radius,
+                  glass::ButtonGlass(dismissFocused ? 1.0 : 0.0, dismissFocused, PressOf(kNextDismissKey), 1.0,
+                                     dismissRing, Rem(kButtonRingOffsetRem) + dismissRing / 2.0));
+    CenteredText(painter, dismiss, "Cancel", TextStyle{Rem(0.84), true, 600}, painter.GlassInk(kInk));
 }
 
 void PlayerScreen::PaintQueue(Painter& painter) const {

@@ -3,6 +3,71 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.1",
+      "date": "2026-11-28",
+      "title": "Live TV in colour, glass filters",
+      "highlights": [
+        "Each Live TV channel has its own colour, so the page reads like a guide instead of a list.",
+        "Library filters sit together in one glass switch, with Sort as a dropdown beside it."
+      ],
+      "changes": [
+        {
+          "area": "Live TV",
+          "text": "Each channel tile has its own colour. Channels without a logo show up to three initials.",
+          "platforms": [
+            "windows",
+            "web",
+            "desktop",
+            "ios"
+          ]
+        },
+        {
+          "area": "Library",
+          "text": "All, Movies and Series sit together in one glass switch; Sort is a dropdown beside it.",
+          "platforms": [
+            "windows",
+            "web",
+            "desktop",
+            "ios"
+          ]
+        },
+        {
+          "area": "Live TV",
+          "text": "Choose channels, Login and Playlist sit together in one glass bar on the Live TV page.",
+          "platforms": [
+            "windows"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The Play button on the Home spotlight is blue, like the one on a title page.",
+          "platforms": [
+            "windows"
+          ]
+        },
+        {
+          "area": "Settings",
+          "text": "Lists that open from Settings, such as App language, use frosted glass like the other menus.",
+          "platforms": [
+            "windows"
+          ]
+        },
+        {
+          "area": "Player",
+          "text": "The Cancel button on the Up next card no longer takes on the colours of the picture behind it.",
+          "platforms": [
+            "windows"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet.",
+        "The Roku start page and intros have not been tried on a real Roku yet."
+      ]
+    },
+    {
       "version": "1.5.0",
       "date": "2026-11-28",
       "title": "TVM 1.5: fixes everywhere",

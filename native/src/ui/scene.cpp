@@ -1122,7 +1122,7 @@ void Scene::PaintSpotlight(Painter& painter) const {
                                play.CenterX(), glowY, glowRx, glowRy,
                                {{0.0, Faded(accent, actions * 0.48)}, {1.0, Faded(accent, 0.0)}});
     DrawButton(painter, metrics_, play, PlayLabel(), ButtonLook{true, ShowsFocus(kHeroPlayKey), EmphasisOf(kHeroPlayKey),
-               PressOf(kHeroPlayKey), actions, kPlayTrianglePath, data.accent.value_or(Rgb(0xF5F7FA))});
+               PressOf(kHeroPlayKey), actions, kPlayTrianglePath, data.accent.value_or(tokens::kPrimary)});
     DrawButton(painter, metrics_, rise(boxes.learn, actions), InfoLabel(),
                ButtonLook{false, ShowsFocus(kHeroInfoKey), EmphasisOf(kHeroInfoKey), PressOf(kHeroInfoKey), actions});
     if (clipStartedAt_ && !still) {
@@ -1416,18 +1416,26 @@ std::vector<Scene::HeaderItem> Scene::HeaderItems() const {
         items.push_back(HeaderItem{kSearchFieldKey, Box{x, y, width, metrics_.Rem(kSearchHeroRem)}, -1});
         y += metrics_.Rem(kSearchHeroRem) + metrics_.Rem(kSearchRuleGapRem) * 2.0;
     }
-    // A segmented control's tabs sit side by side in one row, touching, centred under the field.
+    // A segmented control's tabs sit side by side in one row, touching, in one glass capsule. Any other button (Sort)
+    // follows the capsule after a gap. The row starts under the heading; with neither heading nor field it centres.
     const bool segmented = std::any_of(pageButtons_.begin(), pageButtons_.end(), [](const TopButton& b) { return b.segment; });
     if (segmented) {
+        const double capsulePad = metrics_.Rem(0.3);
+        const double gap = metrics_.Rem(0.75) + 2.0 * capsulePad;
         double total = 0.0;
         std::vector<double> widths;
-        for (const TopButton& button : pageButtons_) {
-            widths.push_back(metrics_.Rem(1.6 * 2.0) + static_cast<double>(button.label.size()) * 0.56 * metrics_.Rem(0.95));
+        for (std::size_t i = 0; i < pageButtons_.size(); ++i) {
+            const TopButton& button = pageButtons_[i];
+            widths.push_back(button.segment
+                                 ? metrics_.Rem(1.6 * 2.0) + static_cast<double>(button.label.size()) * 0.56 * metrics_.Rem(0.95)
+                                 : metrics_.Rem(PageButtonWidthRem(button) + 1.2));
+            if (i > 0 && button.segment != pageButtons_[i - 1].segment) total += gap;
             total += widths.back();
         }
-        double left = searchField_ ? x : viewportWidth_ / 2.0 - total / 2.0;
+        double left = searchField_ || !heading_.empty() ? x + capsulePad : viewportWidth_ / 2.0 - total / 2.0;
         for (std::size_t i = 0; i < pageButtons_.size(); ++i) {
-            items.push_back(HeaderItem{kPageButtonPrefix + std::to_string(i), Box{left, y, widths[i], metrics_.Rem(kSegmentRem)},
+            if (i > 0 && pageButtons_[i].segment != pageButtons_[i - 1].segment) left += gap;
+            items.push_back(HeaderItem{kPageButtonPrefix + std::to_string(i), Box{left, y + capsulePad, widths[i], metrics_.Rem(kSegmentRem)},
                                        static_cast<int>(i)});
             left += widths[i];
         }
@@ -1501,9 +1509,9 @@ void Scene::PaintLaneHeader(Painter& painter) const {
             if (item.button == 0 || !pageButtons_[static_cast<std::size_t>(item.button) - 1].segment) {
                 double right = item.box.Right();
                 for (const HeaderItem& other : HeaderItems()) {
-                    if (other.button >= 0 && pageButtons_[static_cast<std::size_t>(other.button)].segment) {
-                        right = std::max(right, other.box.Right());
-                    }
+                    if (other.button <= item.button) continue;
+                    if (!pageButtons_[static_cast<std::size_t>(other.button)].segment) break;
+                    right = std::max(right, other.box.Right());
                 }
                 const double pad = metrics_.Rem(0.3);
                 const Box capsule{item.box.x - pad, item.box.y - pad, right - item.box.x + 2.0 * pad, item.box.height + 2.0 * pad};
@@ -1517,6 +1525,28 @@ void Scene::PaintLaneHeader(Painter& painter) const {
             const Color labelInk = button.on ? Rgb(0x111318, 0.96) : glass::InkOnPlate(hover);
             painter.Text(Box{item.box.CenterX() - textWidth / 2.0, item.box.y, textWidth + 2.0, item.box.height},
                          button.label, style, labelInk);
+            continue;
+        }
+        if (std::any_of(pageButtons_.begin(), pageButtons_.end(), [](const TopButton& b) { return b.segment; })) {
+            // A button beside a segmented control (Sort) is a dropdown anchor: the same resting capsule, the hover
+            // plate when lit, and a chevron after its label.
+            const double pad = metrics_.Rem(0.3);
+            const Box capsule{item.box.x - pad, item.box.y - pad, item.box.width + 2.0 * pad, item.box.height + 2.0 * pad};
+            painter.Glass(capsule, capsule.height / 2.0, glass::NavCapsule());
+            const double hover = focused ? std::max(emphasis, 1e-3) : emphasis;
+            if (hover > 0.01) painter.Glass(item.box, item.box.height / 2.0, glass::NavHover(hover));
+            const TextStyle style{metrics_.Rem(0.95), true, 600};
+            const Color labelInk = glass::InkOnPlate(hover);
+            const double chevron = metrics_.Rem(0.7);
+            const double gap = metrics_.Rem(0.45);
+            const double textWidth = painter.MeasureText(button.label, style);
+            const double startX = item.box.CenterX() - (textWidth + gap + chevron) / 2.0;
+            painter.Text(Box{startX, item.box.y, textWidth + 2.0, item.box.height}, button.label, style, labelInk);
+            const double cx = startX + textWidth + gap + chevron / 2.0;
+            const double cy = item.box.CenterY() + chevron * 0.12;
+            painter.StrokePolyline({Point{cx - chevron / 2.0, cy - chevron / 4.0}, Point{cx, cy + chevron / 4.0},
+                                    Point{cx + chevron / 2.0, cy - chevron / 4.0}},
+                                   metrics_.Rem(0.11), labelInk);
             continue;
         }
         DrawButton(painter, metrics_, item.box, button.label,
