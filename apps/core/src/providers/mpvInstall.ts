@@ -39,6 +39,14 @@ export function safeMpvEntries(list: string): boolean {
 }
 
 const installs = new Map<string, Promise<boolean>>();
+// TVM's x64 mpv imports vulkan-1.dll. A PC without a Vulkan driver has none, and Windows then refuses to start mpv
+// ("vulkan-1.dll was not found"), so an install without the loader beside it (or in System32) is set up again.
+export function mpvReady(folder: string, env: NodeJS.ProcessEnv, arch: string): boolean {
+  if (!existsSync(join(folder, 'mpv.exe'))) return false;
+  if (arch !== 'x64') return true;
+  return existsSync(join(folder, 'vulkan-1.dll')) || existsSync(join(env['SystemRoot'] ?? env['SYSTEMROOT'] ?? 'C:\\Windows', 'System32', 'vulkan-1.dll'));
+}
+
 export function ensureWindowsMpv(options: {
   env?: NodeJS.ProcessEnv; platform?: string; arch?: string; fetchImpl?: typeof fetch;
   extract?: (archive: string, destination: string) => Promise<void>;
@@ -49,7 +57,7 @@ export function ensureWindowsMpv(options: {
   const local = env['LOCALAPPDATA'];
   if (!local) return Promise.resolve(false);
   const destination = resolve(local, 'TVM', 'mpv');
-  if (existsSync(join(destination, 'mpv.exe'))) return Promise.resolve(true);
+  if (mpvReady(destination, env, options.arch ?? process.arch)) return Promise.resolve(true);
   const existing = installs.get(destination);
   if (existing) return existing;
   const task = install().finally(() => installs.delete(destination));

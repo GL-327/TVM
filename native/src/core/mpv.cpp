@@ -149,9 +149,20 @@ std::vector<std::filesystem::path> CandidatePaths(const util::EnvLookup& env) {
 }
 
 std::optional<std::filesystem::path> FindMpvExecutable(const util::EnvLookup& env) {
+    // TVM's own mpv imports vulkan-1.dll. Without the loader beside it or in System32, Windows refuses to start it
+    // ("vulkan-1.dll was not found"), so that copy doesn't count: Play then asks Core to set it up again.
+    const std::filesystem::path local = EnvPath(env, L"LOCALAPPDATA");
+    const std::filesystem::path ours = local.empty() ? std::filesystem::path() : local / "TVM" / "mpv" / "mpv.exe";
+    std::filesystem::path windows = EnvPath(env, L"SystemRoot");
+    if (windows.empty()) windows = "C:\\Windows";
     for (const std::filesystem::path& path : CandidatePaths(env)) {
         std::error_code error;
-        if (std::filesystem::is_regular_file(path, error)) return path;
+        if (!std::filesystem::is_regular_file(path, error)) continue;
+        if (!ours.empty() && path == ours && !std::filesystem::exists(path.parent_path() / "vulkan-1.dll", error) &&
+            !std::filesystem::exists(windows / "System32" / "vulkan-1.dll", error)) {
+            continue;
+        }
+        return path;
     }
     return std::nullopt;
 }

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <optional>
 #include <string>
 #include <vector>
@@ -235,6 +236,18 @@ TEST(mpv_is_looked_for_where_the_old_app_installs_it_first_after_the_variable) {
         tvm::mpv::CandidatePaths(EnvWith({{L"TVM_MPV_PATH", L"D:\\mpv.exe"}, {L"LOCALAPPDATA", L"C:\\L"}}));
     REQUIRE_EQ(paths[0], std::filesystem::path("D:\\mpv.exe"));
     REQUIRE_EQ(paths[1], std::filesystem::path("C:\\L\\TVM\\mpv\\mpv.exe"));
+}
+
+TEST(tvms_own_mpv_needs_the_vulkan_loader_beside_it_or_in_system32) {
+    TempFolder folder;
+    const std::filesystem::path mpvDir = folder.path() / "TVM" / "mpv";
+    std::filesystem::create_directories(mpvDir);
+    std::filesystem::create_directories(folder.path() / "Windows" / "System32");
+    std::ofstream(mpvDir / "mpv.exe") << "MZ";
+    const auto env = EnvWith({{L"LOCALAPPDATA", folder.path().wstring()}, {L"SystemRoot", (folder.path() / "Windows").wstring()}});
+    REQUIRE(!tvm::mpv::FindMpvExecutable(env).has_value());
+    std::ofstream(mpvDir / "vulkan-1.dll") << "MZ";
+    REQUIRE(tvm::mpv::FindMpvExecutable(env).has_value());
 }
 
 TEST(mpv_state_is_buffering_until_a_first_frame_and_when_its_cache_runs_dry) {

@@ -67,3 +67,19 @@ describe('portable Windows playback setup', () => {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 });
+
+describe('a player that cannot start', () => {
+  it('counts an x64 mpv without the Vulkan loader as not installed', async () => {
+    const { mpvReady } = await import('./mpvInstall.ts');
+    const root = await mkdtemp(join(tmpdir(), 'tvm-mpv-ready-'));
+    const env = { SystemRoot: join(root, 'NoWindows') };
+    try {
+      expect(mpvReady(root, env, 'x64')).toBe(false);
+      await writeFile(join(root, 'mpv.exe'), 'MZ');
+      expect(mpvReady(root, env, 'x64')).toBe(false);
+      expect(mpvReady(root, env, 'arm64')).toBe(true);
+      await writeFile(join(root, 'vulkan-1.dll'), 'MZ');
+      expect(mpvReady(root, env, 'x64')).toBe(true);
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+});

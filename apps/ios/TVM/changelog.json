@@ -3,6 +3,39 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.6",
+      "date": "2026-11-28",
+      "title": "Video plays on PCs without Vulkan",
+      "highlights": [
+        "Video plays on Windows PCs that showed \"vulkan-1.dll was not found\"."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "The video player brings the Vulkan file it needs, so it starts on PCs whose graphics driver lacks it.",
+          "platforms": [
+            "windows"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "A player installed without that file is set up again the next time you press Play.",
+          "platforms": [
+            "windows"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "On Roku, the sign-in QR code may not scan and can redraw itself; use email and password for now.",
+        "Roku's logo and the intro animation don't match the other apps yet.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "The new Roku look has not been tried on a real Roku yet.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.5",
       "date": "2026-11-28",
       "title": "Roku opens again",
