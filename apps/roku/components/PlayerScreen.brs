@@ -130,7 +130,7 @@ sub init()
   m.lastSaved = 0
   m.resumeApplied = false
   m.bufferTimer = CreateObject("roSGNode", "Timer")
-  m.bufferTimer.duration = 45
+  m.bufferTimer.duration = 20
   m.bufferTimer.repeat = false
   m.bufferTimer.observeField("fire", "onBufferTimeout")
   m.duration = 0
@@ -286,6 +286,7 @@ sub onBufferTimeout()
   if m.closing then return
   if Left(m.top.mediaId, 5) <> "live:" and m.position < 5 and m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
     m.video.control = "stop"
+    m.top.message = "This version is too slow. Trying the next one."
     emit("versionFailed", { versionId: m.top.versionId, position: m.position })
     return
   end if

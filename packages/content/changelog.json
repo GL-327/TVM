@@ -3,6 +3,33 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.3",
+      "date": "2026-11-29",
+      "title": "Roku plays again",
+      "highlights": [
+        "Roku no longer gets stuck buffering at the start of a film."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "Roku picks versions its player can keep up with, so films no longer stall while buffering.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "If a version stalls for 20 seconds, Roku moves on to the next one by itself.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The Roku fix has not been tried on a TV yet. Sideload it to get it."
+      ]
+    },
+    {
       "version": "1.6.2",
       "date": "2026-11-29",
       "title": "Sharper picks on phones and Roku",

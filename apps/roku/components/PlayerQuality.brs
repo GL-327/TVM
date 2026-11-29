@@ -62,6 +62,11 @@ sub onBufferingStatus()
     if rate > 2.4 then rate = 2.4
     m.orbit.rate = rate
   end if
+  if percent > m.lastBufferPercent and m.bufferTimer.control = "start"
+    ' Progress resets the stall clock; 20 s with none moves to the next version.
+    m.bufferTimer.control = "stop"
+    m.bufferTimer.control = "start"
+  end if
   m.lastBufferPercent = percent
   m.orbit.percentage = percent
   m.orbit.status = "Buffering " + StrI(Int(percent)).Trim() + "%"

@@ -306,8 +306,26 @@ function lcStarvedBitrate(version as Object) as Boolean
   return version.bitrateMbps < floor
 end function
 
+' The most a Roku and its Wi-Fi can sustain: remuxes at 60-110 Mb/s buffer forever.
+function lcRokuBitrateCap(height as Integer) as Float
+  if height >= 2000 then return 40.0
+  if height >= 1000 then return 15.0
+  return 8.0
+end function
+
+function lcTooHeavy(version as Object) as Boolean
+  if version.bitrateMbps = invalid then return false
+  h = version.height
+  if h <= 0 then h = 1080
+  return version.bitrateMbps > lcRokuBitrateCap(h)
+end function
+
 function lcVersionBefore(a as Object, b as Object, saver as Boolean) as Boolean
   if a.languageMatch <> b.languageMatch then return a.languageMatch
+  if a.heavy <> b.heavy then return not a.heavy
+  if a.heavy and b.heavy and a.version.bitrateMbps <> b.version.bitrateMbps then return a.version.bitrateMbps < b.version.bitrateMbps
+  ' Cached versions start at once; uncached ones may never start.
+  if a.version.cached <> b.version.cached then return a.version.cached
   ' Squashed or starved encodes go after every version that looks right, even a lower resolution one.
   aLook = a.look
   bLook = b.look
@@ -358,6 +376,7 @@ function lcRankVersions(streams as Object, original as String, runtime as Intege
     explicitDub = CreateObject("roRegex", "(?:^|[^a-z])(?:dub(?:bed)?|fandub)(?:$|[^a-z])", "i").IsMatch(rawTitle) and not both
     dubOnly = original <> "" and prefLang = "original" and ((v.languages.Count() > 0 and not lcIncludes(v.languages, original)) or (v.languages.Count() = 0 and explicitDub))
     row.look = 0
+    row.heavy = lcTooHeavy(v)
     if lcOddFrame(rawTitle) then row.look = 2
     if lcStarvedBitrate(v) then row.look = row.look + 1
     row.languageMatch = preferred <> "" and (lcIncludes(v.languages, preferred) or (v.languages.Count() = 0 and not explicitDub and preferred = "eng"))
@@ -376,6 +395,14 @@ function lcRankVersions(streams as Object, original as String, runtime as Intege
       end if
     end if
   end for
+  ' Never offer a remux-sized version when a playable-bitrate one exists.
+  if ranked.Count() > 0 and not ranked[0].heavy
+    light = []
+    for each row in ranked
+      if not row.heavy then light.Push(row)
+    end for
+    ranked = light
+  end if
   if ranked.Count() > 0 then ranked[0].version.recommended = true
   return ranked
 end function
