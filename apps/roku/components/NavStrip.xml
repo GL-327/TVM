@@ -13,15 +13,15 @@
   <children>
     <Poster id="topScrim" width="3840" height="280" uri="pkg:/images/chrome/hero-vignette-bottom.png" translation="[3840, 280]" rotation="3.14159" opacity="0.58" />
     <BrandLockup id="wordmark" kind="wordmark" translation="[192, 126]" />
-    <GlassPanel id="pillGlass" shape="pill" tintColor="0x12151CA8" width="1180" height="124" translation="[1330, 108]" />
-    <GlassPanel id="activePill" width="160" height="100" shape="pill" tintColor="0xF5F7FAFF" translation="[1344, 120]" />
-    <GlassPanel id="hl" width="160" height="100" shape="pill" tintColor="0xF5F7FAFF" translation="[1344, 120]" />
+    <GlassPanel id="pillGlass" shape="pill" tintColor="0x12151CA8" width="1440" height="136" translation="[1200, 108]" />
+    <GlassPanel id="activePill" width="212" height="112" shape="pill" tintColor="0xF5F7FAFF" translation="[1214, 120]" />
+    <GlassPanel id="hl" width="212" height="112" shape="pill" tintColor="0xF5F7FAFF" translation="[1214, 120]" />
     <Poster id="hlRing" uri="pkg:/images/glass/focus-ring.9.png" width="192" height="132" translation="[1328, 104]" visible="false" />
-    <Group id="tabs" translation="[1330, 108]" />
-    <Group id="orbGroup" translation="[3524, 108]">
-      <Poster id="orbRing" uri="pkg:/images/glass/orb-halo.png" width="148" height="148" translation="[-12, -12]" visible="false" />
-      <Poster id="orb" uri="pkg:/images/glass/orb.png" width="124" height="124" />
-      <Label id="orbInitial" width="124" height="124" horizAlign="center" vertAlign="center" color="0xF5F7FAFF" />
+    <Group id="tabs" translation="[1200, 108]" />
+    <Group id="orbGroup" translation="[3512, 108]">
+      <Poster id="orbRing" uri="pkg:/images/glass/orb-halo.png" width="164" height="164" translation="[-14, -14]" visible="false" />
+      <Poster id="orb" uri="pkg:/images/glass/orb.png" width="136" height="136" />
+      <Label id="orbInitial" width="136" height="136" horizAlign="center" vertAlign="center" color="0xF5F7FAFF" />
     </Group>
     <Animation id="hlAnim" duration="0.18" easeFunction="outCubic" optional="true">
       <Vector2DFieldInterpolator id="hlMove" key="[0.0, 0.74, 1.0]" keyValue="[[1344.0, 120.0], [1344.0, 120.0], [1344.0, 120.0]]" fieldToInterp="hl.translation" />

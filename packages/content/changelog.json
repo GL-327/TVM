@@ -3,6 +3,40 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.4",
+      "date": "2026-11-29",
+      "title": "Bigger Roku buttons",
+      "highlights": [
+        "Roku buttons and icons are bigger, and what you have selected is easy to see."
+      ],
+      "changes": [
+        {
+          "area": "Home",
+          "text": "Roku buttons, menu rows and navigation icons are bigger, with a solid white highlight on the one you have selected.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "When a version stops early on Roku, it tries another version of the same episode instead of skipping ahead.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "If no version plays, Roku says so and stays on the episode.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The Roku changes have not been checked on a TV yet. Sideload to get them."
+      ]
+    },
+    {
       "version": "1.6.3",
       "date": "2026-11-29",
       "title": "Roku plays again",

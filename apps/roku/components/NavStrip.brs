@@ -20,18 +20,18 @@ sub init()
   m.hlStretch = m.top.findNode("hlStretch")
   m.spec = tvmNavSpec()
   m.labels = []
-  m.pillX = 1330
+  m.pillX = 1200
   ' Proportional ~1.18x sofa-legible nav slots inside the 108px top safe area.
   m.tabSlots = [
-    { x: 14, w: 160 }
-    { x: 186, w: 196 }
-    { x: 394, w: 196 }
-    { x: 602, w: 216 }
-    { x: 830, w: 216 }
-    { x: 1058, w: 108 }
+    { x: 14, w: 212 }
+    { x: 238, w: 244 }
+    { x: 494, w: 236 }
+    { x: 742, w: 264 }
+    { x: 1018, w: 268 }
+    { x: 1298, w: 128 }
   ]
-  m.orbInitial.font = tvmFont("bold", 52)
-  size = 34
+  m.orbInitial.font = tvmFont("bold", 60)
+  size = 48
   i = 0
   while i < m.spec.Count()
     slot = m.tabSlots[i]
@@ -39,8 +39,8 @@ sub init()
       icon = CreateObject("roSGNode", "Poster")
       icon.id = "Search"
       icon.uri = "pkg:/images/icons/search.png"
-      icon.width = 76 : icon.height = 76
-      icon.translation = [slot.x + Int((slot.w - 76) / 2), 24]
+      icon.width = 96 : icon.height = 96
+      icon.translation = [slot.x + Int((slot.w - 96) / 2), 20]
       m.tabs.appendChild(icon)
       m.labels.Push(icon)
     else
@@ -48,7 +48,7 @@ sub init()
       label.text = m.spec[i].label
       label.font = tvmFont("semibold", size)
       label.width = slot.w
-      label.height = 124
+      label.height = 136
       label.horizAlign = "center"
       label.vertAlign = "center"
       label.translation = [slot.x, 0]
@@ -57,7 +57,7 @@ sub init()
     end if
     i = i + 1
   end while
-  m.orbGroup.scaleRotateCenter = [62, 62]
+  m.orbGroup.scaleRotateCenter = [68, 68]
   m.hlX = -1.0
   if m.global <> invalid
     if m.global.hasField("reduceTransparency") then m.global.observeField("reduceTransparency", "paint")
@@ -104,13 +104,14 @@ sub paint()
   focusSlot = m.tabSlots[col]
 
   m.activePill.visible = (col <> active)
+  ' One bright pill at a time: the focused tab is solid white; the current tab stays a soft glass while focus is elsewhere in the bar.
+  m.activePill.tintColor = "0xFFFFFF38"
   m.activePill.translation = [m.pillX + activeSlot.x, 120]
   m.activePill.width = activeSlot.w
   m.activePill.active = true
   m.hl.width = focusSlot.w
-  m.hl.tintColor = "0xFFFFFF2E"
-  if col = active then m.hl.tintColor = "0xF5F7FAFF"
-  m.hl.scaleRotateCenter = [m.hl.width / 2, 50]
+  m.hl.tintColor = "0xF5F7FAFF"
+  m.hl.scaleRotateCenter = [m.hl.width / 2, 56]
   m.hl.scale = [1.0, 1.0]
   m.hl.focused = onTab
   m.hl.active = (col = active)
@@ -120,8 +121,7 @@ sub paint()
   i = 0
   while i < m.labels.Count()
     ink = "0xF0F3F8FF"
-    if i = col and onTab then ink = "0xFFFFFFFF"
-    if i = active then ink = "0x111318FF"
+    if i = col then ink = "0x111318FF"
     if m.spec[i].id = "search"
       m.labels[i].blendColor = ink
     else

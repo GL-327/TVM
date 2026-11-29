@@ -1396,6 +1396,9 @@ sub onPlayerAction()
       postPlayback(m.playItem)
       return
     end if
+    ' Every version failed: stay on this title, never move on to another episode.
+    navigate("pop", "", {})
+    navigate("modal", "notice", { title: "Can't play this right now", body: "None of the versions would start on this TV. Press OK, then try again later or pick another version." })
     return
   end if
   if kind = "version"

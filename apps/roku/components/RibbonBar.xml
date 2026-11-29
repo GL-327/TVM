@@ -14,7 +14,7 @@
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="RibbonBar.brs" />
   <children>
-    <Rectangle id="bar" width="3840" height="320" color="0x141414E0" />
+    <Rectangle id="bar" width="3840" height="332" color="0x141414E0" />
     <Group id="items" translation="[192, 108]" />
     <Animation id="slideAnim" duration="0.2" easeFunction="outCubic" optional="true">
       <Vector2DFieldInterpolator id="slideInterp" key="[0.0, 1.0]" keyValue="[[192.0, 108.0], [192.0, 108.0]]" fieldToInterp="items.translation" />

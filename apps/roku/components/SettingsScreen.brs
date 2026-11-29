@@ -196,17 +196,17 @@ sub paintSettings()
   m.sections = categories()
   if m.category >= m.sections.Count() then m.category = 0
   backArrow = CreateObject("roSGNode", "Poster")
-  backArrow.uri = "pkg:/images/icons/back.png" : backArrow.width = 44 : backArrow.height = 44 : backArrow.translation = [16, 16] : backArrow.blendColor = tvmText()
+  backArrow.uri = "pkg:/images/icons/back.png" : backArrow.width = 64 : backArrow.height = 64 : backArrow.translation = [8, 6] : backArrow.blendColor = tvmText()
   m.nav.appendChild(backArrow)
   settingsLabel(m.nav, "Settings", 88, 0, 456, 77, tvmFont("bold", tvmExactSize(48)), tvmText())
   searchTint = "0x12141AE8"
   if m.focusSide and m.category = -1 then searchTint = tvmGlassTintFocused()
   settingPlate(m.nav, 0, 99, 544, 83, searchTint, "tab", m.focusSide and m.category = -1)
-  settingsIcon(m.nav, "search", 26, 122, tvmMuted(), 35)
+  settingsIcon(m.nav, "search", 22, 109, tvmMuted(), 64)
   query = m.top.query.Trim()
   search = "Search settings"
   if query <> "" then search = query
-  settingsLabel(m.nav, search, 80, 99, 440, 83, tvmFont("medium", tvmExactSize(30)), tvmMuted())
+  settingsLabel(m.nav, search, 100, 99, 436, 83, tvmFont("medium", 40), tvmMuted())
   first = 0
   if m.category > 11 then first = m.category - 11
   lastCategory = first + 11
@@ -221,8 +221,8 @@ sub paintSettings()
       settingPlate(m.nav, 0, y, 544, 86, tint, "tab", rowFocused)
       color = tvmText()
     end if
-    settingsIcon(m.nav, m.sections[i].icon, 26, y + 23, color, 40)
-    settingsLabel(m.nav, m.sections[i].name, 86, y, 450, 86, tvmFont("bold", tvmExactSize(30)), color)
+    settingsIcon(m.nav, m.sections[i].icon, 22, y + 11, color, 64)
+    settingsLabel(m.nav, m.sections[i].name, 100, y, 436, 86, tvmFont("bold", 44), color)
   end for
   rows = []
   heading = "Search settings"
@@ -282,7 +282,7 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
   if focused then settingPlate(m.panel, 6, y + 4, 2036, 117, tvmSurfaceHover(), "tab", true)
   label = row.label
   if row.area <> invalid and m.top.query <> "" then label = row.area + "  ·  " + label
-  settingsLabel(m.panel, label, 38, y + 11, 1300, 44, tvmFont("bold", tvmExactSize(30)), tvmText())
+  settingsLabel(m.panel, label, 38, y + 8, 1300, 50, tvmFont("bold", 42), tvmText())
   description = settingsLabel(m.panel, row.body, 38, y + 56, 1300, 60, tvmFont("regular", tvmExactSize(25)), tvmMuted())
   description.wrap = true : description.maxLines = 2
   value = activeSetting(row)

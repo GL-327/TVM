@@ -20,15 +20,15 @@ sub init()
       btn.label = spec.label
       btn.itemId = spec.id
       btn.iconUri = spec.icon
-      btn.translation = [x, 16]
-      x = x + 224
+      btn.translation = [x, 0]
+      x = x + 288
     end if
     m.items.appendChild(btn)
     m.buttons.Push(btn)
     i = i + 1
   end while
   m.top.width = 3840
-  m.top.height = 320
+  m.top.height = 332
   if m.slideAnim <> invalid then m.slideAnim.observeField("state", "onSlideState")
   paint()
 end sub

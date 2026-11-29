@@ -47,9 +47,9 @@ sub buildPage()
   else if m.page = "root"
     m.spec.Push({ id: "services", label: "Services", detail: "Your streaming channels" })
   end if
-  rowW = 512
-  rowH = 84
-  pitch = 88
+  rowW = 640
+  rowH = 112
+  pitch = 120
   icons = { hub: "inputs", settings: "settings", account: "profile", sources: "live", services: "apps", apps: "apps", premium: "profile", "live-picks": "live", "live-playlist": "live", inputs: "inputs" }
   profileName = ""
   if m.global.hasField("profileName") then profileName = asText(m.global.profileName)
@@ -70,7 +70,7 @@ sub buildPage()
     hl.width = rowW
     hl.height = rowH
     hl.shape = "tab"
-    hl.tintColor = "0x2F6BFFDD"
+    hl.tintColor = "0xF5F7FAFF"
     hl.visible = false
     row.appendChild(hl)
     textX = 24
@@ -82,41 +82,41 @@ sub buildPage()
       avatar = CreateObject("roSGNode", "Poster")
       avatar.uri = "pkg:/images/glass/dot.png"
       avatar.blendColor = "0x2F6BFFFF"
-      avatar.translation = [24, 16] : avatar.width = 52 : avatar.height = 52
+      avatar.translation = [28, 16] : avatar.width = 80 : avatar.height = 80
       row.appendChild(avatar)
       avatarLetter = CreateObject("roSGNode", "Label")
       avatarLetter.text = UCase(Left(profileName, 1))
-      avatarLetter.font = tvmFont("bold", tvmExactSize(26))
+      avatarLetter.font = tvmFont("bold", 44)
       avatarLetter.color = "0xFFFFFFFF"
-      avatarLetter.translation = [24, 16] : avatarLetter.width = 52 : avatarLetter.height = 52
+      avatarLetter.translation = [28, 16] : avatarLetter.width = 80 : avatarLetter.height = 80
       avatarLetter.horizAlign = "center" : avatarLetter.vertAlign = "center"
       row.appendChild(avatarLetter)
       check = CreateObject("roSGNode", "Label")
       check.text = "•"
-      check.font = tvmFont("bold", tvmExactSize(30))
+      check.font = tvmFont("bold", 48)
       check.color = "0xF5F7FAFF"
-      check.translation = [rowW - 88, 0] : check.width = 56 : check.height = rowH
+      check.translation = [rowW - 96, 0] : check.width = 56 : check.height = rowH
       check.horizAlign = "right" : check.vertAlign = "center"
       row.appendChild(check)
-      textX = 114
+      textX = 136
     else
       iconName = ""
       if icons.DoesExist(m.spec[i].id) then iconName = icons[m.spec[i].id]
       if iconName <> ""
         icon = CreateObject("roSGNode", "Poster")
         icon.uri = "pkg:/images/icons/" + iconName + ".png"
-        icon.translation = [26, 18] : icon.width = 48 : icon.height = 48
+        icon.translation = [28, 16] : icon.width = 80 : icon.height = 80
         icon.blendColor = "0xE6EBF2FF"
         row.appendChild(icon)
       end if
-      textX = 114
+      textX = 136
     end if
     title = CreateObject("roSGNode", "Label")
     if isProfile then title.text = profileName else title.text = m.spec[i].label
-    title.font = tvmFont("bold", tvmExactSize(30))
+    title.font = tvmFont("bold", 48)
     title.color = tvmText()
     title.translation = [textX, 0]
-    title.width = rowW - textX - 90
+    title.width = rowW - textX - 100
     title.height = rowH
     title.vertAlign = "center"
     row.appendChild(title)
@@ -137,10 +137,12 @@ sub paintFocus()
     m.rows[i].hl.visible = focused
     m.rows[i].hl.focused = focused
     if focused
-      m.rows[i].title.color = "0xFFFFFFFF"
-      if m.rows[i].icon <> invalid then m.rows[i].icon.blendColor = "0xFFFFFFFF"
+      m.rows[i].title.color = "0x111318FF"
+      if m.rows[i].check <> invalid then m.rows[i].check.color = "0x111318FF"
+      if m.rows[i].icon <> invalid then m.rows[i].icon.blendColor = "0x111318FF"
     else
       m.rows[i].title.color = tvmText()
+      if m.rows[i].check <> invalid then m.rows[i].check.color = "0xF5F7FAFF"
       if m.rows[i].icon <> invalid then m.rows[i].icon.blendColor = "0xA9B0BCFF"
     end if
     i = i + 1

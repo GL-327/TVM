@@ -668,3 +668,11 @@ function homeHeroMeta(item as Object) as String
   end while
   return text
 end function
+
+' True when a "finished" player state is the title really ending, not a stream that died early.
+function playerFinishIsReal(position as Dynamic, duration as Dynamic) as Boolean
+  if position = invalid then position = 0
+  if duration = invalid then duration = 0
+  if duration > 120 then return position >= duration - 120
+  return position >= 60
+end function

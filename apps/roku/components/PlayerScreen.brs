@@ -230,7 +230,7 @@ sub onState()
       restartVariant()
       return
     end if
-    if Left(m.top.mediaId, 5) <> "live:" and m.position < 5 and m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
+    if playerCanTryVersion()
       m.bufferTimer.control = "stop"
       emit("versionFailed", { versionId: m.top.versionId, position: m.position })
       return
@@ -246,6 +246,20 @@ sub onState()
     m.buffer.visible = false
     showChrome()
   else if state = "finished"
+    if m.closing = true then return
+    ' A stream that ends in its first minutes did not play: it failed, so try another version. Never the next episode.
+    if not playerFinishIsReal(m.position, m.duration)
+      m.bufferTimer.control = "stop"
+      if playerCanTryVersion()
+        m.top.message = "This version stopped early. Trying the next one."
+        emit("versionFailed", { versionId: m.top.versionId, position: 0 })
+      else
+        m.buffer.visible = false
+        m.top.message = "This stream stopped early. Press Back and try again, or choose another version."
+        showChrome()
+      end if
+      return
+    end if
     if m.sleepMode = "end"
       m.sleepMode = "off"
       closePlayer()
@@ -282,9 +296,14 @@ sub onState()
   end if
 end sub
 
+function playerCanTryVersion() as Boolean
+  if Left(m.top.mediaId, 5) = "live:" or m.position >= 5 then return false
+  return m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
+end function
+
 sub onBufferTimeout()
   if m.closing then return
-  if Left(m.top.mediaId, 5) <> "live:" and m.position < 5 and m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
+  if playerCanTryVersion()
     m.video.control = "stop"
     m.top.message = "This version is too slow. Trying the next one."
     emit("versionFailed", { versionId: m.top.versionId, position: m.position })

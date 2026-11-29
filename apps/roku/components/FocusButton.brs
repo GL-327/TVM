@@ -68,8 +68,8 @@ sub layout()
     m.bg.tintColor = "0x00000000"
     m.bg.shape = "card"
     m.text.color = "0xB3B3B3FF"
-    m.text.font = tvmFont("bold", 32)
-    m.text.translation = [24, 16]
+    m.text.font = tvmFont("bold", 44)
+    m.text.translation = [24, 12]
     m.sub.visible = false
   else if variant = "row"
     setBox(3456, 192, 3440, 176)
@@ -110,9 +110,9 @@ sub layout()
     m.bg.tintColor = "0x00000000"
     m.bg.visible = false
     m.glyph.visible = true
-    m.glyph.width = 86
-    m.glyph.height = 86
-    m.glyph.translation = [37, 37]
+    m.glyph.width = 112
+    m.glyph.height = 112
+    m.glyph.translation = [24, 24]
     m.text.visible = false
     m.sub.visible = false
   else if variant = "transport"
@@ -121,9 +121,9 @@ sub layout()
     m.bg.tintColor = "0x00000000"
     m.bg.shape = "tab"
     m.glyph.visible = true
-    m.glyph.width = 64
-    m.glyph.height = 64
-    m.glyph.translation = [40, 40]
+    m.glyph.width = 88
+    m.glyph.height = 88
+    m.glyph.translation = [28, 28]
     m.text.visible = false
     m.sub.visible = false
   else if variant = "transportPlay"
@@ -132,28 +132,29 @@ sub layout()
     m.bg.tintColor = "0x00000000"
     m.bg.shape = "tab"
     m.glyph.visible = true
-    m.glyph.width = 72
-    m.glyph.height = 72
-    m.glyph.translation = [44, 44]
+    m.glyph.width = 96
+    m.glyph.height = 96
+    m.glyph.translation = [32, 32]
     m.text.visible = false
     m.sub.visible = false
   else if variant = "ribbon"
-    setBox(224, 240, 112, 112)
+    ' 160 unit tile (80 px at 1080p), 96 unit glyph (drawn from the 128 px art), 44 unit label.
+    setBox(272, 224, 160, 160)
     m.bg.tintColor = "0x2A2A2AFF"
     m.bg.shape = "card"
-    m.bg.translation = [56, 16]
-    m.ring.width = 128
-    m.ring.height = 128
-    m.ring.translation = [48, 8]
+    m.bg.translation = [56, 4]
+    m.ring.width = 184
+    m.ring.height = 184
+    m.ring.translation = [44, -8]
     m.glyph.visible = true
-    m.glyph.width = 56
-    m.glyph.height = 56
-    m.glyph.translation = [84, 44]
+    m.glyph.width = 96
+    m.glyph.height = 96
+    m.glyph.translation = [88, 36]
     m.text.color = tvmText()
     m.text.horizAlign = "center"
-    m.text.width = 224
-    m.text.translation = [0, 176]
-    m.text.font = tvmFontCaption()
+    m.text.width = 272
+    m.text.translation = [0, 172]
+    m.text.font = tvmFont("semibold", 44)
     m.sub.visible = false
   else
     setBox(496, 160, 480, 144)
@@ -254,10 +255,14 @@ sub onFocusStyle()
     m.text.visible = showLabel
     if focused
       m.ring.blendColor = tvmFocus()
-      m.bg.tintColor = "0x3A3A3AFF"
+      m.bg.tintColor = "0xF5F7FAFF"
+      m.glyph.blendColor = "0x111318FF"
+      m.text.color = tvmFocus()
     else
       m.ring.blendColor = "0x00000000"
       m.bg.tintColor = "0x2A2A2AFF"
+      m.glyph.blendColor = "0xF5F5F5FF"
+      m.text.color = tvmText()
     end if
     return
   end if
@@ -322,22 +327,41 @@ function pillLabelWidth(size as Integer) as Integer
   return w
 end function
 
-function glassPillWidth() as Integer
-  if m.top.pillWidth > 0 then return m.top.pillWidth
+' Sofa-legible floors: 48 units (24 px at 1080p) on buttons, 40 on quiet text links.
+function pillFontSize() as Integer
   size = m.top.fontSize
-  if size <= 0 then size = 32
+  floorSize = 48
+  if m.top.quiet = true then floorSize = 40
+  if size < floorSize then size = floorSize
+  return size
+end function
+
+function pillBoxHeight() as Integer
+  h = m.top.pillHeight
+  if h <= 0 then h = 112
+  if m.top.quiet <> true and h < 96 then h = 96
+  return h
+end function
+
+function glassPillWidth() as Integer
+  size = pillFontSize()
+  if m.top.pillWidth > 0
+    need = pillLabelWidth(size) + 64
+    if m.top.iconUri <> invalid and m.top.iconUri <> "" then need = need + 96
+    if need > m.top.pillWidth then return need
+    return m.top.pillWidth
+  end if
   ' Windows: 22 px of padding either side of a bare label; 29 px either side of a glyph, 9 px glyph, 11 px gap.
   textW = pillLabelWidth(size)
-  if m.top.iconUri <> invalid and m.top.iconUri <> "" then return textW + 154
-  w = textW + 88
-  if w < 168 then w = 168
+  if m.top.iconUri <> invalid and m.top.iconUri <> "" then return textW + 220
+  w = textW + 120
+  if w < 240 then w = 240
   return w
 end function
 
 sub layoutGlassPill()
   w = glassPillWidth()
-  h = m.top.pillHeight
-  if h <= 0 then h = 88
+  h = pillBoxHeight()
   shape = m.top.pillShape
   if shape <> "pill" and shape <> "tab" then shape = "tab"
   m.bg.visible = false
@@ -353,14 +377,10 @@ sub layoutGlassPill()
   m.pillGlass.shape = shape
   m.pillGlass.width = w
   m.pillGlass.height = h
-  m.pillGlyph.width = 28
-  m.pillGlyph.height = 28
-  size = m.top.fontSize
-  if size <= 0 then size = 32
-  if m.top.fontSize > 0
-    m.pillGlyph.width = 44
-    m.pillGlyph.height = 44
-  end if
+  size = pillFontSize()
+  glyphBox = Int(size * 1.4)
+  m.pillGlyph.width = glyphBox
+  m.pillGlyph.height = glyphBox
   m.pillText.font = tvmFont("semibold", size)
   m.pillText.width = w
   m.pillText.height = h
@@ -381,8 +401,7 @@ sub paintGlassPill()
   disabled = m.top.disabled = true
   accent = m.top.accent = true
   w = glassPillWidth()
-  h = m.top.pillHeight
-  if h <= 0 then h = 88
+  h = pillBoxHeight()
 
   m.pillGlass.focused = focused
   m.pillGlass.active = m.top.active
@@ -401,6 +420,9 @@ sub paintGlassPill()
   end if
   if accent
     m.pillText.color = "0xFFFFFFFF"
+  else if focused and not pressed
+    m.pillGlass.tintColor = "0xF5F7FAFF"
+    m.pillText.color = "0x111318FF"
   else if m.top.active = true
     m.pillText.color = "0x111318FF"
   end if
@@ -421,23 +443,18 @@ sub paintGlassPill()
   m.pillGlyph.visible = (uri <> "")
   if uri <> "" then m.pillGlyph.uri = uri
   m.pillGlyph.blendColor = m.pillText.color
-  if uri <> "" and m.top.fontSize > 0
-    textW = pillLabelWidth(m.top.fontSize)
-    ' The triangle is 20 units wide inside its 44 unit box, starting 12 units in.
-    startX = Int((w - (20 + 22 + textW)) / 2)
-    m.pillGlyph.translation = [startX - 12, Int((h - 44) / 2)]
+  if uri <> ""
+    size = pillFontSize()
+    glyphBox = Int(size * 1.4)
+    k = glyphBox / 44.0
+    textW = pillLabelWidth(size)
+    ' The triangle is 20 units wide inside its 44 unit glyphBox, starting 12 units in (scaled by k).
+    gap = Int(22 * k)
+    startX = Int((w - (20 * k + gap + textW)) / 2)
+    m.pillGlyph.translation = [startX - Int(12 * k), Int((h - glyphBox) / 2)]
     m.pillText.horizAlign = "left"
-    m.pillText.width = w - startX - 42
-    m.pillText.translation = [startX + 42, 0]
-  else if uri <> ""
-    textW = Int(Len(m.top.label) * tvmTypeSize(32) * 0.54)
-    blockW = 28 + 12 + textW
-    startX = Int((w - blockW) / 2)
-    if startX < 28 then startX = 28
-    m.pillGlyph.translation = [startX, Int((h - 28) / 2)]
-    m.pillText.horizAlign = "left"
-    m.pillText.width = w - startX - 40
-    m.pillText.translation = [startX + 40, 0]
+    m.pillText.width = w - startX - Int(20 * k) - gap
+    m.pillText.translation = [startX + Int(20 * k) + gap, 0]
   else
     m.pillText.horizAlign = "center"
     m.pillText.width = w
