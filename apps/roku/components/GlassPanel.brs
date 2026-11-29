@@ -73,10 +73,18 @@ sub paint()
   end if
   if m.top.selected then m.rim.blendColor = "0xFFFFFFFF"
   m.rim.opacity = tvmGlassRimOpacity()
-  if m.top.focused then m.rim.opacity = 1.0
+  if not reduceT
+    if m.top.accent
+      m.rim.opacity = 0.26
+    else if m.top.focused
+      m.rim.opacity = 0.36
+    else if (m.shape = "pill" or m.shape = "tab") and not m.top.selected and not m.top.active
+      m.rim.opacity = 0.30
+    end if
+  end if
   m.glow.visible = m.top.focused
   if m.top.focused
-    m.glow.opacity = 0.98
+    m.glow.opacity = 0.95
     m.glow.blendColor = tvmFocus()
   end if
   m.shadow.opacity = 0.55

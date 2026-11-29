@@ -70,10 +70,7 @@ sub updateBackHint()
   screen = visibleScreen(m.stack)
   topLevel = screen.name = "home" or screen.name = "start" or screen.name = "live" or screen.name = "library"
   if screen.name = "account" and entry.kind <> "modal"
-    phase = ""
-    if m.accountNode <> invalid then phase = asText(m.accountNode.phase)
-    accountCanBack = (phase = "privacy" or phase = "signin_email" or phase = "signin_password" or phase = "forgot" or Left(phase, 9) = "register_")
-    topLevel = not accountCanBack
+    topLevel = true
   end if
   if screen.name = "catalog"
     nav = asText(aaGet(screen.params, "navId", ""))

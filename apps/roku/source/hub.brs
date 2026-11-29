@@ -31,22 +31,28 @@ function hubCapabilities() as Object
 end function
 
 function hubRegisterBody(clientId as String, name as String, model as String, appVersion as String, build as String) as String
-  body = { clientId: clientId, platform: "roku", name: name, appVersion: appVersion, capabilities: hubCapabilities() }
-  if model <> "" then body.model = model
-  if build <> "" then body.build = build
+  body = { "clientId": clientId, platform: "roku", name: name, "appVersion": appVersion, capabilities: hubCapabilities() }
+  if model <> "" then body["model"] = model
+  if build <> "" then body["build"] = build
   return FormatJson(body)
 end function
 
 ' nowPlaying: invalid, or { mediaId, title, positionSec, durationSec, profileId }.
 function hubPresenceBody(seq as Integer, state as String, nowPlaying as Dynamic) as String
-  body = { seq: seq, state: state, capabilities: hubCapabilities() }
-  if state <> "idle" and nowPlaying <> invalid then body.nowPlaying = nowPlaying
+  if state <> "idle" and nowPlaying <> invalid
+    body = { seq: seq, state: state, capabilities: hubCapabilities(), "nowPlaying": nowPlaying }
+  else
+    body = { seq: seq, state: state, capabilities: hubCapabilities() }
+  end if
   return FormatJson(body)
 end function
 
 function hubCommandBody(idempotencyKey as String, target as String, action as String, payload as Object, ttlSec as Integer) as String
-  body = { v: 1, idempotencyKey: idempotencyKey, target: target, action: action, ttlSec: ttlSec }
-  if payload <> invalid then body.payload = payload
+  if payload <> invalid
+    body = { v: 1, "idempotencyKey": idempotencyKey, target: target, action: action, "ttlSec": ttlSec, payload: payload }
+  else
+    body = { v: 1, "idempotencyKey": idempotencyKey, target: target, action: action, "ttlSec": ttlSec }
+  end if
   return FormatJson(body)
 end function
 

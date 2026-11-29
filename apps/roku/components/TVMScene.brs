@@ -112,6 +112,7 @@ sub init()
   m.devicePollTask = invalid
   m.devicePollCode = ""
   m.deviceTimer = invalid
+  m.deviceRetryTimer = invalid
   m.deviceClock = invalid
   m.deviceRefreshing = false
   m.waitingTimer = invalid
@@ -2053,8 +2054,11 @@ sub submitAccount()
   body.email = email
   body.password = password
   if isReg
-    body.displayName = m.accountName
-    if m.accountInviteCode.Trim() <> "" then body.inviteCode = m.accountInviteCode.Trim()
+    if m.accountInviteCode.Trim() <> ""
+      body = { email: email, password: password, "displayName": m.accountName, "inviteCode": m.accountInviteCode.Trim() }
+    else
+      body = { email: email, password: password, "displayName": m.accountName }
+    end if
     m.accountTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/register"), "POST", FormatJson(body), "onAccountRegisterDone")
     return
   end if
@@ -2252,6 +2256,7 @@ sub startResendCooldown(seconds = 60 as Integer)
     m.resendCooldownTimer.duration = 1
     m.resendCooldownTimer.repeat = true
     m.resendCooldownTimer.observeField("fire", "onResendCooldownTick")
+    m.top.appendChild(m.resendCooldownTimer)
   end if
   m.resendCooldownTimer.control = "stop"
   if seconds > 0 then m.resendCooldownTimer.control = "start"
@@ -2322,6 +2327,7 @@ sub startWaitingTimer(interval = 60 as Integer)
     m.waitingTimer = CreateObject("roSGNode", "Timer")
     m.waitingTimer.repeat = true
     m.waitingTimer.observeField("fire", "onWaitingTick")
+    m.top.appendChild(m.waitingTimer)
   end if
   m.waitingTimer.duration = interval
   m.waitingTimer.control = "start"
@@ -3730,13 +3736,91 @@ end sub
 ' renders the QR code and short URL + code on AccountScreen, polls every interval
 ' (backing off on slow_down and refreshing on expired), and stores only the session.
 
+sub saveCachedDeviceSession(dev as Object)
+  if dev = invalid or asText(aaGet(dev, "deviceCode", "")) = "" then return
+  nowSec = CreateObject("roDateTime").AsSeconds()
+  payload = {
+    "deviceCode": asText(aaGet(dev, "deviceCode", ""))
+    "userCode": asText(aaGet(dev, "userCode", ""))
+    "verifyUrl": asText(aaGet(dev, "verifyUrl", ""))
+    "verifyUrlComplete": asText(aaGet(dev, "verifyUrlComplete", ""))
+    "interval": Int(hubNum(aaGet(dev, "interval", 5)))
+    "expiresIn": Int(hubNum(aaGet(dev, "expiresIn", 600)))
+    "savedAt": nowSec
+  }
+  sec = registrySection()
+  sec.Write("deviceSignInSession", FormatJson(payload))
+  sec.Flush()
+end sub
+
+function loadCachedDeviceSession(minRemainingSec = 30 as Integer) as Dynamic
+  sec = registrySection()
+  if not sec.Exists("deviceSignInSession") then return invalid
+  raw = sec.Read("deviceSignInSession")
+  if raw = invalid or raw = "" then return invalid
+  parsed = ParseJson(raw)
+  if parsed = invalid or GetInterface(parsed, "ifAssociativeArray") = invalid then return invalid
+  dc = asText(aaGet(parsed, "deviceCode", ""))
+  uc = asText(aaGet(parsed, "userCode", ""))
+  vuc = asText(aaGet(parsed, "verifyUrlComplete", ""))
+  if Len(dc) <> 43 or uc = "" or vuc = "" then return invalid
+  savedAt = Int(hubNum(aaGet(parsed, "savedAt", 0)))
+  expiresIn = Int(hubNum(aaGet(parsed, "expiresIn", 600)))
+  nowSec = CreateObject("roDateTime").AsSeconds()
+  elapsed = nowSec - savedAt
+  if elapsed < 0 then elapsed = 0
+  remaining = expiresIn - elapsed
+  if remaining < minRemainingSec then return invalid
+  interval = Int(hubNum(aaGet(parsed, "interval", 5)))
+  if interval < 2 then interval = 5
+  return {
+    deviceCode: dc
+    userCode: uc
+    verifyUrl: asText(aaGet(parsed, "verifyUrl", "https://tvm-accounts.tvm-accounts.workers.dev/link"))
+    verifyUrlComplete: vuc
+    interval: interval
+    expiresIn: remaining
+  }
+end function
+
+sub clearCachedDeviceSession()
+  sec = registrySection()
+  if sec.Exists("deviceSignInSession")
+    sec.Delete("deviceSignInSession")
+    sec.Flush()
+  end if
+end sub
+
 sub startDeviceSignIn(force = false as Boolean)
   if not force and m.device <> invalid and asText(aaGet(m.device, "state", "")) = "loading" and m.deviceStartTask <> invalid and not m.deviceStartTask.done
     syncDeviceToAccountNode()
     return
   end if
   stopDevicePollTimer()
+  stopDeviceRetryTimer()
   m.devicePollCode = ""
+  if not force
+    cached = loadCachedDeviceSession(60)
+    if cached <> invalid
+      m.deviceStartRetries = 0
+      m.deviceRefreshing = false
+      m.device = {
+        deviceCode: cached.deviceCode
+        userCode: cached.userCode
+        verifyUrl: cached.verifyUrl
+        verifyUrlComplete: cached.verifyUrlComplete
+        interval: cached.interval
+        expiresIn: cached.expiresIn
+        state: "waiting"
+        note: "Waiting for you..."
+      }
+      syncDeviceToAccountNode()
+      m.deviceClock = CreateObject("roTimespan")
+      m.deviceClock.Mark()
+      startDevicePollTimer()
+      return
+    end if
+  end if
   refreshing = (m.deviceRefreshing = true)
   noteText = "Getting a code..."
   if refreshing then noteText = "Your code expired. Getting a new one..."
@@ -3800,11 +3884,29 @@ sub onDeviceStartDone(event as Object)
   if not isSameTask(task, m.deviceStartTask) or m.device = invalid then return
   if m.accountMode <> "phone" then return
   if not task.ok
-    ' One quiet retry before showing an error: the first request on a cold TV often loses to the TLS handshake.
+    ' One quiet retry before showing an error on network/TLS/5xx failures (never on 4xx/429 rate limits).
     if m.deviceStartRetries = invalid then m.deviceStartRetries = 0
-    if m.deviceStartRetries < 1
+    if m.deviceStartRetries < 1 and (task.statusCode <= 0 or task.statusCode >= 500)
       m.deviceStartRetries = m.deviceStartRetries + 1
       startDeviceSignIn(true)
+      return
+    end if
+    cached = loadCachedDeviceSession(15)
+    if cached <> invalid
+      m.deviceStartRetries = 0
+      m.deviceRefreshing = false
+      m.device.deviceCode = cached.deviceCode
+      m.device.userCode = cached.userCode
+      m.device.verifyUrl = cached.verifyUrl
+      m.device.verifyUrlComplete = cached.verifyUrlComplete
+      m.device.interval = cached.interval
+      m.device.expiresIn = cached.expiresIn
+      m.device.state = "waiting"
+      m.device.note = "Waiting for you..."
+      syncDeviceToAccountNode()
+      m.deviceClock = CreateObject("roTimespan")
+      m.deviceClock.Mark()
+      startDevicePollTimer()
       return
     end if
     m.deviceRefreshing = false
@@ -3812,9 +3914,11 @@ sub onDeviceStartDone(event as Object)
     m.device.note = tvmCleanAccountError(asText(aaGet(task.json, "error", task.error)), "Couldn't get a code. Check your connection or use email and password.")
     syncDeviceToAccountNode()
     stopDevicePollTimer()
+    startDeviceRetryTimer(30)
     return
   end if
   m.deviceStartRetries = 0
+  stopDeviceRetryTimer()
   json = task.json
   m.device.deviceCode = asText(aaGet(json, "deviceCode", ""))
   m.device.userCode = asText(aaGet(json, "userCode", ""))
@@ -3833,11 +3937,35 @@ sub onDeviceStartDone(event as Object)
     m.device.note = "Waiting for you..."
   end if
   m.deviceRefreshing = false
+  saveCachedDeviceSession(m.device)
   syncDeviceToAccountNode()
   if m.device.deviceCode = "" then return
   m.deviceClock = CreateObject("roTimespan")
   m.deviceClock.Mark()
   startDevicePollTimer()
+end sub
+
+sub startDeviceRetryTimer(delaySec = 30 as Integer)
+  if m.deviceRetryTimer = invalid
+    m.deviceRetryTimer = CreateObject("roSGNode", "Timer")
+    m.deviceRetryTimer.repeat = false
+    m.deviceRetryTimer.observeField("fire", "onDeviceRetryTick")
+    m.top.appendChild(m.deviceRetryTimer)
+  end if
+  m.deviceRetryTimer.control = "stop"
+  m.deviceRetryTimer.duration = delaySec
+  m.deviceRetryTimer.control = "start"
+end sub
+
+sub stopDeviceRetryTimer()
+  if m.deviceRetryTimer <> invalid then m.deviceRetryTimer.control = "stop"
+end sub
+
+sub onDeviceRetryTick()
+  if m.accountNode = invalid or m.stack = invalid or visibleScreen(m.stack).name <> "account" or m.accountNode.phase <> "phone" then return
+  if m.device = invalid or asText(aaGet(m.device, "state", "")) = "error"
+    startDeviceSignIn(true)
+  end if
 end sub
 
 sub startDevicePollTimer()
@@ -3846,6 +3974,7 @@ sub startDevicePollTimer()
     m.deviceTimer = CreateObject("roSGNode", "Timer")
     m.deviceTimer.repeat = true
     m.deviceTimer.observeField("fire", "onDevicePollTick")
+    m.top.appendChild(m.deviceTimer)
   end if
   m.deviceTimer.control = "stop"
   m.deviceTimer.duration = aaGet(m.device, "interval", 5)
@@ -3858,6 +3987,7 @@ end sub
 
 sub stopDeviceSignIn()
   stopDevicePollTimer()
+  stopDeviceRetryTimer()
   m.device = invalid
   m.deviceStartTask = invalid
   m.devicePollTask = invalid
@@ -3872,6 +4002,7 @@ sub onDevicePollTick()
   end if
   if m.deviceClock <> invalid and m.deviceClock.TotalSeconds() >= (aaGet(m.device, "expiresIn", 600) - 5)
     stopDevicePollTimer()
+    clearCachedDeviceSession()
     m.deviceRefreshing = true
     startDeviceSignIn(true)
     return
@@ -3880,7 +4011,7 @@ sub onDevicePollTick()
     if not m.devicePollTask.done then return
   end if
   m.devicePollCode = m.device.deviceCode
-  m.devicePollTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/device/poll"), "POST", FormatJson({ deviceCode: m.devicePollCode }), "onDevicePollDone")
+  m.devicePollTask = startApiRequest(joinCorePath(m.coreUrl, "/api/account/device/poll"), "POST", FormatJson({ "deviceCode": m.devicePollCode }), "onDevicePollDone")
 end sub
 
 sub onDevicePollDone(event as Object)
@@ -3912,6 +4043,7 @@ sub onDevicePollDone(event as Object)
     return
   else if code = 410 or err = "expired" or err = "expired_token" or err = "invalid" or code = 400
     stopDevicePollTimer()
+    clearCachedDeviceSession()
     m.deviceRefreshing = true
     startDeviceSignIn(true)
     return
@@ -3926,6 +4058,7 @@ sub onDevicePollDone(event as Object)
 end sub
 
 sub finishDeviceSignIn(json as Object)
+  clearCachedDeviceSession()
   token = asText(aaGet(json, "token", ""))
   if not isAccountToken(token)
     m.device.state = "error"

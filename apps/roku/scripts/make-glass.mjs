@@ -147,13 +147,13 @@ for (const [shape, w, h, radius] of [
     const d = roundedRect(x, y - 10, w, h, radius);
     return [black(0.28 * Math.exp(-(Math.max(0, d) ** 2) / (2 * 16 ** 2)))];
   }, 72);
-  // Crisp Windows-style 4px white focus ring sitting 3px outside the button/panel edge.
-  files[`${shape}-focus-glow.9.png`] = shapeImage((x, y, d) => [white(d > 2 && d < 9.5 ? smooth(2, 3.5, d) * (1 - smooth(7.5, 9.5, d)) * 0.98 : 0)], 48);
+  // Crisp Windows-style focus ring (0.18rem width, 0.14rem offset in tokens::kFocusRing colour).
+  files[`${shape}-focus-glow.9.png`] = shapeImage((x, y, d) => [white(d > 3.2 && d < 9.6 ? smooth(3.2, 4.4, d) * (1 - smooth(8.4, 9.6, d)) * 0.96 : 0)], 48);
 }
-// Crisp 4px white focus ring for posters (inset kept small so even compact tiles fit).
+// Crisp focus ring for posters and inputs (inset kept small so even compact tiles fit).
 files['focus-ring.9.png'] = nine(raster(96, 96, (x, y) => {
   const d = roundedRect(x - 16, y - 16, 64, 64, 24);
-  const ring = d > 1.5 && d < 7.5 ? smooth(1.5, 2.8, d) * (1 - smooth(6, 7.5, d)) : 0;
+  const ring = d > 2.2 && d < 7.8 ? smooth(2.2, 3.4, d) * (1 - smooth(6.6, 7.8, d)) : 0;
   return over([white(ring * 0.96)]);
 }), 42, 42);
 files['focus-glow.9.png'] = files['card-focus-glow.9.png'];

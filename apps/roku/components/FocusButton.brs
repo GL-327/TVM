@@ -321,15 +321,12 @@ end function
 
 function glassPillWidth() as Integer
   if m.top.pillWidth > 0 then return m.top.pillWidth
-  if m.top.fontSize > 0
-    ' Windows: 22 px of padding either side of a bare label; 29 px either side of a glyph, 9 px glyph, 11 px gap.
-    textW = pillLabelWidth(m.top.fontSize)
-    if m.top.iconUri <> invalid and m.top.iconUri <> "" then return textW + 154
-    return textW + 88
-  end if
-  size = tvmTypeSize(32)
-  w = Int(Len(m.top.label) * size * 0.56) + 92
-  if m.top.iconUri <> invalid and m.top.iconUri <> "" then w = w + 38
+  size = m.top.fontSize
+  if size <= 0 then size = 32
+  ' Windows: 22 px of padding either side of a bare label; 29 px either side of a glyph, 9 px glyph, 11 px gap.
+  textW = pillLabelWidth(size)
+  if m.top.iconUri <> invalid and m.top.iconUri <> "" then return textW + 154
+  w = textW + 88
   if w < 168 then w = 168
   return w
 end function
@@ -355,13 +352,13 @@ sub layoutGlassPill()
   m.pillGlass.height = h
   m.pillGlyph.width = 28
   m.pillGlyph.height = 28
+  size = m.top.fontSize
+  if size <= 0 then size = 32
   if m.top.fontSize > 0
     m.pillGlyph.width = 44
     m.pillGlyph.height = 44
-    m.pillText.font = tvmFont("semibold", m.top.fontSize)
-  else
-    m.pillText.font = tvmFont("semibold", tvmTypeSize(32))
   end if
+  m.pillText.font = tvmFont("semibold", size)
   m.pillText.width = w
   m.pillText.height = h
   m.pillText.translation = [0, 0]
@@ -405,7 +402,11 @@ sub paintGlassPill()
   end if
   if m.top.quiet = true and not focused and not accent and not m.top.active
     m.pillGlass.visible = false
-    m.pillText.color = tvmMuted()
+    if m.top.linkColor <> ""
+      m.pillText.color = m.top.linkColor
+    else
+      m.pillText.color = tvmMuted()
+    end if
   else
     ' Standalone secondary buttons show resting dark glass; quiet capsule tabs show plain text until focused/active.
     m.pillGlass.visible = (m.top.quiet <> true) or focused or pressed or accent or (m.top.active = true)

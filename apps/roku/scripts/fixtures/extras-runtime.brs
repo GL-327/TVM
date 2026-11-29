@@ -110,6 +110,7 @@ sub Main()
   m.response = { ok: false, status: 428, json: { error: "pending" } }
   pollPending = lcDevicePoll(pollCtx)
   check(pollPending.status = 428 and pollPending.json.state = "pending", "device poll pending mapped")
+  check(Instr(1, m.http.body, Chr(34) + "deviceCode" + Chr(34)) > 0, "device poll preserves camelCase deviceCode")
   m.response = { ok: false, status: 410, json: { error: "expired" } }
   pollExpired = lcDevicePoll(pollCtx)
   check(pollExpired.status = 410 and pollExpired.json.state = "expired", "device poll expired mapped")

@@ -107,9 +107,12 @@ function lcForgotPassword(ctx as Object) as Object
 end function
 
 function lcRegisterAccount(ctx as Object) as Object
-  body = { email: lcAaText(ctx.body, "email"), password: lcAaText(ctx.body, "password"), displayName: lcAaText(ctx.body, "displayName"), client: "TVM Roku" }
   inv = lcAaText(ctx.body, "inviteCode")
-  if inv <> "" then body.inviteCode = inv
+  if inv <> ""
+    body = { email: lcAaText(ctx.body, "email"), password: lcAaText(ctx.body, "password"), "displayName": lcAaText(ctx.body, "displayName"), client: "TVM Roku", "inviteCode": inv }
+  else
+    body = { email: lcAaText(ctx.body, "email"), password: lcAaText(ctx.body, "password"), "displayName": lcAaText(ctx.body, "displayName"), client: "TVM Roku" }
+  end if
   res = lcAccountsHttp(ctx, "/v1/register", "POST", body)
   if not res.ok
     if res.status = 400 and res.json <> invalid and lcAaText(res.json, "error") = "invalid_invite"
@@ -197,7 +200,7 @@ function lcDevicePoll(ctx as Object) as Object
   if Len(deviceCode) <> 43
     return { status: 400, json: { state: "error", error: "invalid" } }
   end if
-  res = lcAccountsHttp(ctx, "/v1/device/poll", "POST", { deviceCode: deviceCode }, false, 12000)
+  res = lcAccountsHttp(ctx, "/v1/device/poll", "POST", { "deviceCode": deviceCode }, false, 12000)
   if res.ok and res.json <> invalid
     session = lcAaText(res.json, "session", "")
     acc = lcAaGet(res.json, "account", invalid)

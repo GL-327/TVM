@@ -10,87 +10,115 @@
   <script type="text/brightscript" uri="TvmIntro.brs" />
   <children>
     <Group id="root" opacity="1">
-      <Rectangle id="backdrop" width="3840" height="2160" color="0x070A18FF" />
+      <!-- 1. Background: #071033 dark navy, then the 4K brand wash blooms in (0..650 ms) -->
+      <Rectangle id="backdrop" width="3840" height="2160" color="0x071033FF" />
       <Poster
         id="bgArt"
         width="3840"
         height="2160"
-        loadWidth="3840"
-        loadHeight="2160"
+        loadWidth="1920"
+        loadHeight="1080"
         loadDisplayMode="scaleToFill"
         uri="pkg:/images/intro/boot-bg-4k.png"
         opacity="0"
       />
-      <Group id="ringWrap" scaleRotateCenter="[1920, 994]" scale="[0.35, 0.35]" opacity="0">
-        <Poster
-          id="ringArt"
-          width="3840"
-          height="2160"
-          loadWidth="3840"
-          loadHeight="2160"
-          loadDisplayMode="scaleToFill"
-          uri="pkg:/images/intro/boot-ring-4k.png"
-        />
+
+      <!-- 2. Orbital trails & shooting star comet, drawn UNDER the letters so the comet passes behind M -->
+      <Group id="trailsUnder">
+        <Poster id="trailLower1" translation="[666, 1095]" width="1905" height="657" uri="pkg:/images/intro/boot-trail-lower-1-4k.png" opacity="0" />
+        <Poster id="trailLower2" translation="[666, 1095]" width="1905" height="657" uri="pkg:/images/intro/boot-trail-lower-2-4k.png" opacity="0" />
+        <Poster id="trailLower3" translation="[666, 1095]" width="1905" height="657" uri="pkg:/images/intro/boot-trail-lower-3-4k.png" opacity="0" />
+        <Poster id="trailLower4" translation="[666, 1095]" width="1905" height="657" uri="pkg:/images/intro/boot-trail-lower-4-4k.png" opacity="0" />
+        <Poster id="trailRight1" translation="[2808, 689]" width="366" height="637" uri="pkg:/images/intro/boot-trail-right-1-4k.png" opacity="0" />
+        <Poster id="trailRight2" translation="[2808, 689]" width="366" height="637" uri="pkg:/images/intro/boot-trail-right-2-4k.png" opacity="0" />
+        <Poster id="trailUpper1" translation="[1778, 558]" width="1101" height="319" uri="pkg:/images/intro/boot-trail-upper-1-4k.png" opacity="0" />
+        <Poster id="trailUpper2" translation="[1778, 558]" width="1101" height="319" uri="pkg:/images/intro/boot-trail-upper-2-4k.png" opacity="0" />
+        <Group id="cometWrap" translation="[950.9, 939.4]" opacity="0">
+          <Poster id="cometArt" width="320" height="320" uri="pkg:/images/intro/boot-comet-4k.png" />
+        </Group>
       </Group>
-      <Group id="logoWrap" scaleRotateCenter="[1920, 970]" scale="[0.84, 0.84]" opacity="0">
-        <Poster
-          id="logoArt"
-          width="3840"
-          height="2160"
-          loadWidth="3840"
-          loadHeight="2160"
-          loadDisplayMode="scaleToFill"
-          uri="pkg:/images/intro/boot-logo-4k.png"
-        />
+
+      <!-- 3. Letters T, V, M: outline traced, then solid fill with 61 px rise -->
+      <Group id="lettersGroup">
+        <Group id="tWrap" translation="[0, 61]">
+          <Poster id="outlineT" translation="[968, 850]" width="515" height="582" uri="pkg:/images/intro/boot-outline-t-4k.png" opacity="0" />
+          <Poster id="letterT" translation="[977, 859]" width="497" height="564" uri="pkg:/images/intro/boot-letter-t-4k.png" opacity="0" />
+        </Group>
+        <Group id="vWrap" translation="[0, 61]">
+          <Poster id="outlineV" translation="[1475, 850]" width="660" height="581" uri="pkg:/images/intro/boot-outline-v-4k.png" opacity="0" />
+          <Poster id="letterV" translation="[1484, 859]" width="642" height="563" uri="pkg:/images/intro/boot-letter-v-4k.png" opacity="0" />
+        </Group>
+        <Group id="mWrap" translation="[0, 61]">
+          <Poster id="outlineM" translation="[2130, 852]" width="657" height="579" uri="pkg:/images/intro/boot-outline-m-4k.png" opacity="0" />
+          <Poster id="letterM" translation="[2139, 861]" width="639" height="561" uri="pkg:/images/intro/boot-letter-m-4k.png" opacity="0" />
+        </Group>
       </Group>
-      <Label
-        id="tagLabel"
-        text="W  A  T  C  H"
-        translation="[0, 1340]"
-        width="3840"
-        height="80"
-        horizAlign="center"
-        vertAlign="center"
-        color="0xC8DCFFFF"
-        opacity="0"
-      />
-      <Label
-        id="skipHint"
-        text="Press OK to skip"
-        translation="[0, 1920]"
-        width="3840"
-        height="64"
-        horizAlign="center"
-        vertAlign="center"
-        color="0x9AA6B8FF"
-        opacity="0"
-      />
+
+      <!-- 4. Star arrival cross-flare & 4-point pinched star at [2918, 624] -->
+      <Group id="flareWrap" translation="[2178, 64]" scaleRotateCenter="[740, 560]" scale="[0.6, 0.6]" opacity="0">
+        <Poster id="flareArt" width="1480" height="1120" uri="pkg:/images/intro/boot-flare-4k.png" />
+      </Group>
+      <Group id="starWrap" translation="[2736, 398]" scaleRotateCenter="[182, 226]" scale="[0.0, 0.0]" opacity="0">
+        <Poster id="starArt" width="364" height="447" uri="pkg:/images/intro/boot-star-4k.png" />
+      </Group>
     </Group>
 
-    <Animation id="bgIn" duration="0.8" easeFunction="outCubic" optional="true">
+    <!-- Animations matching LogoReveal timings (native/src/ui/logo_reveal.cpp) -->
+    <Animation id="bgIn" duration="0.65" easeFunction="outCubic" optional="true">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="bgArt.opacity" />
     </Animation>
-    <Animation id="ringIn" delay="0.1" duration="1.25" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.35, 0.35], [1.38, 1.38]]" fieldToInterp="ringWrap.scale" />
-      <FloatFieldInterpolator key="[0.0, 0.3, 1.0]" keyValue="[0.0, 0.9, 0.0]" fieldToInterp="ringWrap.opacity" />
+
+    <Animation id="letterTIn" delay="0.28" duration="0.90" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.35, 0.72, 1.0]" keyValue="[0.0, 1.0, 0.65, 0.0]" fieldToInterp="outlineT.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.42, 1.0]" keyValue="[0.0, 0.15, 1.0]" fieldToInterp="letterT.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 0.42, 1.0]" keyValue="[[0.0, 61.0], [0.0, 61.0], [0.0, 0.0]]" fieldToInterp="tWrap.translation" />
     </Animation>
-    <Animation id="logoIn" delay="0.2" duration="0.95" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator key="[0.0, 0.65, 1.0]" keyValue="[[0.84, 0.84], [1.03, 1.03], [1.0, 1.0]]" fieldToInterp="logoWrap.scale" />
-      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="logoWrap.opacity" />
+
+    <Animation id="letterVIn" delay="0.45" duration="0.90" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.35, 0.72, 1.0]" keyValue="[0.0, 1.0, 0.65, 0.0]" fieldToInterp="outlineV.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.42, 1.0]" keyValue="[0.0, 0.15, 1.0]" fieldToInterp="letterV.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 0.42, 1.0]" keyValue="[[0.0, 61.0], [0.0, 61.0], [0.0, 0.0]]" fieldToInterp="vWrap.translation" />
     </Animation>
-    <Animation id="tagIn" delay="0.75" duration="0.65" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, 1340.0], [0.0, 1300.0]]" fieldToInterp="tagLabel.translation" />
-      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.92]" fieldToInterp="tagLabel.opacity" />
+
+    <Animation id="letterMIn" delay="0.62" duration="0.90" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.35, 0.72, 1.0]" keyValue="[0.0, 1.0, 0.65, 0.0]" fieldToInterp="outlineM.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.42, 1.0]" keyValue="[0.0, 0.15, 1.0]" fieldToInterp="letterM.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 0.42, 1.0]" keyValue="[[0.0, 61.0], [0.0, 61.0], [0.0, 0.0]]" fieldToInterp="mWrap.translation" />
     </Animation>
-    <Animation id="hintIn" delay="1.1" duration="0.45" easeFunction="outCubic" optional="true">
-      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.72]" fieldToInterp="skipHint.opacity" />
+
+    <Animation id="cometIn" delay="1.05" duration="1.40" easeFunction="linear" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.12, 0.90, 1.0]" keyValue="[0.0, 1.0, 1.0, 0.0]" fieldToInterp="cometWrap.opacity" />
+      <Vector2DFieldInterpolator
+        key="[0.000, 0.043, 0.087, 0.130, 0.174, 0.217, 0.261, 0.304, 0.348, 0.391, 0.435, 0.478, 0.522, 0.565, 0.609, 0.652, 0.696, 0.739, 0.783, 0.826, 0.870, 0.913, 0.957, 1.000]"
+        keyValue="[[950.9, 939.4], [950.0, 940.1], [943.1, 945.0], [924.7, 958.4], [888.8, 984.6], [830.6, 1029.0], [748.2, 1100.7], [648.8, 1215.9], [621.1, 1406.9], [839.8, 1531.4], [1164.0, 1546.6], [1557.7, 1495.8], [1998.4, 1380.2], [2371.0, 1242.8], [2670.2, 1138.2], [2867.1, 968.8], [2958.5, 790.7], [2930.2, 644.0], [2858.4, 562.5], [2815.8, 510.4], [2787.6, 477.4], [2767.2, 467.2], [2759.3, 464.3], [2758.2, 463.9]]"
+        fieldToInterp="cometWrap.translation"
+      />
+      <FloatFieldInterpolator key="[0.0, 0.08, 0.32, 1.0]" keyValue="[0.0, 0.0, 1.0, 1.0]" fieldToInterp="trailLower1.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.28, 0.45, 1.0]" keyValue="[0.0, 0.0, 1.0, 1.0]" fieldToInterp="trailLower2.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.42, 0.56, 1.0]" keyValue="[0.0, 0.0, 1.0, 1.0]" fieldToInterp="trailLower3.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.52, 0.64, 1.0]" keyValue="[0.0, 0.0, 1.0, 1.0]" fieldToInterp="trailLower4.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.64, 0.78, 1.0]" keyValue="[0.0, 0.0, 1.0, 1.0]" fieldToInterp="trailRight1.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.74, 0.92, 1.0]" keyValue="[0.0, 0.0, 1.0, 1.0]" fieldToInterp="trailRight2.opacity" />
     </Animation>
-    <Animation id="fadeOut" duration="0.38" easeFunction="outCubic" optional="true">
+
+    <Animation id="starIn" delay="2.38" duration="0.57" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.35, 1.0]" keyValue="[0.0, 1.0, 1.0]" fieldToInterp="starWrap.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 0.45, 0.72, 1.0]" keyValue="[[0.0, 0.0], [1.18, 1.18], [0.97, 0.97], [1.0, 1.0]]" fieldToInterp="starWrap.scale" />
+      <FloatFieldInterpolator key="[0.0, 0.45, 1.0]" keyValue="[0.0, 1.0, 0.0]" fieldToInterp="flareWrap.opacity" />
+      <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[0.6, 0.6], [1.18, 1.18], [0.85, 0.85]]" fieldToInterp="flareWrap.scale" />
+    </Animation>
+
+    <Animation id="upperIn" delay="2.45" duration="0.55" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 0.52, 1.0]" keyValue="[0.0, 1.0, 1.0]" fieldToInterp="trailUpper1.opacity" />
+      <FloatFieldInterpolator key="[0.0, 0.38, 1.0]" keyValue="[0.0, 0.0, 1.0]" fieldToInterp="trailUpper2.opacity" />
+    </Animation>
+
+    <Animation id="fadeOut" duration="0.42" easeFunction="outCubic" optional="true">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="root.opacity" />
     </Animation>
 
-    <Timer id="animTimer" duration="2.4" repeat="false" />
-    <Timer id="holdMaxTimer" duration="5.0" repeat="false" />
-    <Timer id="fadeTimer" duration="0.4" repeat="false" />
+    <Timer id="animTimer" duration="3.5" repeat="false" />
+    <Timer id="holdMaxTimer" duration="5.5" repeat="false" />
+    <Timer id="fadeTimer" duration="0.42" repeat="false" />
   </children>
 </component>

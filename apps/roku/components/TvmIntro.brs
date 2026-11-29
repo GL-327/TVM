@@ -1,25 +1,42 @@
-' Native 4K (3840x2160) startup sting for TVM. Uses GPU SceneGraph Animations
-' (all optional="true", non-repeating) so the render thread stays light.
+' Native 4K (3840x2160) LogoReveal shooting-star startup animation matching
+' Windows native/src/ui/logo_reveal.cpp & logo_geometry.h.
+' Uses GPU SceneGraph Animations (all optional="true", non-repeating).
 sub init()
   m.top.focusable = true
   m.root = m.top.findNode("root")
   m.bgArt = m.top.findNode("bgArt")
-  m.ringWrap = m.top.findNode("ringWrap")
-  m.logoWrap = m.top.findNode("logoWrap")
-  m.tagLabel = m.top.findNode("tagLabel")
-  m.skipHint = m.top.findNode("skipHint")
+  m.trailLower1 = m.top.findNode("trailLower1")
+  m.trailLower2 = m.top.findNode("trailLower2")
+  m.trailLower3 = m.top.findNode("trailLower3")
+  m.trailLower4 = m.top.findNode("trailLower4")
+  m.trailRight1 = m.top.findNode("trailRight1")
+  m.trailRight2 = m.top.findNode("trailRight2")
+  m.trailUpper1 = m.top.findNode("trailUpper1")
+  m.trailUpper2 = m.top.findNode("trailUpper2")
+  m.cometWrap = m.top.findNode("cometWrap")
+  m.tWrap = m.top.findNode("tWrap")
+  m.vWrap = m.top.findNode("vWrap")
+  m.mWrap = m.top.findNode("mWrap")
+  m.outlineT = m.top.findNode("outlineT")
+  m.outlineV = m.top.findNode("outlineV")
+  m.outlineM = m.top.findNode("outlineM")
+  m.letterT = m.top.findNode("letterT")
+  m.letterV = m.top.findNode("letterV")
+  m.letterM = m.top.findNode("letterM")
+  m.flareWrap = m.top.findNode("flareWrap")
+  m.starWrap = m.top.findNode("starWrap")
+
   m.bgIn = m.top.findNode("bgIn")
-  m.ringIn = m.top.findNode("ringIn")
-  m.logoIn = m.top.findNode("logoIn")
-  m.tagIn = m.top.findNode("tagIn")
-  m.hintIn = m.top.findNode("hintIn")
+  m.letterTIn = m.top.findNode("letterTIn")
+  m.letterVIn = m.top.findNode("letterVIn")
+  m.letterMIn = m.top.findNode("letterMIn")
+  m.cometIn = m.top.findNode("cometIn")
+  m.starIn = m.top.findNode("starIn")
+  m.upperIn = m.top.findNode("upperIn")
   m.fadeOut = m.top.findNode("fadeOut")
   m.animTimer = m.top.findNode("animTimer")
   m.holdMaxTimer = m.top.findNode("holdMaxTimer")
   m.fadeTimer = m.top.findNode("fadeTimer")
-
-  m.tagLabel.font = tvmFont("bold", 42)
-  m.skipHint.font = tvmFont("regular", 34)
 
   m.animTimer.observeField("fire", "onAnimDone")
   m.holdMaxTimer.observeField("fire", "beginFadeOut")
@@ -31,6 +48,7 @@ sub init()
 end sub
 
 sub start(arg = invalid as Dynamic)
+  if arg <> invalid then m.animFinished = false
   m.animFinished = false
   m.fading = false
   m.finished = false
@@ -39,12 +57,27 @@ sub start(arg = invalid as Dynamic)
 
   if tvmReduceMotion()
     m.bgArt.opacity = 1.0
-    m.ringWrap.opacity = 0.0
-    m.logoWrap.scale = [1.0, 1.0]
-    m.logoWrap.opacity = 1.0
-    m.tagLabel.translation = [0, 1300]
-    m.tagLabel.opacity = 0.92
-    m.skipHint.opacity = 0.0
+    m.trailLower1.opacity = 1.0
+    m.trailLower2.opacity = 1.0
+    m.trailLower3.opacity = 1.0
+    m.trailLower4.opacity = 1.0
+    m.trailRight1.opacity = 1.0
+    m.trailRight2.opacity = 1.0
+    m.trailUpper1.opacity = 1.0
+    m.trailUpper2.opacity = 1.0
+    m.cometWrap.opacity = 0.0
+    m.tWrap.translation = [0, 0]
+    m.vWrap.translation = [0, 0]
+    m.mWrap.translation = [0, 0]
+    m.outlineT.opacity = 0.0
+    m.outlineV.opacity = 0.0
+    m.outlineM.opacity = 0.0
+    m.letterT.opacity = 1.0
+    m.letterV.opacity = 1.0
+    m.letterM.opacity = 1.0
+    m.flareWrap.opacity = 0.0
+    m.starWrap.scale = [1.0, 1.0]
+    m.starWrap.opacity = 1.0
     m.animTimer.duration = 0.35
     m.animTimer.control = "start"
     m.holdMaxTimer.control = "start"
@@ -52,11 +85,13 @@ sub start(arg = invalid as Dynamic)
   end if
 
   m.bgIn.control = "start"
-  m.ringIn.control = "start"
-  m.logoIn.control = "start"
-  m.tagIn.control = "start"
-  m.hintIn.control = "start"
-  m.animTimer.duration = 2.4
+  m.letterTIn.control = "start"
+  m.letterVIn.control = "start"
+  m.letterMIn.control = "start"
+  m.cometIn.control = "start"
+  m.starIn.control = "start"
+  m.upperIn.control = "start"
+  m.animTimer.duration = 3.5
   m.animTimer.control = "start"
   m.holdMaxTimer.control = "start"
 end sub
@@ -90,10 +125,12 @@ sub finish()
   m.holdMaxTimer.control = "stop"
   m.fadeTimer.control = "stop"
   m.bgIn.control = "stop"
-  m.ringIn.control = "stop"
-  m.logoIn.control = "stop"
-  m.tagIn.control = "stop"
-  m.hintIn.control = "stop"
+  m.letterTIn.control = "stop"
+  m.letterVIn.control = "stop"
+  m.letterMIn.control = "stop"
+  m.cometIn.control = "stop"
+  m.starIn.control = "stop"
+  m.upperIn.control = "stop"
   m.fadeOut.control = "stop"
   m.top.visible = false
   m.top.done = true

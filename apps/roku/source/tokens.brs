@@ -51,7 +51,7 @@ function tvmFaint() as String
 end function
 
 function tvmFocus() as String
-  return tvmThemeColor("focus", "0xFFFFFFFF")
+  return tvmThemeColor("focus", "0xF5F5F5FF")
 end function
 
 function tvmAccentInk() as String

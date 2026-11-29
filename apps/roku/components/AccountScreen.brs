@@ -1,6 +1,6 @@
 ' Account gate for 10-foot TV: Screen T1 (QR code + short URL + 8-char code)
-' and Screen T3 one-field-per-step email/password fallback, plus waiting, paused,
-' email verify, terms acceptance, and plain-language Privacy & terms reader.
+' and Windows-matched Sign In (email/username -> password) and unified Create Account card,
+' plus waiting, paused, email verify, terms acceptance, and Privacy & terms reader.
 
 sub init()
   m.top.focusable = true
@@ -34,6 +34,18 @@ sub init()
   m.emailChipText = m.top.findNode("emailChipText")
   m.btnChipChange = m.top.findNode("btnChipChange")
 
+  m.regNameGroup = m.top.findNode("regNameGroup")
+  m.regNameCaption = m.top.findNode("regNameCaption")
+  m.regNameGlass = m.top.findNode("regNameGlass")
+  m.regNameRing = m.top.findNode("regNameRing")
+  m.regNameValue = m.top.findNode("regNameValue")
+
+  m.regEmailGroup = m.top.findNode("regEmailGroup")
+  m.regEmailCaption = m.top.findNode("regEmailCaption")
+  m.regEmailGlass = m.top.findNode("regEmailGlass")
+  m.regEmailRing = m.top.findNode("regEmailRing")
+  m.regEmailValue = m.top.findNode("regEmailValue")
+
   m.wellGroup = m.top.findNode("wellGroup")
   m.wellCaption = m.top.findNode("wellCaption")
   m.wellGlass = m.top.findNode("wellGlass")
@@ -42,6 +54,12 @@ sub init()
   m.wellHint = m.top.findNode("wellHint")
   m.wellHelper = m.top.findNode("wellHelper")
   m.wellError = m.top.findNode("wellError")
+
+  m.regInviteGroup = m.top.findNode("regInviteGroup")
+  m.regInviteCaption = m.top.findNode("regInviteCaption")
+  m.regInviteGlass = m.top.findNode("regInviteGlass")
+  m.regInviteRing = m.top.findNode("regInviteRing")
+  m.regInviteValue = m.top.findNode("regInviteValue")
 
   m.checkGroup = m.top.findNode("checkGroup")
   m.checkGlass = m.top.findNode("checkGlass")
@@ -66,6 +84,7 @@ sub init()
 
   m.bannerLabel = m.top.findNode("bannerLabel")
   m.subNoteLabel = m.top.findNode("subNoteLabel")
+  m.cardDivider = m.top.findNode("cardDivider")
 
   m.btnPrimary = m.top.findNode("btnPrimary")
   m.btnShowPass = m.top.findNode("btnShowPass")
@@ -97,71 +116,86 @@ sub init()
 end sub
 
 sub styleText()
-  m.phoneHeading.font = tvmFontScreenTitle()
+  m.phoneHeading.font = tvmFont("bold", 56)
   m.phoneHeading.color = tvmText()
-  m.phoneLead.font = tvmFontSecondary()
+  m.phoneLead.font = tvmFont("regular", 32)
   m.phoneLead.color = tvmMuted()
-  m.qrLoadingLabel.font = tvmFontMeta()
+  m.qrLoadingLabel.font = tvmFont("medium", 30)
   m.qrLoadingLabel.color = tvmMuted()
-  m.urlCaption.font = tvmFontSecondary()
+  m.urlCaption.font = tvmFont("regular", 30)
   m.urlCaption.color = tvmMuted()
-  m.codeLabel.font = tvmFontDisplay()
+  m.codeLabel.font = tvmFont("bold", 72)
   m.codeLabel.color = tvmGlassInk()
-  m.pollLabel.font = tvmFontSecondary()
+  m.pollLabel.font = tvmFont("regular", 30)
   m.pollLabel.color = tvmMuted()
-  m.phoneRightTitle.font = tvmFontLabel()
+  m.phoneRightTitle.font = tvmFont("bold", 44)
   m.phoneRightTitle.color = tvmText()
-  m.phoneRightBody.font = tvmFontSecondary()
+  m.phoneRightBody.font = tvmFont("regular", 30)
   m.phoneRightBody.color = tvmMuted()
-  m.phoneError.font = tvmFontMeta()
+  m.phoneError.font = tvmFont("regular", 28)
   m.phoneError.color = tvmDanger()
 
-  m.kickerLabel.font = tvmFontMeta()
+  m.kickerLabel.font = tvmFont("semibold", 24)
   m.kickerLabel.color = tvmMuted()
-  m.headingLabel.font = tvmFontScreenTitle()
+  m.headingLabel.font = tvmFont("bold", 52)
   m.headingLabel.color = tvmText()
-  m.ledeLabel.font = tvmFontSecondary()
+  m.ledeLabel.font = tvmFont("regular", 30)
   m.ledeLabel.color = tvmMuted()
-  m.emailChipText.font = tvmFontSecondary()
+  m.emailChipText.font = tvmFont("regular", 28)
   m.emailChipText.color = tvmText()
 
-  m.wellCaption.font = tvmFontMeta()
-  m.wellCaption.color = tvmMuted()
-  m.wellValue.font = tvmFontLabel()
+  m.regNameCaption.font = tvmFont("semibold", 27)
+  m.regNameCaption.color = tvmText()
+  m.regNameValue.font = tvmFont("regular", 30)
+  m.regNameValue.color = tvmText()
+
+  m.regEmailCaption.font = tvmFont("semibold", 27)
+  m.regEmailCaption.color = tvmText()
+  m.regEmailValue.font = tvmFont("regular", 30)
+  m.regEmailValue.color = tvmText()
+
+  m.wellCaption.font = tvmFont("semibold", 27)
+  m.wellCaption.color = tvmText()
+  m.wellValue.font = tvmFont("regular", 30)
   m.wellValue.color = tvmText()
-  m.wellHint.font = tvmFontMeta()
+  m.wellHint.font = tvmFont("regular", 24)
   m.wellHint.color = tvmFaint()
-  m.wellHelper.font = tvmFontMeta()
-  m.wellHelper.color = tvmMuted()
-  m.wellError.font = tvmFontMeta()
+  m.wellHelper.font = tvmFont("regular", 26)
+  m.wellHelper.color = tvmFaint()
+  m.wellError.font = tvmFont("regular", 26)
   m.wellError.color = tvmDanger()
 
-  m.checkMark.font = tvmFontLabel()
+  m.regInviteCaption.font = tvmFont("semibold", 27)
+  m.regInviteCaption.color = tvmText()
+  m.regInviteValue.font = tvmFont("regular", 30)
+  m.regInviteValue.color = tvmText()
+
+  m.checkMark.font = tvmFont("bold", 28)
   m.checkMark.color = "0xFFFFFFFF"
-  m.checkLabel.font = tvmFontLabel()
+  m.checkLabel.font = tvmFont("regular", 28)
   m.checkLabel.color = tvmText()
-  m.checkError.font = tvmFontMeta()
+  m.checkError.font = tvmFont("regular", 26)
   m.checkError.color = tvmDanger()
 
-  m.statusPillText.font = tvmFontSecondary()
+  m.statusPillText.font = tvmFont("regular", 28)
   m.statusPillText.color = tvmText()
 
-  m.readerBody.font = tvmFontSecondary()
+  m.readerBody.font = tvmFont("regular", 30)
   m.readerBody.color = tvmText()
-  m.readerPageLabel.font = tvmFontMeta()
+  m.readerPageLabel.font = tvmFont("regular", 26)
   m.readerPageLabel.color = tvmMuted()
   if m.resetUrlLabel <> invalid
-    m.resetUrlLabel.font = tvmFontLabel()
+    m.resetUrlLabel.font = tvmFont("regular", 28)
     m.resetUrlLabel.color = tvmText()
   end if
   if m.verifyPlainStatus <> invalid
-    m.verifyPlainStatus.font = tvmFontSecondary()
+    m.verifyPlainStatus.font = tvmFont("regular", 28)
     m.verifyPlainStatus.color = tvmText()
   end if
 
-  m.bannerLabel.font = tvmFontMeta()
+  m.bannerLabel.font = tvmFont("regular", 26)
   m.bannerLabel.color = tvmDanger()
-  m.subNoteLabel.font = tvmFontMeta()
+  m.subNoteLabel.font = tvmFont("regular", 26)
   m.subNoteLabel.color = tvmMuted()
 end sub
 
@@ -169,11 +203,17 @@ sub onPhase()
   phase = asText(m.top.phase)
   if phase <> m.lastPhase
     m.lastPhase = phase
+    m.top.focusKey = ""
     m.row = 0
     m.col = 0
     m.forgotNoteVisible = false
     if phase = "terms" or phase = "privacy" then m.pageIndex = 0
     if phase = "signin_password" then m.row = 1
+    if phase = "register_name" then m.row = 0
+    if phase = "register_email" then m.row = 1
+    if phase = "register_password" then m.row = 2
+    if phase = "register_invite" then m.row = 3
+    if phase = "register_terms" then m.row = 4
   end if
   paint()
   syncSpinner()
@@ -255,11 +295,16 @@ sub buildTermsPages()
 end sub
 
 sub hideAllCardControls()
+  m.kickerLabel.visible = false
   m.emailChipRow.visible = false
+  m.regNameGroup.visible = false
+  m.regEmailGroup.visible = false
   m.wellGroup.visible = false
+  m.regInviteGroup.visible = false
   m.checkGroup.visible = false
   m.statusPillRow.visible = false
   m.readerGroup.visible = false
+  m.cardDivider.visible = false
   if m.resetQr <> invalid then m.resetQr.visible = false
   if m.resetUrlLabel <> invalid then m.resetUrlLabel.visible = false
   if m.verifyPlainStatus <> invalid then m.verifyPlainStatus.visible = false
@@ -278,11 +323,15 @@ sub hideAllCardControls()
   for each btn in [m.btnUseForm, m.btnNewCode, m.btnPhonePrivacy, m.btnChipChange, m.btnPrimary, m.btnShowPass, m.btnForgot, m.btnPrevPage, m.btnNextPage, m.btnSecondary1, m.btnSecondary2, m.btnLink]
     btn.hasFocusStyle = false
     btn.active = false
-    btn.accent = false
     btn.disabled = false
     btn.hideDisabledHint = true
   end for
+  m.btnUseForm.accent = true
+  m.btnUseForm.accentColor = "0x2F6BFFF2"
+  m.regNameRing.visible = false
+  m.regEmailRing.visible = false
   m.wellRing.visible = false
+  m.regInviteRing.visible = false
   m.checkRing.visible = false
 end sub
 
@@ -291,13 +340,11 @@ function focusGrid() as Object
   phase = asText(m.top.phase)
   if phase = "checking" or phase = "" then return []
   if phase = "phone" then return [["btnUseForm"], ["btnNewCode"], ["btnPhonePrivacy"]]
-  if phase = "signin_email" then return [["well"], ["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"], ["btnLink"]]
-  if phase = "signin_password" then return [["chipChange"], ["well"], ["btnShowPass", "btnForgot"], ["btnPrimary"], ["btnSecondary1"]]
-  if phase = "register_name" then return [["well"], ["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"], ["btnLink"]]
-  if phase = "register_email" then return [["well"], ["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"]]
-  if phase = "register_password" then return [["well"], ["btnShowPass"], ["btnPrimary"], ["btnSecondary1"]]
-  if phase = "register_invite" then return [["well"], ["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"]]
-  if phase = "register_terms" then return [["check"], ["btnLink"], ["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"]]
+  if phase = "signin_email" then return [["well"], ["btnPrimary"], ["btnSecondary2"], ["btnSecondary1"], ["btnLink"]]
+  if phase = "signin_password" then return [["chipChange"], ["well", "btnShowPass"], ["btnPrimary"], ["btnForgot"], ["btnSecondary1"], ["btnLink"]]
+  if Left(phase, 9) = "register_"
+    return [["wellName"], ["wellEmail"], ["well", "btnShowPass"], ["wellInvite"], ["check", "btnLink"], ["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"]]
+  end if
   if phase = "waiting" or phase = "unreachable" then return [["btnPrimary"], ["btnSecondary1"], ["btnLink"]]
   if phase = "suspended" then return [["btnSecondary1"], ["btnLink"]]
   if phase = "check_inbox" or phase = "verify" then return [["btnPrimary"], ["btnSecondary1"], ["btnSecondary2"], ["btnLink"]]
@@ -335,9 +382,9 @@ sub paint()
     m.phoneGroup.visible = true
     m.cardGroup.visible = false
     m.card.width = 3040
-    m.card.height = 1620
+    m.card.height = 1420
     m.card.translation = [400, 320]
-    m.lockup.translation = [400, 176]
+    m.lockup.translation = [540, 376]
     paintPhonePhase(busy)
     grid = focusGrid()
     reconcileFocusId(grid, prevFocusId)
@@ -391,6 +438,11 @@ sub paintPhonePhase(busy as Boolean)
 
   pollState = asText(m.top.pollState)
   pollNote = asText(m.top.pollNote)
+  if pollState = "error" or pollState = "rate_limited"
+    m.qrLoadingLabel.text = "Code unavailable"
+  else
+    m.qrLoadingLabel.text = "Getting code..."
+  end if
   m.pollSpinner.visible = (pollState = "waiting" and not tvmReduceMotion())
   m.pollDot.visible = not m.pollSpinner.visible
   if pollState = "approved"
@@ -411,15 +463,16 @@ sub paintPhonePhase(busy as Boolean)
   m.phoneError.text = err
   m.phoneError.visible = (err <> "")
   m.btnUseForm.accent = true
+  m.btnUseForm.accentColor = "0x2F6BFFF2"
   m.btnNewCode.disabled = busy
 end sub
 
 sub paintSingleCardPhase(phase as String, busy as Boolean)
   wideReader = (phase = "terms" or phase = "privacy")
-  cardW = 2160
-  cardX = 840
-  innerX = 1000
-  innerW = 1840
+  cardW = 880
+  cardX = 1480
+  innerX = 1536
+  innerW = 768
   if wideReader
     cardW = 2480
     cardX = 680
@@ -427,9 +480,10 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
     innerW = 2160
   end if
   m.kickerLabel.translation = [innerX, 392]
+  m.kickerLabel.width = innerW
   m.headingLabel.translation = [innerX, 456]
   m.headingLabel.width = innerW
-  m.ledeLabel.translation = [innerX, 578]
+  m.ledeLabel.translation = [innerX, 530]
   m.ledeLabel.width = innerW
   m.ledeLabel.visible = true
 
@@ -437,139 +491,131 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
   signedAs = asText(m.top.signedAs)
   fieldError = asText(m.top.fieldError)
   banner = asText(m.top.status)
-  cardY = 300
-  cardH = 1480
+  cardY = 580
+  cardH = 920
 
   if phase = "checking"
-    m.kickerLabel.text = "TVM"
     m.headingLabel.text = "Checking your sign-in..."
     m.ledeLabel.text = "Just a moment."
-    cardH = 680
-    cardY = 740
+    cardH = 380
+    cardY = 890
   else if phase = "signin_email"
-    m.kickerLabel.text = "SIGN IN"
-    m.headingLabel.text = "Welcome back"
-    m.ledeLabel.text = "Enter your email address or username to continue."
+    m.headingLabel.text = "Sign in to TVM"
+    m.ledeLabel.text = "Enter your email or username to continue."
     m.wellGroup.visible = true
-    m.wellGroup.translation = [innerX, 704]
+    m.wellGroup.translation = [innerX, 606]
+    m.wellGlass.height = 96
+    m.wellRing.height = 120
     m.wellCaption.text = "Email or username"
-    paintWellValue(email, "Email or username", false, fieldError, "Used on your account")
-    placeButton(m.btnPrimary, innerX, 1020, innerW, "Continue", true, busy)
-    placeButton(m.btnSecondary1, innerX, 1196, innerW, "Sign in with phone instead", false, false)
-    placeButton(m.btnSecondary2, innerX, 1368, innerW, "New here? Create an account", false, false)
-    placeButton(m.btnLink, innerX, 1540, innerW, "Privacy & terms", false, false)
-    cardH = 1420
-    cardY = 320
+    paintWellValue(email, "you@example.com", fieldError, "")
+    errShift = 0
+    if fieldError <> "" then errShift = 44
+    placeButton(m.btnPrimary, innerX, 782 + errShift, innerW, 96, "Continue", true, busy, "")
+    placeButton(m.btnSecondary2, innerX, 898 + errShift, innerW, 60, "New here? Create an account", false, false, "0x7DA8FFFF")
+    placeButton(m.btnSecondary1, innerX, 962 + errShift, innerW, 60, "Sign in with phone instead", false, false, "0x7DA8FFFF")
+    m.cardDivider.visible = true
+    m.cardDivider.translation = [innerX, 1042 + errShift]
+    m.cardDivider.width = innerW
+    placeButton(m.btnLink, innerX, 1058 + errShift, innerW, 60, "Privacy & terms", false, false, "0xC4C4C4FF")
+    cardH = 860 + errShift
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "signin_password"
-    m.kickerLabel.text = "SIGN IN"
     m.headingLabel.text = "Enter your password"
     m.ledeLabel.visible = false
     m.emailChipRow.visible = true
-    m.emailChipRow.translation = [innerX, 590]
+    m.emailChipRow.translation = [innerX, 534]
     m.emailChipText.text = email
     m.btnChipChange.visible = true
     m.wellGroup.visible = true
-    m.wellGroup.translation = [innerX, 738]
+    m.wellGroup.translation = [innerX, 636]
+    m.wellGlass.height = 96
+    m.wellRing.height = 120
     m.wellCaption.text = "Password"
-    paintPasswordWell(fieldError, "Keep your password private")
-    placeButton(m.btnShowPass, innerX, 1044, 896, showPassLabel(), false, false)
-    placeButton(m.btnForgot, innerX + 944, 1044, 896, "Forgot password?", false, false)
-    if banner = "" and m.forgotNoteVisible then banner = "Ask the owner to reset it."
-    paintBanner(banner, innerX, 1200, innerW, m.forgotNoteVisible and fieldError = "")
+    paintPasswordWell(fieldError, "")
+    placeButton(m.btnShowPass, innerX + 616, 692, 136, 68, showPassLabel(), false, false, "0xC4C4C4FF")
+    errShift = 0
+    if fieldError <> "" then errShift = 44
     lbl = "Sign in"
     if busy then lbl = "Signing in..."
-    placeButton(m.btnPrimary, innerX, 1286, innerW, lbl, true, busy)
-    placeButton(m.btnSecondary1, innerX, 1464, innerW, "Sign in with phone instead", false, false)
-    cardH = 1360
-    cardY = 320
-  else if phase = "register_name"
-    m.kickerLabel.text = "CREATE ACCOUNT"
-    m.headingLabel.text = "Create an account"
-    m.ledeLabel.text = "The owner checks every new account by hand before turning it on."
+    placeButton(m.btnPrimary, innerX, 812 + errShift, innerW, 96, lbl, true, busy, "")
+    placeButton(m.btnForgot, innerX, 926 + errShift, innerW, 60, "Forgot password?", false, false, "0xC4C4C4FF")
+    if banner = "" and m.forgotNoteVisible then banner = "Ask the owner to reset it."
+    paintBanner(banner, innerX, 990 + errShift, innerW, m.forgotNoteVisible and fieldError = "")
+    noteShift = 0
+    if banner <> "" then noteShift = 44
+    placeButton(m.btnSecondary1, innerX, 992 + errShift + noteShift, innerW, 60, "Sign in with phone instead", false, false, "0x7DA8FFFF")
+    m.cardDivider.visible = true
+    m.cardDivider.translation = [innerX, 1068 + errShift + noteShift]
+    m.cardDivider.width = innerW
+    placeButton(m.btnLink, innerX, 1084 + errShift + noteShift, innerW, 60, "Privacy & terms", false, false, "0xC4C4C4FF")
+    cardH = 888 + errShift + noteShift
+    cardY = Int((2160 - cardH) / 2)
+  else if Left(phase, 9) = "register_"
+    m.headingLabel.text = "Create your account"
+    m.ledeLabel.text = "Access opens once the app owner approves you."
+
+    m.regNameGroup.visible = true
+    m.regNameGroup.translation = [innerX, 594]
+    paintAuxWell(m.regNameValue, asText(m.top.nameDetail), "Your name (optional)")
+
+    m.regEmailGroup.visible = true
+    m.regEmailGroup.translation = [innerX, 742]
+    paintAuxWell(m.regEmailValue, email, "you@example.com")
+
     m.wellGroup.visible = true
-    m.wellGroup.translation = [innerX, 728]
-    m.wellCaption.text = "Name (optional)"
-    paintWellValue(asText(m.top.nameDetail), "First name or nickname", false, fieldError, "What we'll show in the corner")
-    placeButton(m.btnPrimary, innerX, 1044, innerW, "Continue", true, busy)
-    placeButton(m.btnSecondary1, innerX, 1220, innerW, "I already have an account", false, false)
-    placeButton(m.btnSecondary2, innerX, 1392, innerW, "Sign in with phone instead", false, false)
-    placeButton(m.btnLink, innerX, 1564, innerW, "Privacy & terms", false, false)
-    cardH = 1440
-    cardY = 320
-  else if phase = "register_email"
-    m.kickerLabel.text = "CREATE ACCOUNT"
-    m.headingLabel.text = "Create an account"
-    m.ledeLabel.text = "Enter the email address you'll use to sign in."
-    m.wellGroup.visible = true
-    m.wellGroup.translation = [innerX, 728]
-    m.wellCaption.text = "Email"
-    paintWellValue(email, "you@example.com", false, fieldError, "Used only to sign in")
-    placeButton(m.btnPrimary, innerX, 1044, innerW, "Continue", true, busy)
-    placeButton(m.btnSecondary1, innerX, 1220, innerW, "Back", false, false)
-    placeButton(m.btnSecondary2, innerX, 1392, innerW, "I already have an account", false, false)
-    cardH = 1280
-    cardY = 320
-  else if phase = "register_password"
-    m.kickerLabel.text = "CREATE ACCOUNT"
-    m.headingLabel.text = "Choose a password"
-    m.ledeLabel.text = "Creating an account for " + email + "."
-    m.wellGroup.visible = true
-    m.wellGroup.translation = [innerX, 728]
+    m.wellGroup.translation = [innerX, 890]
+    m.wellGlass.height = 88
+    m.wellRing.height = 112
     m.wellCaption.text = "Password"
-    paintPasswordWell(fieldError, "Use at least 10 characters.")
-    placeButton(m.btnShowPass, innerX, 1044, 896, showPassLabel(), false, false)
-    placeButton(m.btnPrimary, innerX, 1220, innerW, "Continue", true, busy)
-    placeButton(m.btnSecondary1, innerX, 1396, innerW, "Back", false, false)
-    cardH = 1280
-    cardY = 320
-  else if phase = "register_invite"
-    m.kickerLabel.text = "CREATE ACCOUNT"
-    m.headingLabel.text = "Invite code (optional)"
-    m.ledeLabel.text = "If the owner gave you an invite code, enter it now. Otherwise just continue."
-    m.wellGroup.visible = true
-    m.wellGroup.translation = [innerX, 728]
-    m.wellCaption.text = "Invite code (optional)"
-    paintWellValue(asText(m.top.inviteDetail), "From the owner, if you have one", false, fieldError, "Skipped if left blank")
-    placeButton(m.btnPrimary, innerX, 1044, innerW, "Continue", true, busy)
-    placeButton(m.btnSecondary1, innerX, 1220, innerW, "Back", false, false)
-    placeButton(m.btnSecondary2, innerX, 1392, innerW, "I already have an account", false, false)
-    cardH = 1280
-    cardY = 320
-  else if phase = "register_terms"
-    m.kickerLabel.text = "CREATE ACCOUNT"
-    m.headingLabel.text = "Almost done"
-    m.ledeLabel.text = "The owner checks every new account by hand before turning it on."
+    passErr = ""
+    otherErr = fieldError
+    if phase = "register_password"
+      passErr = fieldError
+      otherErr = ""
+    end if
+    paintPasswordWell(passErr, "Use at least 10 characters.")
+    placeButton(m.btnShowPass, innerX + 616, 942, 136, 68, showPassLabel(), false, false, "0xC4C4C4FF")
+
+    m.regInviteGroup.visible = true
+    m.regInviteGroup.translation = [innerX, 1076]
+    paintAuxWell(m.regInviteValue, asText(m.top.inviteDetail), "From the owner, if you have one")
+
     m.checkGroup.visible = true
-    m.checkGroup.translation = [innerX, 736]
+    m.checkGroup.translation = [innerX, 1226]
     if m.top.termsAgreed = true
       m.checkBox.accent = true
+      m.checkBox.accentColor = "0x2F6BFFF2"
       m.checkMark.text = "✓"
     else
       m.checkBox.accent = false
       m.checkMark.text = ""
     end if
-    m.checkError.text = fieldError
-    m.checkError.visible = (fieldError <> "")
-    paintBanner(banner, innerX, 956, innerW, false)
-    placeButton(m.btnLink, innerX, 1016, innerW, "Privacy & terms", false, false)
+    m.checkError.text = otherErr
+    m.checkError.visible = (otherErr <> "")
+    placeButton(m.btnLink, innerX + 468, 1228, 300, 60, "Privacy & terms", false, false, "0x7DA8FFFF")
+
+    errShift = 0
+    if otherErr <> "" then errShift = 44
+    paintBanner(banner, innerX, 1304 + errShift, innerW, false)
+    banShift = 0
+    if banner <> "" then banShift = 44
     createLbl = "Create account"
     if busy then createLbl = "Creating account..."
-    placeButton(m.btnPrimary, innerX, 1192, innerW, createLbl, true, busy)
-    placeButton(m.btnSecondary1, innerX, 1368, innerW, "Back", false, false)
-    placeButton(m.btnSecondary2, innerX, 1540, innerW, "I already have an account", false, false)
-    cardH = 1420
-    cardY = 320
+    placeButton(m.btnPrimary, innerX, 1316 + errShift + banShift, innerW, 96, createLbl, true, busy, "")
+    placeButton(m.btnSecondary1, innerX, 1430 + errShift + banShift, innerW, 60, "I already have an account", false, false, "0x7DA8FFFF")
+    placeButton(m.btnSecondary2, innerX, 1492 + errShift + banShift, innerW, 60, "Sign in with phone instead", false, false, "0xC4C4C4FF")
+    cardH = 1296 + errShift + banShift
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "waiting"
-    m.kickerLabel.text = "PENDING"
     m.headingLabel.text = "You're on the list"
-    m.ledeLabel.text = "The owner checks new accounts by hand. You can close TVM; we'll let you in as soon as yours is switched on."
+    m.ledeLabel.text = "Your account is waiting for the app owner to approve it. This page checks automatically every minute."
     m.statusPillRow.visible = true
-    m.statusPillRow.translation = [innerX, 748]
+    m.statusPillRow.translation = [innerX, 640]
     m.statusDot.color = tvmWarning()
     m.statusPillText.text = pillWithEmail(signedAs, "Waiting for approval")
     if m.verifyPlainStatus <> invalid
       m.verifyPlainStatus.visible = true
-      m.verifyPlainStatus.translation = [innerX, 892]
+      m.verifyPlainStatus.translation = [innerX, 780]
       if m.top.emailVerified = true
         m.verifyPlainStatus.text = "Email verified"
         m.verifyPlainStatus.color = tvmSuccess()
@@ -580,128 +626,122 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
     end if
     chkLbl = "Check again"
     if busy then chkLbl = "Checking..."
-    placeButton(m.btnPrimary, innerX, 972, innerW, chkLbl, true, busy)
+    placeButton(m.btnPrimary, innerX, 840, innerW, 96, chkLbl, true, busy, "")
     m.subNoteLabel.visible = true
-    m.subNoteLabel.translation = [innerX, 1136]
+    m.subNoteLabel.translation = [innerX, 956]
     m.subNoteLabel.width = innerW
     note = asText(m.top.pollNote)
     if note = "" then note = "Checking automatically every minute"
     m.subNoteLabel.text = note
-    paintBanner(banner, innerX, 1200, innerW, true)
-    placeButton(m.btnSecondary1, innerX, 1280, innerW, "Sign out", false, false)
-    placeButton(m.btnLink, innerX, 1452, innerW, "Privacy & terms", false, false)
-    cardH = 1340
-    cardY = 320
+    paintBanner(banner, innerX, 1004, innerW, true)
+    placeButton(m.btnSecondary1, innerX, 1052, innerW, 60, "Sign out", false, false, "0xC4C4C4FF")
+    placeButton(m.btnLink, innerX, 1116, innerW, 60, "Privacy & terms", false, false, "0xC4C4C4FF")
+    cardH = 920
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "unreachable"
-    m.kickerLabel.text = "CONNECTION"
     m.headingLabel.text = "Accounts are unreachable"
     m.ledeLabel.text = "Your sign-in is saved. Check your connection and choose Check again."
     m.statusPillRow.visible = true
-    m.statusPillRow.translation = [innerX, 740]
+    m.statusPillRow.translation = [innerX, 620]
     m.statusDot.color = tvmWarning()
     m.statusPillText.text = pillWithEmail(signedAs, "Connection problem")
     chkLbl = "Check again"
     if busy then chkLbl = "Checking..."
-    placeButton(m.btnPrimary, innerX, 928, innerW, chkLbl, true, busy)
-    paintBanner(banner, innerX, 1100, innerW, true)
-    placeButton(m.btnSecondary1, innerX, 1188, innerW, "Sign out", false, false)
-    placeButton(m.btnLink, innerX, 1360, innerW, "Privacy & terms", false, false)
-    cardH = 1240
-    cardY = 320
+    placeButton(m.btnPrimary, innerX, 772, innerW, 96, chkLbl, true, busy, "")
+    paintBanner(banner, innerX, 888, innerW, true)
+    placeButton(m.btnSecondary1, innerX, 940, innerW, 60, "Sign out", false, false, "0xC4C4C4FF")
+    placeButton(m.btnLink, innerX, 1004, innerW, 60, "Privacy & terms", false, false, "0xC4C4C4FF")
+    cardH = 808
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "suspended"
-    m.kickerLabel.text = "PAUSED"
     m.headingLabel.text = "Your account is paused"
-    m.ledeLabel.text = "This account has been paused by the owner. Ask them to turn it back on if you still need access."
+    m.ledeLabel.text = "Ask the app owner to restore your access. You can sign out or switch accounts below."
     m.statusPillRow.visible = true
-    m.statusPillRow.translation = [innerX, 764]
+    m.statusPillRow.translation = [innerX, 636]
     m.statusDot.color = tvmDanger()
     m.statusPillText.text = pillWithEmail(signedAs, "Paused by the owner")
-    paintBanner(banner, innerX, 920, innerW, false)
-    placeButton(m.btnSecondary1, innerX, 988, innerW, "Sign out", false, false)
-    placeButton(m.btnLink, innerX, 1164, innerW, "Privacy & terms", false, false)
-    cardH = 1040
-    cardY = 320
+    paintBanner(banner, innerX, 780, innerW, false)
+    placeButton(m.btnSecondary1, innerX, 824, innerW, 96, "Sign out", true, false, "")
+    placeButton(m.btnLink, innerX, 940, innerW, 60, "Privacy & terms", false, false, "0xC4C4C4FF")
+    cardH = 744
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "check_inbox" or phase = "verify"
     addr = signedAs
     if addr = "" then addr = email
-    m.kickerLabel.text = "EMAIL CHECK"
     m.headingLabel.text = "Check your inbox"
     m.ledeLabel.text = "We sent a verification link to " + addr + ". Open the link in your email; TVM checks automatically every 5 seconds."
     cooldown = m.top.resendCooldown
     resendLbl = "Resend email"
     if cooldown > 0 then resendLbl = "Resend email (" + StrI(cooldown).Trim() + "s)"
-    paintBanner(banner, innerX, 736, innerW, true)
-    placeButton(m.btnPrimary, innerX, 824, innerW, resendLbl, true, busy or cooldown > 0)
-    placeButton(m.btnSecondary1, innerX, 996, innerW, "Use a different email", false, busy)
-    placeButton(m.btnSecondary2, innerX, 1168, innerW, "Sign out", false, busy)
-    placeButton(m.btnLink, innerX, 1340, innerW, "Privacy & terms", false, false)
-    cardH = 1240
-    cardY = 320
+    paintBanner(banner, innerX, 648, innerW, true)
+    placeButton(m.btnPrimary, innerX, 704, innerW, 96, resendLbl, true, busy or cooldown > 0, "")
+    placeButton(m.btnSecondary1, innerX, 820, innerW, 60, "Use a different email", false, busy, "0x7DA8FFFF")
+    placeButton(m.btnSecondary2, innerX, 884, innerW, 60, "Sign out", false, busy, "0xC4C4C4FF")
+    placeButton(m.btnLink, innerX, 948, innerW, 60, "Privacy & terms", false, false, "0xC4C4C4FF")
+    cardH = 752
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "forgot"
     addr = email
     if addr = "" then addr = signedAs
     linkDisplay = tvmFormatVerifyUrl(asText(m.top.resetUrl))
     if linkDisplay = "" then linkDisplay = "tvm-accounts.tvm-accounts.workers.dev/link"
-    m.kickerLabel.text = "PASSWORD RESET"
     m.headingLabel.text = "Check your inbox"
     m.ledeLabel.text = "If " + addr + " has an account, we sent a password reset link. Open the email link or visit the link page on your phone:"
     if m.resetQr <> invalid
       resetVal = asText(m.top.resetUrl)
       if resetVal = "" then resetVal = "https://tvm-accounts.tvm-accounts.workers.dev/link"
       m.resetQr.value = resetVal
-      m.resetQr.translation = [innerX, 744]
+      m.resetQr.translation = [innerX, 650]
       m.resetQr.visible = true
     end if
     if m.resetUrlLabel <> invalid
       m.resetUrlLabel.visible = true
-      m.resetUrlLabel.translation = [innerX + 388, 796]
-      m.resetUrlLabel.width = innerW - 388
+      m.resetUrlLabel.translation = [innerX + 372, 690]
+      m.resetUrlLabel.width = innerW - 372
       m.resetUrlLabel.text = linkDisplay + Chr(10) + "Scan with your phone's camera or check your email."
     end if
     cooldown = m.top.resendCooldown
     resendLbl = "Resend reset link"
     if cooldown > 0 then resendLbl = "Resend reset link (" + StrI(cooldown).Trim() + "s)"
-    paintBanner(banner, innerX, 1108, innerW, true)
-    placeButton(m.btnPrimary, innerX, 1192, innerW, resendLbl, true, busy or cooldown > 0)
-    placeButton(m.btnSecondary1, innerX, 1368, innerW, "Back to sign in", false, false)
-    cardH = 1280
-    cardY = 320
+    paintBanner(banner, innerX, 1020, innerW, true)
+    placeButton(m.btnPrimary, innerX, 1068, innerW, 96, resendLbl, true, busy or cooldown > 0, "")
+    placeButton(m.btnSecondary1, innerX, 1184, innerW, 60, "Back to sign in", false, false, "0x7DA8FFFF")
+    cardH = 988
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "terms"
-    m.kickerLabel.text = "BEFORE YOU START"
     m.headingLabel.text = "Accept the terms to continue"
     m.ledeLabel.text = termsMetaLine()
-    paintReader(innerX, 650, innerW)
-    paintBanner(banner, innerX, 1388, innerW, false)
+    paintReader(innerX, 610, innerW)
+    paintBanner(banner, innerX, 1348, innerW, false)
     agreeLbl = "I agree and continue"
     if busy then agreeLbl = "Saving..."
-    pageCtrlY = 1410
+    pageCtrlY = 1368
     if m.termsPages.Count() > 1
-      placeButton(m.btnPrevPage, innerX, pageCtrlY, 1056, "Previous page", false, m.pageIndex <= 0)
-      placeButton(m.btnNextPage, innerX + 1104, pageCtrlY, 1056, "Next page", false, m.pageIndex >= m.termsPages.Count() - 1)
-      placeButton(m.btnPrimary, innerX, 1582, innerW, agreeLbl, true, busy)
-      placeButton(m.btnSecondary1, innerX, 1754, innerW, "Sign out", false, false)
-      cardH = 1710
+      placeButton(m.btnPrevPage, innerX, pageCtrlY, 1056, 88, "Previous page", false, m.pageIndex <= 0, "")
+      placeButton(m.btnNextPage, innerX + 1104, pageCtrlY, 1056, 88, "Next page", false, m.pageIndex >= m.termsPages.Count() - 1, "")
+      placeButton(m.btnPrimary, innerX, 1484, innerW, 96, agreeLbl, true, busy, "")
+      placeButton(m.btnSecondary1, innerX, 1600, innerW, 64, "Sign out", false, false, "0xC4C4C4FF")
+      cardH = 1420
     else
-      placeButton(m.btnPrimary, innerX, 1430, innerW, agreeLbl, true, busy)
-      placeButton(m.btnSecondary1, innerX, 1602, innerW, "Sign out", false, false)
-      cardH = 1560
+      placeButton(m.btnPrimary, innerX, 1388, innerW, 96, agreeLbl, true, busy, "")
+      placeButton(m.btnSecondary1, innerX, 1504, innerW, 64, "Sign out", false, false, "0xC4C4C4FF")
+      cardH = 1320
     end if
-    cardY = 230
+    cardY = Int((2160 - cardH) / 2)
   else if phase = "privacy"
-    m.kickerLabel.text = "PRIVACY & TERMS"
-    m.headingLabel.text = "Terms of Service"
+    m.headingLabel.text = "Privacy & terms"
     m.ledeLabel.text = termsMetaLine()
-    paintReader(innerX, 650, innerW)
+    paintReader(innerX, 610, innerW)
     if m.termsPages.Count() > 1
-      placeButton(m.btnPrevPage, innerX, 1410, 1056, "Previous page", false, m.pageIndex <= 0)
-      placeButton(m.btnNextPage, innerX + 1104, 1410, 1056, "Next page", false, m.pageIndex >= m.termsPages.Count() - 1)
-      placeButton(m.btnPrimary, innerX, 1582, innerW, "Done", true, false)
-      cardH = 1540
+      placeButton(m.btnPrevPage, innerX, 1368, 1056, 88, "Previous page", false, m.pageIndex <= 0, "")
+      placeButton(m.btnNextPage, innerX + 1104, 1368, 1056, 88, "Next page", false, m.pageIndex >= m.termsPages.Count() - 1, "")
+      placeButton(m.btnPrimary, innerX, 1484, innerW, 96, "Done", true, false, "")
+      cardH = 1340
     else
-      placeButton(m.btnPrimary, innerX, 1430, innerW, "Done", true, false)
-      cardH = 1380
+      placeButton(m.btnPrimary, innerX, 1388, innerW, 96, "Done", true, false, "")
+      cardH = 1240
     end if
-    cardY = 230
+    cardY = Int((2160 - cardH) / 2)
   end if
 
   if m.card <> invalid
@@ -709,14 +749,22 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
     m.card.height = cardH
     m.card.translation = [cardX, cardY]
   end if
-  lockupY = cardY - 144
-  if lockupY < 72 then lockupY = 72
-  m.lockup.translation = [cardX, lockupY]
   shiftY = cardY - 320
+  m.lockup.translation = [innerX, cardY + 56]
   m.cardGroup.translation = [0, shiftY]
 end sub
 
-sub paintWellValue(value as String, placeholder as String, masked as Boolean, err as String, helper as String)
+sub paintAuxWell(labelNode as Object, value as String, placeholder as String)
+  if value <> ""
+    labelNode.text = value
+    labelNode.color = tvmText()
+  else
+    labelNode.text = placeholder
+    labelNode.color = tvmFaint()
+  end if
+end sub
+
+sub paintWellValue(value as String, placeholder as String, err as String, helper as String)
   if value <> ""
     m.wellValue.text = value
     m.wellValue.color = tvmText()
@@ -749,12 +797,14 @@ sub paintPasswordWell(err as String, helper as String)
       i = i + 1
     end while
   end if
-  paintWellValue(display, "Your password", true, err, helper)
+  placeholder = "Your password"
+  if Left(asText(m.top.phase), 9) = "register_" then placeholder = "At least 10 characters"
+  paintWellValue(display, placeholder, err, helper)
 end sub
 
 function showPassLabel() as String
-  if m.top.showPassword = true then return "Hide password"
-  return "Show password"
+  if m.top.showPassword = true then return "Hide"
+  return "Show"
 end function
 
 function pillWithEmail(email as String, statusWord as String) as String
@@ -802,12 +852,15 @@ sub paintBanner(text as String, x as Integer, y as Integer, w as Integer, soft a
   end if
 end sub
 
-sub placeButton(btn as Object, x as Integer, y as Integer, w as Integer, label as String, accent as Boolean, disabled as Boolean)
+sub placeButton(btn as Object, x as Integer, y as Integer, w as Integer, h as Integer, label as String, accent as Boolean, disabled as Boolean, linkColor as String)
   btn.visible = true
   btn.translation = [x, y]
   btn.pillWidth = w
+  btn.pillHeight = h
   btn.label = label
-  btn.accent = accent
+  btn.accent = accent and not disabled
+  btn.accentColor = "0x2F6BFFF2"
+  btn.linkColor = linkColor
   btn.disabled = disabled
   btn.hideDisabledHint = true
 end sub
@@ -816,6 +869,17 @@ sub applyFocusStyle(grid as Object)
   for each btn in [m.btnUseForm, m.btnNewCode, m.btnPhonePrivacy, m.btnChipChange, m.btnPrimary, m.btnShowPass, m.btnForgot, m.btnPrevPage, m.btnNextPage, m.btnSecondary1, m.btnSecondary2, m.btnLink]
     btn.hasFocusStyle = false
   end for
+  m.regNameGlass.focused = false
+  m.regNameRing.visible = false
+  m.regEmailGlass.focused = false
+  m.regEmailRing.visible = false
+  m.wellGlass.focused = false
+  m.wellRing.visible = false
+  m.regInviteGlass.focused = false
+  m.regInviteRing.visible = false
+  m.checkGlass.focused = false
+  m.checkRing.visible = false
+
   if grid.Count() = 0
     m.top.focusKey = ""
     return
@@ -833,19 +897,20 @@ sub applyFocusStyle(grid as Object)
   if focusedId = "btnNewCode" then m.btnNewCode.hasFocusStyle = true
   if focusedId = "btnPhonePrivacy" then m.btnPhonePrivacy.hasFocusStyle = true
   if focusedId = "chipChange" then m.btnChipChange.hasFocusStyle = true
+  if focusedId = "wellName"
+    m.regNameRing.visible = true
+  end if
+  if focusedId = "wellEmail"
+    m.regEmailRing.visible = true
+  end if
   if focusedId = "well"
-    m.wellGlass.focused = true
     m.wellRing.visible = true
-  else
-    m.wellGlass.focused = false
-    m.wellRing.visible = false
+  end if
+  if focusedId = "wellInvite"
+    m.regInviteRing.visible = true
   end if
   if focusedId = "check"
-    m.checkGlass.focused = true
     m.checkRing.visible = true
-  else
-    m.checkGlass.focused = false
-    m.checkRing.visible = false
   end if
   if focusedId = "btnPrimary" then m.btnPrimary.hasFocusStyle = true
   if focusedId = "btnShowPass" then m.btnShowPass.hasFocusStyle = true
@@ -855,21 +920,6 @@ sub applyFocusStyle(grid as Object)
   if focusedId = "btnSecondary1" then m.btnSecondary1.hasFocusStyle = true
   if focusedId = "btnSecondary2" then m.btnSecondary2.hasFocusStyle = true
   if focusedId = "btnLink" then m.btnLink.hasFocusStyle = true
-
-  ' Only the currently focused CTA button wears the vivid electric blue accent pill;
-  ' unfocused primary buttons drop their accent fill/rim so one item looks selected at a time.
-  if focusedId = "btnUseForm"
-    m.btnUseForm.accent = true
-    m.btnUseForm.accentColor = "0x2F6BFFF2"
-  else
-    m.btnUseForm.accent = false
-  end if
-  if focusedId = "btnPrimary" and not (m.btnPrimary.disabled = true)
-    m.btnPrimary.accent = true
-    m.btnPrimary.accentColor = "0x2F6BFFF2"
-  else
-    m.btnPrimary.accent = false
-  end if
 end sub
 
 sub emit(kind as String)
@@ -887,14 +937,14 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if phase = "privacy"
       emit("closePrivacy")
       return true
-    else if phase = "signin_email" or phase = "register_name"
+    else if phase = "signin_email"
       emit("backToPhone")
       return true
     else if phase = "signin_password"
       emit("backToEmail")
       return true
-    else if phase = "register_email" or phase = "register_password" or phase = "register_invite" or phase = "register_terms"
-      emit("prevStep")
+    else if Left(phase, 9) = "register_"
+      emit("backToSignin")
       return true
     end if
     return false
@@ -962,11 +1012,12 @@ sub activateFocused(focusedId as String, phase as String)
   if focusedId = "btnNewCode" then emit("refreshCode")
   if focusedId = "btnPhonePrivacy" or focusedId = "btnLink" then emit("openPrivacy")
   if focusedId = "chipChange" then emit("backToEmail")
+  if focusedId = "wellName" then emit("editName")
+  if focusedId = "wellEmail" then emit("editEmail")
+  if focusedId = "wellInvite" then emit("editInvite")
   if focusedId = "well"
     if phase = "signin_email" or phase = "register_email" then emit("editEmail")
-    if phase = "signin_password" or phase = "register_password" then emit("editPassword")
-    if phase = "register_name" then emit("editName")
-    if phase = "register_invite" then emit("editInvite")
+    if phase = "signin_password" or Left(phase, 9) = "register_" then emit("editPassword")
   end if
   if focusedId = "check" then emit("toggleTermsAgree")
   if focusedId = "btnShowPass" then emit("toggleShowPassword")
@@ -982,9 +1033,9 @@ sub activateFocused(focusedId as String, phase as String)
     paint()
   end if
   if focusedId = "btnPrimary"
-    if phase = "signin_email" or phase = "register_name" or phase = "register_email" or phase = "register_password" or phase = "register_invite"
+    if phase = "signin_email"
       emit("nextStep")
-    else if phase = "signin_password" or phase = "register_terms"
+    else if phase = "signin_password" or Left(phase, 9) = "register_"
       emit("submit")
     else if phase = "waiting" or phase = "unreachable"
       emit("recheck")
@@ -1001,10 +1052,8 @@ sub activateFocused(focusedId as String, phase as String)
   if focusedId = "btnSecondary1"
     if phase = "signin_email" or phase = "signin_password"
       emit("backToPhone")
-    else if phase = "register_name"
+    else if Left(phase, 9) = "register_"
       emit("backToSignin")
-    else if phase = "register_email" or phase = "register_password" or phase = "register_invite" or phase = "register_terms"
-      emit("prevStep")
     else if phase = "waiting" or phase = "unreachable" or phase = "suspended" or phase = "terms"
       emit("signout")
     else if phase = "check_inbox" or phase = "verify"
@@ -1016,10 +1065,8 @@ sub activateFocused(focusedId as String, phase as String)
   if focusedId = "btnSecondary2"
     if phase = "signin_email"
       emit("startRegister")
-    else if phase = "register_name"
+    else if Left(phase, 9) = "register_"
       emit("backToPhone")
-    else if phase = "register_email" or phase = "register_invite" or phase = "register_terms"
-      emit("backToSignin")
     else if phase = "check_inbox" or phase = "verify"
       emit("signout")
     end if

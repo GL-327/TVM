@@ -181,9 +181,12 @@ function playerSnapshot() as Object
   state = asText(p.playState)
   if state <> "playing" and state <> "paused" then return { state: "idle", nowPlaying: invalid }
   media = asText(p.mediaId)
-  np = { mediaId: media, title: asText(p.streamTitle), positionSec: Int(hubNum(p.playPosition)), profileId: asText(m.top.profileId) }
-  if hubNum(p.playDuration) > 0 then np.durationSec = Int(hubNum(p.playDuration))
-  return { state: state, nowPlaying: np }
+  if hubNum(p.playDuration) > 0
+    np = { "mediaId": media, title: asText(p.streamTitle), "positionSec": Int(hubNum(p.playPosition)), "durationSec": Int(hubNum(p.playDuration)), "profileId": asText(m.top.profileId) }
+  else
+    np = { "mediaId": media, title: asText(p.streamTitle), "positionSec": Int(hubNum(p.playPosition)), "profileId": asText(m.top.profileId) }
+  end if
+  return { state: state, "nowPlaying": np }
 end function
 
 sub sendPresence()

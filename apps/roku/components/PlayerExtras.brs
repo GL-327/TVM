@@ -251,7 +251,7 @@ sub rememberPlayerSubtitle(trackId as String, off as Boolean)
     end for
   end if
   m.subtitleChosen = true
-  m.subtitlePrefTask = playerExtrasTask("/api/prefs", "onSubtitleRemembered", "PUT", FormatJson({ subtitleLanguage: language }))
+  m.subtitlePrefTask = playerExtrasTask("/api/prefs", "onSubtitleRemembered", "PUT", FormatJson({ "subtitleLanguage": language }))
 end sub
 
 sub onSubtitleRemembered()

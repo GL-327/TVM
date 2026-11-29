@@ -935,7 +935,7 @@ sub onPairAction()
     panel.message = "Sending..."
     syncApiState()
     m.pairDecision = kind
-    body = FormatJson({ userCode: code })
+    body = FormatJson({ "userCode": code })
     m.pairTask = startApiRequest(hubUrl(m.top.coreUrl, "/pair/" + kind), "POST", body, "onPairDecisionDone")
   end if
 end sub

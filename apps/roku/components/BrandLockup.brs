@@ -24,12 +24,18 @@ sub layout()
     m.top.height = 86
   else
     m.mark.visible = true
-    m.mark.width = 134
-    m.mark.height = 134
+    m.mark.width = 56
+    m.mark.height = 56
     m.mark.translation = [0, 0]
-    m.word.visible = false
-    m.word.text = ""
-    m.top.width = 134
-    m.top.height = 134
+    m.word.visible = true
+    m.word.text = "TVM"
+    m.word.color = tvmText()
+    m.word.font = tvmFont("bold", 34)
+    m.word.translation = [74, 0]
+    m.word.width = 160
+    m.word.height = 56
+    m.word.vertAlign = "center"
+    m.top.width = 234
+    m.top.height = 56
   end if
 end sub

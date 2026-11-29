@@ -3,6 +3,37 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.12",
+      "date": "2026-11-29",
+      "title": "Roku start-up in 4K",
+      "highlights": [
+        "The Roku start-up animation is redrawn in 4K with the TVM mark tracing in and a comet finish."
+      ],
+      "changes": [
+        {
+          "area": "Home",
+          "text": "The start-up animation on Roku is redrawn in 4K, with the letters tracing in and a shooting-star finish.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The start-up animation stops at once when you press a remote key or when Reduce Motion is on.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.11",
       "date": "2026-11-29",
       "title": "Roku opens again",

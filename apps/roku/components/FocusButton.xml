@@ -23,6 +23,7 @@
     <!-- Exact label size in canvas units (0 keeps the TV-legible default) and the label size the Windows buttons use. -->
     <!-- Resting glass colour for a button over a picture or the Bloom background (empty keeps the default smoke). -->
     <field id="plateTint" type="string" value="" onChange="paintGlassPill" />
+    <field id="linkColor" type="string" value="" onChange="paintGlassPill" />
     <field id="fontSize" type="integer" value="0" onChange="layout" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
