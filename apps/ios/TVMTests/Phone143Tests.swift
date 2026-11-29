@@ -92,6 +92,22 @@ final class Phone143Tests: XCTestCase {
         XCTAssertEqual(cached.first?.stream.releaseId, "c")
     }
 
+    func testStarvedAndSquashedVersionsGoLast() {
+        let starved = stream("Film 2160p WEB-DL HEVC English 4.2 GB.mkv", "s")
+        let good1080 = stream("Film 1080p BluRay AVC English 12 GB.mkv", "g")
+        let first = TVMVersions.rankForPhone([starved, good1080], prefs: TVMPrefs(), originalLanguage: "eng", runtime: 7200, maxHeight: 2160)
+        XCTAssertEqual(first.map { $0.stream.releaseId }, ["g", "s"])
+        let healthy = stream("Film 2160p WEB-DL HEVC English 18 GB.mkv", "h")
+        let second = TVMVersions.rankForPhone([good1080, healthy], prefs: TVMPrefs(), originalLanguage: "eng", runtime: 7200, maxHeight: 2160)
+        XCTAssertEqual(second.map { $0.stream.releaseId }, ["h", "g"])
+        let sbs = stream("Film 2160p BluRay HEVC English 3D HSBS 40 GB.mkv", "d")
+        let boxed = stream("Film 1080p BluRay AVC English 4x3 12 GB.mkv", "b")
+        let flat = stream("Film 720p WEB-DL AVC English 3 GB.mkv", "f")
+        let odd = TVMVersions.rankForPhone([sbs, boxed, flat], prefs: TVMPrefs(), originalLanguage: "eng", runtime: 7200, maxHeight: 2160)
+        XCTAssertEqual(odd.first?.stream.releaseId, "f")
+        XCTAssertTrue(TVMVersions.oddFrame("Film 3D HSBS"))
+    }
+
     func testWebhookValidation() {
         XCTAssertNil(TVMWebhook.parseEvent(["event": "invalid", "id": "tt123"]))
         XCTAssertNil(TVMWebhook.parseEvent(["event": "play", "id": "../private"]))

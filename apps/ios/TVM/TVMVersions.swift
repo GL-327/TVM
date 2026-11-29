@@ -81,12 +81,26 @@ struct VersionInfo: Equatable {
 struct RankedVersion {
     var stream: PremiumStream
     var version: VersionInfo
+    var look: Int = 0
 }
 
 /// Source inspection, capability matching, and version ranking.
 /// Direct port of apps/core/src/providers/versions.ts and TvmVersions.kt.
 enum TVMVersions {
     static let poorReleasePattern = #"\b(?:cam|hdcam|camrip|telesync|telecine|hdts|hdtc|tsrip|ts|tc|screener|dvdscr|dvdscreener|scr|workprint)\b"#
+    /// 3D, pan-and-scan and 4:3 releases look squashed or boxed on a normal screen.
+    static let oddFramePattern = #"\b(?:3d|h[ ._-]?sbs|half[ ._-]?(?:sbs|ou|tab)|full[ ._-]?sbs|sbs|h[ ._-]?ou|pan[ ._-]?(?:and|&)[ ._-]?scan|full[ ._-]?screen|4[ ._:x]3)\b"#
+
+    /// Below these bitrates an encode looks grainy and blocky, whatever its resolution says.
+    static func starvedBitrate(_ version: VersionInfo) -> Bool {
+        let height = version.height ?? 1080
+        let floor: Double = height >= 2000 ? 10 : height >= 1000 ? 4 : height >= 700 ? 2 : 0
+        guard let rate = version.bitrateMbps else { return false }
+        return rate < floor
+    }
+
+    static func oddFrame(_ label: String) -> Bool { matches(label, oddFramePattern) }
+
     static let upscaledPattern = #"\b(?:up[ ._-]?scal(?:e[ds]?|ing)|aius|ups|re[ ._-]?grad(?:e[ds]?|ing))\b"#
 
     private static let iso: [String: String] = [
@@ -375,7 +389,8 @@ enum TVMVersions {
                 continue
             }
             if seen.insert(v.id).inserted {
-                eligible.append(RankedVersion(stream: stream, version: v))
+                let look = (oddFrame("\(stream.title) \(stream.details)") ? 2 : 0) + (starvedBitrate(v) ? 1 : 0)
+                eligible.append(RankedVersion(stream: stream, version: v, look: look))
             }
         }
         eligible.sort { left, right in
@@ -383,6 +398,10 @@ enum TVMVersions {
             let b = right.version
             let ma = match(a), mb = match(b)
             if ma != mb { return mb < ma }
+            // Squashed or starved encodes go after every version that looks right, even a lower resolution one.
+            let la = prefs.quality == "saver" ? left.look >> 1 : left.look
+            let lb = prefs.quality == "saver" ? right.look >> 1 : right.look
+            if la != lb { return la < lb }
             if prefs.quality == "saver" {
                 let sa = a.sizeBytes ?? Int64.max
                 let sb = b.sizeBytes ?? Int64.max

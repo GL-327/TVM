@@ -81,4 +81,22 @@ class TvmEngine14Test {
         assertEquals("exoplayer", PlaybackClient.parse(JSONObject("""{"player":"exoplayer","hevc":false,"maxHeight":720,"mkv":false}"""))!!.player)
         assertNull(PlaybackClient.parse(JSONObject("""{"player":"invalid"}""")))
     }
+
+    @Test fun starvedAndSquashedVersionsGoLast() {
+        val starved = stream("Film 2160p WEB-DL x265 English 4.2 GB", "a".repeat(40))
+        val good1080 = stream("Film 1080p BluRay x264 English 12 GB", "b".repeat(40))
+        val rows = TvmVersions.rankVersions(listOf(starved, good1080), TvmPrefs(), "eng", 7200.0, 2160)
+        assertEquals(listOf(good1080, starved), rows.map { it.stream })
+
+        val healthy4k = stream("Film 2160p WEB-DL x265 English 18 GB", "c".repeat(40))
+        val rows4k = TvmVersions.rankVersions(listOf(good1080, healthy4k), TvmPrefs(), "eng", 7200.0, 2160)
+        assertEquals(listOf(healthy4k, good1080), rows4k.map { it.stream })
+
+        val sbs = stream("Film 2160p BluRay x265 English 3D HSBS 40 GB", "d".repeat(40))
+        val boxed = stream("Film 1080p BluRay x264 English 4x3 12 GB", "e".repeat(40))
+        val flat = stream("Film 720p WEB-DL x264 English 3 GB", "f".repeat(40))
+        val odd = TvmVersions.rankVersions(listOf(sbs, boxed, flat), TvmPrefs(), "eng", 7200.0, 2160)
+        assertEquals(flat, odd[0].stream)
+        assertTrue(TvmVersions.oddFrame("Film 3D HSBS"))
+    }
 }

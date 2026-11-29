@@ -285,8 +285,37 @@ function lcRokuHdrSupported(hdr as Dynamic, client as Object) as Boolean
   return lcAaBool(display, "Hdr10")
 end function
 
+' 3D, pan-and-scan and 4:3 releases look squashed or boxed on a normal screen.
+function lcOddFrame(label as String) as Boolean
+  return CreateObject("roRegex", "\b(?:3d|h[ ._-]?sbs|half[ ._-]?(?:sbs|ou|tab)|full[ ._-]?sbs|sbs|h[ ._-]?ou|pan[ ._-]?(?:and|&)[ ._-]?scan|full[ ._-]?screen|4[ ._:x]3)\b", "i").IsMatch(label)
+end function
+
+' Below these bitrates an encode looks grainy and blocky, whatever its resolution says.
+function lcStarvedBitrate(version as Object) as Boolean
+  if version.bitrateMbps = invalid then return false
+  height = version.height
+  if height <= 0 then height = 1080
+  floor = 0
+  if height >= 2000
+    floor = 10
+  else if height >= 1000
+    floor = 4
+  else if height >= 700
+    floor = 2
+  end if
+  return version.bitrateMbps < floor
+end function
+
 function lcVersionBefore(a as Object, b as Object, saver as Boolean) as Boolean
   if a.languageMatch <> b.languageMatch then return a.languageMatch
+  ' Squashed or starved encodes go after every version that looks right, even a lower resolution one.
+  aLook = a.look
+  bLook = b.look
+  if saver
+    aLook = aLook \ 2
+    bLook = bLook \ 2
+  end if
+  if aLook <> bLook then return aLook < bLook
   aHeight = a.version.height
   if aHeight <= 0 then aHeight = 1080
   bHeight = b.version.height
@@ -328,6 +357,9 @@ function lcRankVersions(streams as Object, original as String, runtime as Intege
     both = CreateObject("roRegex", "(?:^|[^a-z])(?:multi|dual)(?:$|[^a-z])", "i").IsMatch(rawTitle)
     explicitDub = CreateObject("roRegex", "(?:^|[^a-z])(?:dub(?:bed)?|fandub)(?:$|[^a-z])", "i").IsMatch(rawTitle) and not both
     dubOnly = original <> "" and prefLang = "original" and ((v.languages.Count() > 0 and not lcIncludes(v.languages, original)) or (v.languages.Count() = 0 and explicitDub))
+    row.look = 0
+    if lcOddFrame(rawTitle) then row.look = 2
+    if lcStarvedBitrate(v) then row.look = row.look + 1
     row.languageMatch = preferred <> "" and (lcIncludes(v.languages, preferred) or (v.languages.Count() = 0 and not explicitDub and preferred = "eng"))
     native = (v.codec <> "hevc" or lcAaBool(client, "hevc", true)) and (row.container <> "mkv" or lcAaBool(client, "mkv", true))
     if v.id <> "" and not seen.DoesExist(v.id) and capHeight <= cap and not row.lowQuality and not dubOnly and native and v.codec <> "unsupported" and row.container <> "unsupported" and not ((skipUpscale or quality = "original") and v.upscaled)

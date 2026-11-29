@@ -138,6 +138,12 @@ sub Main()
   first.name = "PM" : second.title = first.title : second.cached = true
   ranked = lcRankVersions([first, second], "eng", 7200, {}, {})
   expect(ranked[0].version.cached, "cached copy wins otherwise equal versions")
+  ranked = lcRankVersions([release(14, "2160p HEVC WEB-DL eng 4.2 GB"), release(15, "1080p H264 BluRay eng 12 GB")], "eng", 7200, {}, {})
+  expect(ranked[0].version.height = 1080, "a starved 4K encode loses to a healthy 1080p one")
+  ranked = lcRankVersions([release(16, "1080p H264 BluRay eng 12 GB"), release(17, "2160p HEVC WEB-DL eng 18 GB")], "eng", 7200, {}, {})
+  expect(ranked[0].version.height = 2160, "a healthy 4K encode still wins")
+  ranked = lcRankVersions([release(18, "2160p HEVC BluRay eng 3D HSBS 40 GB"), release(19, "1080p H264 BluRay eng 4x3 12 GB"), release(20, "720p H264 WEB-DL eng 3 GB")], "eng", 7200, {}, {})
+  expect(ranked[0].version.height = 720 and ranked.Count() = 3, "3D and 4x3 releases go last")
   first.title = "2160p HEVC REMUX eng HDR10 50 GB"
   expect(lcRankVersions([first], "eng", 7200, {}, { hdr: false }).Count() = 0, "SDR client rejects HDR")
   expect(lcRankVersions([first], "eng", 7200, {}, { mkv: false }).Count() = 0, "client container limits are honoured")

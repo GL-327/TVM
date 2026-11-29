@@ -77,6 +77,7 @@ data class VersionInfo(
 data class RankedVersion(
     val stream: PremiumStream,
     val version: VersionInfo,
+    val look: Int = 0,
 )
 
 /**
@@ -92,6 +93,22 @@ object TvmVersions {
         """\b(?:up[ ._-]?scal(?:e[ds]?|ing)|aius|ups|re[ ._-]?grad(?:e[ds]?|ing))\b""",
         RegexOption.IGNORE_CASE,
     )
+    /** 3D, pan-and-scan and 4:3 releases look squashed or boxed on a normal screen. */
+    private val ODD_FRAME = Regex(
+        """\b(?:3d|h[ ._-]?sbs|half[ ._-]?(?:sbs|ou|tab)|full[ ._-]?sbs|sbs|h[ ._-]?ou|pan[ ._-]?(?:and|&)[ ._-]?scan|full[ ._-]?screen|4[ ._:x]3)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Below these bitrates an encode looks grainy and blocky, whatever its resolution says. */
+    fun starvedBitrate(version: VersionInfo): Boolean {
+        val height = version.height ?: 1080
+        val floor = if (height >= 2000) 10 else if (height >= 1000) 4 else if (height >= 700) 2 else 0
+        val rate = version.bitrateMbps ?: return false
+        return rate < floor
+    }
+
+    fun oddFrame(label: String): Boolean = ODD_FRAME.containsMatchIn(label)
+
     private val ISO: Map<String, String> = mapOf(
         "ar" to "ara", "be" to "bel", "bg" to "bul", "bn" to "ben", "ca" to "cat", "cs" to "ces", "cy" to "cym",
         "da" to "dan", "de" to "deu", "el" to "ell", "en" to "eng", "es" to "spa", "et" to "est", "eu" to "eus",
@@ -395,13 +412,18 @@ object TvmVersions {
                 continue
             }
             if (!seen.add(v.id)) continue
-            eligible.add(RankedVersion(stream, v))
+            val look = (if (oddFrame("${stream.title} ${stream.details}")) 2 else 0) + (if (starvedBitrate(v)) 1 else 0)
+            eligible.add(RankedVersion(stream, v, look))
         }
         eligible.sortWith { aRow, bRow ->
             val a = aRow.version
             val b = bRow.version
             val m = match(b) - match(a)
             if (m != 0) return@sortWith m
+            // Squashed or starved encodes go after every version that looks right, even a lower resolution one.
+            val la = if (prefs.quality == "saver") aRow.look shr 1 else aRow.look
+            val lb = if (prefs.quality == "saver") bRow.look shr 1 else bRow.look
+            if (la != lb) return@sortWith la.compareTo(lb)
             if (prefs.quality == "saver") {
                 val sa = a.sizeBytes ?: Long.MAX_VALUE
                 val sb = b.sizeBytes ?: Long.MAX_VALUE
