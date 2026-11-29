@@ -3,6 +3,33 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.5",
+      "date": "2026-11-29",
+      "title": "Roku plays 4K again",
+      "highlights": [
+        "Roku picks the right file inside a download, so 4K films play instead of stalling."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "Roku no longer grabs a sample clip or the wrong file from a download, which made films stall and skip.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "Roku allows high-quality 4K versions up to 80 Mb/s again.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The Roku fix has not been checked on a TV yet. Sideload to get it."
+      ]
+    },
+    {
       "version": "1.6.4",
       "date": "2026-11-29",
       "title": "Bigger Roku buttons",

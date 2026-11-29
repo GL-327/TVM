@@ -118,9 +118,9 @@ sub Main()
     release(11, "2160p HEVC REMUX MULTI fra spa 80 GB")
   ]
   ranked = lcRankVersions(streams, "eng", 7200, {}, {})
-  expect(ranked.Count() = 1, "ranking rejects dubs, upscales, cams and unsupported audio/video")
-  expect(ranked[0].version.height = 2160 and ranked[0].version.source = "web-dl", "a playable-bitrate 4K version beats every remux")
-  expect(ranked[0].version.bitrateMbps > 8 and ranked[0].version.bitrateMbps < 10, "original file bitrate is measured from size and runtime")
+  expect(ranked.Count() = 3, "ranking rejects dubs, upscales, cams and unsupported audio/video")
+  expect(ranked[0].version.height = 2160 and ranked[0].version.source = "remux", "a 4K remux within the Roku limit wins")
+  expect(ranked[0].version.bitrateMbps > 50 and ranked[0].version.bitrateMbps < 60, "original file bitrate is measured from size and runtime")
   limited = lcRankVersions(streams, "eng", 7200, {}, { maxHeight: 1080 })
   expect(limited.Count() = 1 and limited[0].version.height = 1080, "client height limits selection")
   m.videoMode = "1080p60"

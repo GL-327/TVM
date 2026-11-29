@@ -308,8 +308,8 @@ end function
 
 ' The most a Roku and its Wi-Fi can sustain: remuxes at 60-110 Mb/s buffer forever.
 function lcRokuBitrateCap(height as Integer) as Float
-  if height >= 2000 then return 40.0
-  if height >= 1000 then return 15.0
+  if height >= 2000 then return 80.0
+  if height >= 1000 then return 40.0
   return 8.0
 end function
 

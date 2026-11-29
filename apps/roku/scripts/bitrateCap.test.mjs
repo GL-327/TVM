@@ -21,14 +21,14 @@ function row(rate as Dynamic, h as Integer, cached as Boolean, grade as Integer)
   return { languageMatch: true, look: 0, grade: grade, heavy: lcTooHeavy({ bitrateMbps: rate, height: h }), version: { bitrateMbps: rate, height: h, cached: cached, sizeBytes: 1 } }
 end function
 sub main()
-  if lcRokuBitrateCap(2160) <> 40 or lcRokuBitrateCap(1080) <> 15 then print "FAIL cap" : return
-  remux = row(80.0, 2160, true, 5)
+  if lcRokuBitrateCap(2160) <> 80 or lcRokuBitrateCap(1080) <> 40 then print "FAIL cap" : return
+  remux = row(110.0, 2160, true, 5)
   sane = row(25.0, 2160, true, 3)
   if not lcVersionBefore(sane, remux, false) then print "FAIL remux first" : return
   if lcVersionBefore(remux, sane, false) then print "FAIL remux wins" : return
   hd = row(12.0, 1080, true, 4)
   if lcTooHeavy({ bitrateMbps: 12.0, height: 1080 }) then print "FAIL heavy" : return
-  if not lcTooHeavy({ bitrateMbps: 30.0, height: 1080 }) then print "FAIL light" : return
+  if not lcTooHeavy({ bitrateMbps: 50.0, height: 1080 }) then print "FAIL light" : return
   cold = row(25.0, 2160, false, 3)
   if not lcVersionBefore(hd, cold, false) then print "FAIL cached" : return
   print "CAP_OK"

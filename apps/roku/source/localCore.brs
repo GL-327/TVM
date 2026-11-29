@@ -1321,27 +1321,34 @@ function lcPremiumCreateTorrent(cfg as Object, token as String, magnet as String
   return lcPremiumRequest(cfg, token, "/torrents/createtorrent", "POST", body, "multipart/form-data; boundary=" + boundary)
 end function
 
-function lcPickTorrentFile(files as Object, fileIdx as Dynamic) as Dynamic
+function lcPickTorrentFile(files as Object, fileIdx as Dynamic, wantName = "" as String) as Dynamic
+  ' The provider's file list is not in torrent order, so match by name first, then by its file id.
+  ' Never fall back to a sample or a non-video file while a real video exists.
   if files = invalid or Type(files) <> "roArray" or files.Count() = 0 then return invalid
-  if fileIdx <> invalid
-    idxNum = Int(fileIdx)
-    if idxNum >= 0 and idxNum < files.Count() then return files[idxNum]
+  want = LCase(wantName.Trim())
+  videoRe = CreateObject("roRegex", "\.(mkv|mp4|m4v|webm|mov|avi|ts|m2ts)$", "i")
+  sampleRe = CreateObject("roRegex", "(^|[^a-z0-9])(sample|trailer|featurette|extras?)([^a-z0-9]|$)", "i")
+  if want <> ""
+    for each f in files
+      fname = LCase(lcAaText(f, "name", lcAaText(f, "short_name", "")))
+      short = LCase(lcAaText(f, "short_name", ""))
+      if short = want or Right(fname, Len(want)) = want then return f
+    end for
   end if
-  bestVideo = invalid
-  bestVideoSize = -1.0#
-  bestAny = invalid
-  bestAnySize = -1.0#
+  if fileIdx <> invalid
+    idxText = StrI(Int(fileIdx)).Trim()
+    for each f in files
+      fname = LCase(lcAaText(f, "short_name", lcAaText(f, "name", "")))
+      if lcAaText(f, "id", "") = idxText and videoRe.IsMatch(fname) and not sampleRe.IsMatch(fname) then return f
+    end for
+  end if
+  bestVideo = invalid : bestVideoSize = -1.0#
+  bestAny = invalid : bestAnySize = -1.0#
   for each f in files
     fname = LCase(lcAaText(f, "short_name", lcAaText(f, "name", "")))
     fsize = Val(asText(lcAaGet(f, "size", 0)))
-    if fsize > bestAnySize
-      bestAnySize = fsize : bestAny = f
-    end if
-    if Right(fname, 4) = ".mkv" or Right(fname, 4) = ".mp4" or Right(fname, 4) = ".m4v" or Right(fname, 5) = ".webm" or Right(fname, 4) = ".mov"
-      if fsize > bestVideoSize
-        bestVideoSize = fsize : bestVideo = f
-      end if
-    end if
+    if fsize > bestAnySize then bestAnySize = fsize : bestAny = f
+    if videoRe.IsMatch(fname) and not sampleRe.IsMatch(fname) and fsize > bestVideoSize then bestVideoSize = fsize : bestVideo = f
   end for
   if bestVideo <> invalid then return bestVideo
   return bestAny
@@ -1695,7 +1702,7 @@ function lcPlayback(ctx as Object) as Object
           if existingList = invalid then existingList = lcPremiumListLibrary(cfg, tok)
           idx = invalid
           if hash.index >= 0 then idx = hash.index
-          dl = lcResolveMagnetViaPremium(cfg, tok, hash.hash, idx, existingList)
+          dl = lcResolveMagnetViaPremium(cfg, tok, hash.hash, idx, existingList, lcAaText(lcAaGet(row.stream, "behaviorHints", {}), "filename"))
         end if
       end if
       if dl <> invalid
@@ -1813,7 +1820,7 @@ function lcPlaybackSelection(args as Object, token as String, prefs as Object, c
   return { rows: lcRankVersions(streams, original, runtime, prefs, client), original: original }
 end function
 
-function lcResolveMagnetViaPremium(cfg as Object, token as String, infoHash as String, fileIdx as Dynamic, existingList = invalid as Dynamic) as Dynamic
+function lcResolveMagnetViaPremium(cfg as Object, token as String, infoHash as String, fileIdx as Dynamic, existingList = invalid as Dynamic, wantName = "" as String) as Dynamic
   if cfg = invalid or token = "" or infoHash = "" then return invalid
   targetHash = LCase(infoHash.Trim())
   torrent = invalid
@@ -1855,7 +1862,7 @@ function lcResolveMagnetViaPremium(cfg as Object, token as String, infoHash as S
   if torrent = invalid then return invalid
   tid = lcAaText(torrent, "id", "")
   files = lcAaGet(torrent, "files", [])
-  chosen = lcPickTorrentFile(files, fileIdx)
+  chosen = lcPickTorrentFile(files, fileIdx, wantName)
   if tid = "" or chosen = invalid then return invalid
   fid = lcAaText(chosen, "id", "")
   if fid = "" then return invalid
