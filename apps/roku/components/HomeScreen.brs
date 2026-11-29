@@ -16,6 +16,7 @@ sub init()
   m.heroCopyY = 700
   m.top.observeField("visible", "syncHeroMotion")
   if m.global.hasField("reduceMotion") then m.global.observeField("reduceMotion", "syncHeroMotion")
+  if m.global.hasField("typing") then m.global.observeField("typing", "syncHeroMotion")
   m.top.findNode("heroKicker").font = tvmFont("semibold", tvmTypeSize(26))
   m.heroArt = m.top.findNode("heroArt")
   m.heroArtB = m.top.findNode("heroArtB")

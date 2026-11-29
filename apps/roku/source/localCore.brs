@@ -284,9 +284,15 @@ sub lcWriteRegJson(key as String, val as Object)
   sec.Flush()
 end sub
 
+' Reads a file only if it exists. ReadAsciiFile on a missing file logs an error every call, and cold caches miss a lot.
+function lcReadFile(path as String) as String
+  if CreateObject("roFileSystem").Exists(path) then return ReadAsciiFile(path)
+  return ""
+end function
+
 function lcReadTmpJson(name as String, maxAgeSeconds = 0 as Integer) as Dynamic
   path = "tmp:/" + name
-  raw = ReadAsciiFile(path)
+  raw = lcReadFile(path)
   if raw = invalid or raw = "" then return invalid
   parsed = ParseJson(raw)
   if parsed = invalid then return invalid

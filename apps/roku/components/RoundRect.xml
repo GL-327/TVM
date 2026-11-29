@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RoundRect" extends="Group">
+  <!-- A tinted rounded plate. Rectangle has no cornerRadius on Roku, so this draws the glass fill 9-patch instead. -->
+  <interface>
+    <field id="width" type="float" value="0" onChange="onSize" />
+    <field id="height" type="float" value="0" onChange="onSize" />
+    <field id="color" type="string" value="0xFFFFFFFF" onChange="onColor" />
+    <field id="cornerRadius" type="float" value="0" />
+  </interface>
+  <script type="text/brightscript" uri="RoundRect.brs" />
+  <children>
+    <Poster id="plate" uri="pkg:/images/glass/card-fill.9.png" />
+  </children>
+</component>

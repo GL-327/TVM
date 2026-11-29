@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="RibbonBar" extends="Group">
   <interface>
+    <!-- Drawn size, which neighbours read to lay themselves out. Group has none of its own. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <field id="activeId" type="string" value="home" onChange="paint" />
     <field id="focusCol" type="integer" value="3" onChange="paint" />
     <field id="hasBarFocus" type="boolean" value="true" onChange="paint" />

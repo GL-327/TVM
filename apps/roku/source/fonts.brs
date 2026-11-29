@@ -85,7 +85,17 @@ function tvmFontMeta() as Object
   return tvmFont("regular", tvmTypeSize(tvmTypeCaption()))
 end function
 
+' Read from m.global once the scene has mirrored it there: this runs for every font a card or button sets, and a
+' registry read per call was slow on the render thread.
 function tvmFontFamily() as String
+  if m <> invalid and m.global <> invalid and m.global.hasField("fontFamily")
+    if m.global.fontFamily = "Inter" or m.global.fontFamily = "System" then return m.global.fontFamily
+    return "Geist"
+  end if
+  return tvmFontFamilyStored()
+end function
+
+function tvmFontFamilyStored() as String
   section = CreateObject("roRegistrySection", "tvm")
   family = section.Read("fontFamily")
   if family = "Inter" or family = "System" then return family

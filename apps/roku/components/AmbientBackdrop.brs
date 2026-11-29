@@ -19,7 +19,8 @@ end sub
 sub updateArt()
   uri = "pkg:/images/lighthouse.jpg"
   if m.global <> invalid
-    if m.global.background <> "lighthouse" and m.global.trendingHeroUri <> "" then uri = m.global.trendingHeroUri
+    hero = m.global.trendingHeroUri
+    if m.global.background <> "lighthouse" and hero <> invalid and (Type(hero) = "roString" or Type(hero) = "String") and hero <> "" then uri = hero
   end if
   if m.wash.uri <> uri then m.wash.uri = uri
 end sub

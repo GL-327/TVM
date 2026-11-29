@@ -2,6 +2,8 @@ sub init()
   applyCanvasScale()
   m.global.addFields({
     reduceMotion: loadReduceMotion()
+    typing: false
+    fontFamily: tvmFontFamilyStored()
     rokuPrefs: {}
     remoteFlags: {}
     posterTitles: loadFlag("posterTitles")
@@ -980,6 +982,7 @@ sub onSettingsAction()
   if kind = "font"
     section = registrySection()
     section.Write("fontFamily", action.family) : section.Flush()
+    m.global.fontFamily = action.family
     tvmApplyFonts(m.top)
   end if
   if kind = "posterTitles"
@@ -1097,6 +1100,7 @@ sub onAccountAction()
     return
   end if
   if kind = "refreshCode"
+    m.deviceStartRetries = 0
     m.deviceRefreshing = false
     startDeviceSignIn(true)
     return
@@ -1456,19 +1460,26 @@ sub showKeyboard(mode as String, title as String, text as String, confirmLabel a
   end if
   if mode = "accountEmail"
     if m.accountMode = "signin_email"
-      dialog.keyboardDomain = "default"
+      dialog.keyboardDomain = "generic"
     else
       dialog.keyboardDomain = "email"
     end if
   end if
   dialog.observeField("buttonSelected", "onKeyboardButton")
+  dialog.observeField("wasClosed", "onKeyboardClosed")
+  m.global.typing = true
   m.top.dialog = dialog
   if mode = "search" then dialog.observeField("text", "onSearchDialogTyping")
+end sub
+
+sub onKeyboardClosed()
+  m.global.typing = false
 end sub
 
 sub onKeyboardButton()
   dialog = m.top.dialog
   if dialog = invalid then return
+  m.global.typing = false
   index = dialog.buttonSelected
   text = dialog.text
   mode = m.keyboardMode
@@ -3381,12 +3392,9 @@ sub onSearchAction()
   end if
 end sub
 
+' Search runs 400 ms after the last key. One Timer is reused, so a key press costs a stop and a start, not a new node.
 sub scheduleSearch(query as String)
-  if m.searchTimer <> invalid
-    m.searchTimer.control = "stop"
-    parent = m.searchTimer.getParent()
-    if parent <> invalid then parent.removeChild(m.searchTimer)
-  end if
+  if m.searchTimer <> invalid then m.searchTimer.control = "stop"
   m.pendingSearch = query
   if query = "" or Len(query) < 2
     if searchPanelOpen()
@@ -3395,14 +3403,14 @@ sub scheduleSearch(query as String)
     end if
     return
   end if
-  timer = CreateObject("roSGNode", "Timer")
-  timer.duration = 0.25
-  timer.repeat = false
-  timer.observeField("fire", "onSearchDebounce")
-  m.pendingSearch = query
-  m.searchTimer = timer
-  m.top.appendChild(timer)
-  timer.control = "start"
+  if m.searchTimer = invalid
+    m.searchTimer = CreateObject("roSGNode", "Timer")
+    m.searchTimer.repeat = false
+    m.searchTimer.duration = 0.4
+    m.searchTimer.observeField("fire", "onSearchDebounce")
+    m.top.appendChild(m.searchTimer)
+  end if
+  m.searchTimer.control = "start"
 end sub
 
 sub onSearchDebounce()
@@ -3737,6 +3745,13 @@ sub onDeviceStartDone(event as Object)
   if not isSameTask(task, m.deviceStartTask) or m.device = invalid then return
   if m.accountMode <> "phone" then return
   if not task.ok
+    ' One quiet retry before showing an error: the first request on a cold TV often loses to the TLS handshake.
+    if m.deviceStartRetries = invalid then m.deviceStartRetries = 0
+    if m.deviceStartRetries < 1
+      m.deviceStartRetries = m.deviceStartRetries + 1
+      startDeviceSignIn(true)
+      return
+    end if
     m.deviceRefreshing = false
     m.device.state = "error"
     m.device.note = tvmCleanAccountError(asText(aaGet(task.json, "error", task.error)), "Couldn't get a code. Check your connection or use email and password.")
@@ -3744,6 +3759,7 @@ sub onDeviceStartDone(event as Object)
     stopDevicePollTimer()
     return
   end if
+  m.deviceStartRetries = 0
   json = task.json
   m.device.deviceCode = asText(aaGet(json, "deviceCode", ""))
   m.device.userCode = asText(aaGet(json, "userCode", ""))

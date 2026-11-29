@@ -61,8 +61,20 @@ sub startPlayerExtras()
   if m.top.mediaKind = "series" then m.nextTask = playerExtrasTask("/api/extras/next" + query, "onPlayerNext")
 end sub
 
+' Percent-encodes without roUrlTransfer, which can't be created on the render thread (it returned invalid and crashed).
 function playerExtrasEncode(value as String) as String
-  return CreateObject("roUrlTransfer").Escape(value)
+  bytes = CreateObject("roByteArray")
+  bytes.FromAsciiString(value)
+  hex = "0123456789ABCDEF"
+  out = ""
+  for each b in bytes
+    if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b = 45 or b = 46 or b = 95 or b = 126
+      out = out + Chr(b)
+    else
+      out = out + "%" + Mid(hex, Int(b / 16) + 1, 1) + Mid(hex, (b mod 16) + 1, 1)
+    end if
+  end for
+  return out
 end function
 
 sub onPlayerPrefs(event as Object)

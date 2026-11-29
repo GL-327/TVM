@@ -197,7 +197,6 @@ sub paintGlassRect(rect as Object, show as Boolean, width as Integer, height as 
   rect.width = width
   rect.height = height
   rect.translation = origin
-  rect.cornerRadius = radius
   rect.color = color
 end sub
 

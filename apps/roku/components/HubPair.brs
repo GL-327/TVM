@@ -70,11 +70,10 @@ sub buildSlots()
       m.slots.appendChild(dash)
       x = x + 80
     else
-      slotBox = CreateObject("roSGNode", "Rectangle")
+      slotBox = CreateObject("roSGNode", "RoundRect")
       slotBox.translation = [x, 0]
       slotBox.width = 120
       slotBox.height = 120
-      slotBox.cornerRadius = 30
       slotBox.color = tvmGlassTint()
       label = CreateObject("roSGNode", "Label")
       label.font = font
@@ -102,11 +101,10 @@ sub buildGrid()
     while c < m.cols
       idx = (r * m.cols) + c
       ch = Mid(alphabet, idx + 1, 1)
-      bg = CreateObject("roSGNode", "Rectangle")
+      bg = CreateObject("roSGNode", "RoundRect")
       bg.translation = [c * 168, r * 128]
       bg.width = 148
       bg.height = 108
-      bg.cornerRadius = 36
       bg.color = tvmGlassTint()
       label = CreateObject("roSGNode", "Label")
       label.text = ch

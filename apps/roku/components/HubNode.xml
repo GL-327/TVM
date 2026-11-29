@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="HubNode" extends="Group">
   <interface>
+    <!-- Drawn size, which neighbours read to lay themselves out. Group has none of its own. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <field id="kind" type="string" value="device" onChange="paintContent" />
     <field id="deviceId" type="string" />
     <field id="name" type="string" onChange="paintContent" />

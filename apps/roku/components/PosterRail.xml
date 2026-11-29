@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="PosterRail" extends="Group">
   <interface>
+    <!-- Drawn size, which neighbours read to lay themselves out. Group has none of its own. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <function name="stepFocus" />
     <field id="loop" type="boolean" value="true" />
     <field id="title" type="string" onChange="onTitle" />

@@ -134,7 +134,6 @@ sub placeRect(node, color as String, x as Integer, y as Integer, w as Integer, h
   node.width = w
   node.height = h
   node.translation = [x, y]
-  node.cornerRadius = radius
   node.rotation = 0
 end sub
 
@@ -192,6 +191,17 @@ sub paintPlate()
   clearPosters()
 
   m.plate.color = brand.plate
+  ' The packaged tile is the same artwork the Windows app draws, rendered at 2x so it stays sharp. The shape-by-shape
+  ' drawing below is only the fallback for an app without one.
+  if app <> invalid and app.DoesExist("tile") and app.tile <> ""
+    hideWord()
+    m.art.width = 284
+    m.art.height = 155
+    m.art.loadDisplayMode = "scaleToFill"
+    m.art.uri = app.tile
+    m.art.visible = true
+    return
+  end if
   word = appId
   if app <> invalid then word = app.wordmark
   placeWord(word, brand.ink, brand.wordSize, 0, 42, 284, 72, "center")

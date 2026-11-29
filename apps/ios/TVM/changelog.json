@@ -3,6 +3,53 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.8",
+      "date": "2026-11-29",
+      "title": "Roku stops crashing",
+      "highlights": [
+        "Roku no longer closes when you open a title, an app or Search.",
+        "Typing on Roku keeps up with you."
+      ],
+      "changes": [
+        {
+          "area": "Details",
+          "text": "Roku no longer crashes when you open a title, an app or Search.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Search",
+          "text": "Typing on Roku is quicker: Search waits until you pause instead of searching on every letter.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku app tiles are drawn at full size, so their logos are sharp.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Account",
+          "text": "Roku waits longer for a sign-in code on a slow start, and tries once more before showing an error.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Roku screens still differ from the Windows app in places; matching them is in progress.",
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.7",
       "date": "2026-11-28",
       "title": "Roku, rebuilt to match the PC",

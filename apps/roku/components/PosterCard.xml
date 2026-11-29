@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="PosterCard" extends="Group">
   <interface>
+    <!-- Drawn size, which neighbours read to lay themselves out. Group has none of its own. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <field id="item" type="assocarray" onChange="onItem" />
     <field id="hasFocusStyle" type="boolean" onChange="onFocusStyle" />
     <field id="dimmed" type="boolean" onChange="onFocusStyle" />

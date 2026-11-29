@@ -113,6 +113,13 @@ sub onResults()
   items = m.top.results
   if items = invalid then items = []
   hasResults = (items.Count() > 0)
+  ' Same list as before (a repeat of the same query): leave the cards alone instead of rebuilding the rail.
+  sig = ""
+  for each it in items
+    if GetInterface(it, "ifAssociativeArray") <> invalid then sig = sig + asText(it.id) + "|"
+  end for
+  if sig = m.resultSig and m.resultSig <> invalid then return
+  m.resultSig = sig
   m.topCard.visible = hasResults
   if m.topSectionLbl <> invalid then m.topSectionLbl.visible = hasResults
   m.keys.visible = not hasResults

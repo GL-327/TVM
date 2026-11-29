@@ -6,6 +6,7 @@
   <script type="text/brightscript" uri="pkg:/source/intents.brs" />
   <script type="text/brightscript" uri="pkg:/source/viewStack.brs" />
   <script type="text/brightscript" uri="pkg:/source/config.brs" />
+  <script type="text/brightscript" uri="pkg:/source/files.brs" />
   <script type="text/brightscript" uri="pkg:/source/api.brs" />
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="pkg:/source/layout.brs" />

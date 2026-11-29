@@ -59,10 +59,16 @@ function lcContent(name as String) as Object
   if not lcContentNames().DoesExist(name) then return {}
   data = lcReadTmpJson("tvm_content_" + name + ".json")
   if lcValidContent(name, data) then return data
-  data = ParseJson(ReadAsciiFile("cachefs:/tvm_v11_content_" + name + ".json"))
-  if lcValidContent(name, data) then return data
-  data = ParseJson(ReadAsciiFile("pkg:/source/data/content/" + name + ".json"))
-  if lcValidContent(name, data) then return data
+  raw = lcReadFile("cachefs:/tvm_v11_content_" + name + ".json")
+  if raw <> invalid and raw <> ""
+    data = ParseJson(raw)
+    if lcValidContent(name, data) then return data
+  end if
+  raw = lcReadFile("pkg:/source/data/content/" + name + ".json")
+  if raw <> invalid and raw <> ""
+    data = ParseJson(raw)
+    if lcValidContent(name, data) then return data
+  end if
   return {}
 end function
 
@@ -405,7 +411,10 @@ function lcRokuUpdate() as Object
   ' The update Task runs beside content refresh; keep their stamps separate.
   stamps = lcReadRegJson("rokuUpdateChecked", {})
   cached = lcReadTmpJson("tvm_roku_update.json", 21600)
-  if cached = invalid then cached = ParseJson(ReadAsciiFile("cachefs:/tvm_v11_roku_update.json"))
+  if cached = invalid
+    raw = lcReadFile("cachefs:/tvm_v11_roku_update.json")
+    if raw <> "" then cached = ParseJson(raw)
+  end if
   if cached = invalid then cached = { available: false }
   cached.current = current
   cached.available = lcVersionNewer(lcAaText(cached, "version"), current)

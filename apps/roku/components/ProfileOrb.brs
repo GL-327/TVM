@@ -58,9 +58,7 @@ sub paint()
   m.top.findNode("initial").text = UCase(Left(m.top.name, 1))
   m.top.findNode("lock").visible = m.top.locked
   uri = ""
-  data = ParseJson(ReadAsciiFile("tmp:/tvm_content_avatars.json"))
-  if data = invalid then data = ParseJson(ReadAsciiFile("cachefs:/tvm_v11_content_avatars.json"))
-  if data = invalid then data = ParseJson(ReadAsciiFile("pkg:/source/data/content/avatars.json"))
+  data = tvmContentJson("avatars")
   if data <> invalid
     for each set in data.sets
       for each avatar in set.avatars

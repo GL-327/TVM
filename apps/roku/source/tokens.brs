@@ -339,6 +339,8 @@ function tvmReduceMotion() as Boolean
   if m = invalid then return false
   if m.global = invalid then return false
   if not m.global.hasField("reduceMotion") then return false
+  ' While a keyboard is open every looping animation stops, so typing is not competing with them for the render thread.
+  if m.global.hasField("typing") and m.global.typing = true then return true
   return m.global.reduceMotion = true
 end function
 

@@ -17,15 +17,15 @@
     <Label id="title" translation="[1260, 480]" width="1320" height="80" />
     <Label id="subtitle" translation="[1260, 566]" width="1320" height="60" color="0xC4C4C4FF" />
     <Group id="dpad" translation="[1500, 700]">
-      <Rectangle id="keyUp" translation="[220, 0]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
+      <RoundRect id="keyUp" translation="[220, 0]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
       <Label id="lblUp" translation="[220, 0]" width="260" height="130" horizAlign="center" vertAlign="center" text="Up" />
-      <Rectangle id="keyLeft" translation="[0, 160]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
+      <RoundRect id="keyLeft" translation="[0, 160]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
       <Label id="lblLeft" translation="[0, 160]" width="260" height="130" horizAlign="center" vertAlign="center" text="Left" />
-      <Rectangle id="keySelect" translation="[220, 160]" width="260" height="130" cornerRadius="65" color="0xFFFFFF4D" />
+      <RoundRect id="keySelect" translation="[220, 160]" width="260" height="130" cornerRadius="65" color="0xFFFFFF4D" />
       <Label id="lblSelect" translation="[220, 160]" width="260" height="130" horizAlign="center" vertAlign="center" text="OK" />
-      <Rectangle id="keyRight" translation="[440, 160]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
+      <RoundRect id="keyRight" translation="[440, 160]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
       <Label id="lblRight" translation="[440, 160]" width="260" height="130" horizAlign="center" vertAlign="center" text="Right" />
-      <Rectangle id="keyDown" translation="[220, 320]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
+      <RoundRect id="keyDown" translation="[220, 320]" width="260" height="130" cornerRadius="65" color="0xFFFFFF2E" />
       <Label id="lblDown" translation="[220, 320]" width="260" height="130" horizAlign="center" vertAlign="center" text="Down" />
     </Group>
     <Label id="hints" translation="[1260, 1190]" width="1320" height="300" wrap="true" maxLines="5" color="0xC4C4C4FF" />

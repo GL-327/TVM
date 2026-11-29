@@ -4,9 +4,21 @@ function newRequestId() as String
   return StrI(m.requestSeq).Trim()
 end function
 
+' Percent-encodes a query value (RFC 3986 unreserved characters stay as they are). This runs on the render thread
+' too, where roUrlTransfer can't be created (CreateObject returns invalid there and Escape crashed opening Details).
 function encodeQuery(value as String) as String
-  xfer = CreateObject("roUrlTransfer")
-  return xfer.Escape(value)
+  bytes = CreateObject("roByteArray")
+  bytes.FromAsciiString(value)
+  hex = "0123456789ABCDEF"
+  out = ""
+  for each b in bytes
+    if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or b = 45 or b = 46 or b = 95 or b = 126
+      out = out + Chr(b)
+    else
+      out = out + "%" + Mid(hex, Int(b / 16) + 1, 1) + Mid(hex, (b mod 16) + 1, 1)
+    end if
+  end for
+  return out
 end function
 
 function isSameTask(a as Dynamic, b as Dynamic) as Boolean

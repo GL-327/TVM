@@ -5,12 +5,9 @@ function featureName(name as String) as Boolean
 end function
 
 function uiContent(name as String) as Object
-  cached = ParseJson(ReadAsciiFile("tmp:/tvm_content_" + name + ".json"))
-  if cached = invalid then cached = ParseJson(ReadAsciiFile("cachefs:/tvm_v11_content_" + name + ".json"))
-  if cached <> invalid then return cached
-  bundled = ParseJson(ReadAsciiFile("pkg:/source/data/content/" + name + ".json"))
-  if bundled = invalid then return {}
-  return bundled
+  data = tvmContentJson(name)
+  if data = invalid then return {}
+  return data
 end function
 
 sub ensureFeature(name as String)

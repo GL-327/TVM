@@ -3,6 +3,11 @@ function registrySection() as Object
 end function
 
 function readPkgConfig() as Object
+  if m.pkgConfigMissing = true then return invalid
+  if not CreateObject("roFileSystem").Exists("pkg:/config.json")
+    m.pkgConfigMissing = true
+    return invalid
+  end if
   raw = ReadAsciiFile("pkg:/config.json")
   if raw = invalid or raw = "" then return invalid
   return ParseJson(raw)

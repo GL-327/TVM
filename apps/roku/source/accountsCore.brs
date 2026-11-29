@@ -11,7 +11,7 @@ sub lcPurgeLegacyAccounts()
   if changed then sec.Flush()
 end sub
 
-function lcAccountsHttp(ctx as Object, path as String, method = "GET" as String, body = invalid as Dynamic, sendAuth = true as Boolean) as Object
+function lcAccountsHttp(ctx as Object, path as String, method = "GET" as String, body = invalid as Dynamic, sendAuth = true as Boolean, timeoutMs = 6000 as Integer) as Object
   headers = { Accept: "application/json" }
   token = lcAaText(ctx, "accountToken")
   if sendAuth and token <> "" then headers.Authorization = "Bearer " + token
@@ -20,7 +20,7 @@ function lcAccountsHttp(ctx as Object, path as String, method = "GET" as String,
     headers["Content-Type"] = "application/json"
     payload = FormatJson(body)
   end if
-  return lcHttp("https://tvm-accounts.tvm-accounts.workers.dev" + path, method, payload, headers, 6000)
+  return lcHttp("https://tvm-accounts.tvm-accounts.workers.dev" + path, method, payload, headers, timeoutMs)
 end function
 
 function lcAccountsError(res as Object) as Object
@@ -185,7 +185,7 @@ end function
 
 function lcDeviceStart(ctx as Object) as Object
   client = lcSanitizeDeviceClient(lcAaText(ctx.body, "client", "TVM Roku"))
-  res = lcAccountsHttp(ctx, "/v1/device/start", "POST", { client: client }, false)
+  res = lcAccountsHttp(ctx, "/v1/device/start", "POST", { client: client }, false, 12000)
   if not res.ok or res.json = invalid
     return lcAccountsError(res)
   end if
@@ -197,7 +197,7 @@ function lcDevicePoll(ctx as Object) as Object
   if Len(deviceCode) <> 43
     return { status: 400, json: { state: "error", error: "invalid" } }
   end if
-  res = lcAccountsHttp(ctx, "/v1/device/poll", "POST", { deviceCode: deviceCode }, false)
+  res = lcAccountsHttp(ctx, "/v1/device/poll", "POST", { deviceCode: deviceCode }, false, 12000)
   if res.ok and res.json <> invalid
     session = lcAaText(res.json, "session", "")
     acc = lcAaGet(res.json, "account", invalid)

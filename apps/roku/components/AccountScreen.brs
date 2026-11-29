@@ -91,6 +91,7 @@ sub init()
   m.top.observeField("visible", "onVisibleChange")
   if m.global <> invalid and m.global.hasField("reduceMotion")
     m.global.observeField("reduceMotion", "syncSpinner")
+    if m.global.hasField("typing") then m.global.observeField("typing", "syncSpinner")
   end if
   paint()
 end sub

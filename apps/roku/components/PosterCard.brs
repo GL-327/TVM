@@ -237,7 +237,7 @@ sub onFocusStyle()
 
   m.glow.visible = false
   m.ring.visible = focused
-  m.caption.visible = (not m.landscape) and (focused or m.top.alwaysCaption = true or loadFlag("posterTitles"))
+  m.caption.visible = (not m.landscape) and (focused or m.top.alwaysCaption = true or posterTitlesOn())
   m.caption.color = tvmMuted()
   if focused then m.caption.color = tvmText()
   m.caption.wrap = focused
@@ -284,3 +284,8 @@ sub animateFocus(fromScale as Object, toScale as Object, fromLift as Object, toL
   m.maskInterp.keyValue = [[m.artW * tvmUiScale() * fromScale[0], m.artH * tvmUiScale() * fromScale[1]], [m.artW * tvmUiScale() * toScale[0], m.artH * tvmUiScale() * toScale[1]]]
   m.focusAnim.control = "start"
 end sub
+
+function posterTitlesOn() as Boolean
+  if m.global <> invalid and m.global.hasField("posterTitles") then return m.global.posterTitles = true
+  return loadFlag("posterTitles")
+end function

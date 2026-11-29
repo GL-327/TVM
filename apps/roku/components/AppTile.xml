@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="AppTile" extends="Group">
   <interface>
+    <!-- Drawn size, which neighbours read to lay themselves out. Group has none of its own. -->
+    <field id="width" type="float" value="0" />
+    <field id="height" type="float" value="0" />
     <field id="appId" type="string" onChange="onAppId" />
     <field id="hasFocusStyle" type="boolean" onChange="onFocusStyle" />
     <field id="locked" type="boolean" onChange="onLocked" />
@@ -11,7 +14,7 @@
   <script type="text/brightscript" uri="AppTile.brs" />
   <children>
     <Group id="body">
-      <Rectangle id="ring" color="0x00000000" cornerRadius="28" />
+      <RoundRect id="ring" color="0x00000000" />
       <MaskGroup id="mask" maskUri="pkg:/images/chrome/app-tile-mask.png">
         <Rectangle id="plate" width="284" height="155" color="0x1D1D1DFF" />
         <Rectangle id="glow" visible="false" />
@@ -52,7 +55,7 @@
       <Label id="chipL1" visible="false" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
       <Label id="chipL2" visible="false" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" />
       <Label id="word" width="284" height="72" horizAlign="center" vertAlign="center" color="0xF5F5F5FF" />
-      <Rectangle id="lockBg" color="0x000000B3" cornerRadius="14" visible="false" />
+      <RoundRect id="lockBg" color="0x000000B3" visible="false" />
       <Label id="lockLabel" text="Locked" color="0xF5F5F5FF" horizAlign="center" vertAlign="center" visible="false" />
     </Group>
     <Animation id="focusAnim" duration="0.2" easeFunction="outCubic" optional="true">

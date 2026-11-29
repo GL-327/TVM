@@ -457,6 +457,8 @@ sub onPressed()
       m.pressTimer = CreateObject("roSGNode", "Timer")
       m.pressTimer.repeat = false
       m.pressTimer.observeField("fire", "onPressDone")
+      ' A Timer that is not in the tree can stay silent on a real TV, which left the button stuck in its pressed look.
+      m.top.appendChild(m.pressTimer)
     end if
     m.pressTimer.duration = tvmMotionPress()
     m.pressTimer.control = "stop"
