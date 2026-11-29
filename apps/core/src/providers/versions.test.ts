@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS } from '../prefs.ts';
 import { parseTorrentioRelease } from './torrentio.ts';
-import { describeVersion, rankVersions } from './versions.ts';
+import { describeVersion, oddFrame, rankVersions, starvedBitrate } from './versions.ts';
 
 const s = (title: string, cached = true) => ({ url: `https://x/${title}`, title, quality: 0, cached });
 
@@ -92,5 +92,32 @@ describe('Torrentio catalogue releases', () => {
       'Torrentio\n4k', 'Breaking.Bad.S01E01.2160p.WEBRip.DTS-HD.MA5.1.x264-TrollUHD.mkv\n💾 50.81 GB');
     expect(describeVersion(pack, 3480)).toMatchObject({ source: 'webrip', sizeBytes: null, bitrateMbps: null });
     expect(describeVersion(release('Cam.2018.1080p.WEB-DL.H264'), null).label).toBe('1080p · WEB-DL');
+  });
+});
+
+describe('look of a version', () => {
+  const prefs = { ...DEFAULT_PREFS };
+  const rank = (titles: string[]) => rankVersions(titles.map((title) => ({ title, quality: 0, cached: true, url: `https://cdn.premium.test/${encodeURIComponent(title)}.mkv` })),
+    { prefs, originalLanguage: 'eng', runtime: 7200, maxHeight: 2160, client: { player: 'mpv', hevc: true, hdr: true, mkv: true } as never })
+    .map(({ stream }) => stream.title);
+
+  it('puts a starved 4K encode after a healthy 1080p one', () => {
+    expect(rank(['Film.2024.2160p.WEBRip.x265 4.2 GB', 'Film.2024.1080p.BluRay.x264 12 GB'])[0]).toBe('Film.2024.1080p.BluRay.x264 12 GB');
+  });
+
+  it('keeps a healthy 4K encode first', () => {
+    expect(rank(['Film.2024.1080p.BluRay.x264 12 GB', 'Film.2024.2160p.WEB-DL.HEVC 18 GB'])[0]).toBe('Film.2024.2160p.WEB-DL.HEVC 18 GB');
+  });
+
+  it('puts 3D and 4:3 releases last', () => {
+    const order = rank(['Film.2024.3D.HSBS.1080p.BluRay 14 GB', 'Film.2024.1080p.WEB-DL 6 GB', 'Film.2024.Open.4x3.1080p 9 GB']);
+    expect(order[0]).toBe('Film.2024.1080p.WEB-DL 6 GB');
+  });
+
+  it('knows a starved bitrate', () => {
+    expect(starvedBitrate({ height: 2160, bitrateMbps: 5 })).toBe(true);
+    expect(starvedBitrate({ height: 2160, bitrateMbps: null })).toBe(false);
+    expect(oddFrame('Film 2010 3D Half-SBS')).toBe(true);
+    expect(oddFrame('Film 2010 2160p DV')).toBe(false);
   });
 });

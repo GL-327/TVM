@@ -90,6 +90,15 @@ function releaseLanguages(release: TorrentioRelease): string[] {
 const DUB = /(?:^|[^a-z0-9])(?:dub(?:bed|lado|laj)?|fandub|(?:pl|rus|ita|hin|hindi)\s*dub)(?=$|[^a-z0-9])/i;
 const MULTI_AUDIO = /\b(?:dual(?:[ ._-]?audio)?|multi(?:[ ._-]?audio)?)(?![ ._-]?subs?\b)\b/i;
 const UPSCALED = /\b(?:up[ ._-]?scal(?:e[ds]?|ing)|aius|ups|re[ ._-]?grad(?:e[ds]?|ing))\b/i;
+// 3D, pan-and-scan and 4:3 releases look squashed or boxed on a normal screen.
+const ODD_FRAME = /\b(?:3d|h[ ._-]?sbs|half[ ._-]?(?:sbs|ou|tab)|full[ ._-]?sbs|sbs|h[ ._-]?ou|pan[ ._-]?(?:and|&)[ ._-]?scan|full[ ._-]?screen|4[ ._:x]3)\b/i;
+// Below these bitrates an encode looks grainy and blocky, whatever its resolution says.
+export function starvedBitrate(version: Pick<Version, 'height' | 'bitrateMbps'>): boolean {
+  const height = version.height ?? 1080;
+  const floor = height >= 2000 ? 10 : height >= 1000 ? 4 : height >= 700 ? 2 : 0;
+  return version.bitrateMbps !== null && version.bitrateMbps < floor;
+}
+export function oddFrame(label: string): boolean { return ODD_FRAME.test(label); }
 const SOURCE_RANK: Record<Version['source'], number> = { remux: 5, bluray: 4, 'web-dl': 3, webrip: 2, hdtv: 1, other: 0 };
 const SOURCE_LABEL: Record<Version['source'], string> = { remux: 'REMUX', bluray: 'BluRay', 'web-dl': 'WEB-DL', webrip: 'WEBRip', hdtv: 'HDTV', other: '' };
 
@@ -220,14 +229,17 @@ export function rankVersions<T extends TorrentioRelease & { url?: string }>(stre
         !supportsVersion(v, [stream.title, stream.filename, stream.url].join(' '), client)) return [];
     if (seen.has(v.id)) return [];
     seen.add(v.id);
-    return [{ stream, version: v, audioRank: audioRank(v, stream) }];
+    const look = Number(oddFrame([stream.title, stream.description, stream.filename].join(' '))) * 2 + Number(starvedBitrate(v));
+    return [{ stream, version: v, audioRank: audioRank(v, stream), look }];
   });
   // A version whose audio the player cannot decode plays silently (TrueHD/DTS on TVs, phones and browsers),
   // so it goes after every version that can be heard.
   const audible = (v: Version): number => audioPlayable(v, client, canConvert) ? 0 : 1;
-  eligible.sort(({ version: a, audioRank: aa }, { version: b, audioRank: ba }) =>
+  // Squashed or starved encodes go after every version that looks right, even a lower resolution one.
+  eligible.sort(({ version: a, audioRank: aa, look: al }, { version: b, audioRank: ba, look: bl }) =>
     audible(a) - audible(b) ||
     aa - ba ||
+    (prefs.quality === 'saver' ? (al >> 1) - (bl >> 1) : al - bl) ||
     (prefs.quality === 'saver'
       ? Number(b.cached) - Number(a.cached) || (a.sizeBytes ?? Infinity) - (b.sizeBytes ?? Infinity) || (a.height ?? 0) - (b.height ?? 0)
       : (b.height ?? 0) - (a.height ?? 0) || Number(b.cached) - Number(a.cached) ||

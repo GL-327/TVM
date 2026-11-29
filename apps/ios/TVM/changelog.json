@@ -3,6 +3,37 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.1",
+      "date": "2026-11-29",
+      "title": "Sharper picks",
+      "highlights": [
+        "TVM skips grainy, squashed versions of a film when a better one is there."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "Low-bitrate encodes that look grainy now come after cleaner versions, even if the clean one is 1080p.",
+          "platforms": [
+            "windows",
+            "web",
+            "desktop"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "3D, 4:3 and pan-and-scan releases go last, so the picture fills a normal screen.",
+          "platforms": [
+            "windows",
+            "web",
+            "desktop"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Phones and Roku still use the old version picking."
+      ]
+    },
+    {
       "version": "1.6.0",
       "date": "2026-11-29",
       "title": "TVM Premium",
