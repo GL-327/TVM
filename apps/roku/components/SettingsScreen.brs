@@ -6,6 +6,7 @@ sub init()
   m.category = 0 : m.row = 0 : m.seq = 0
   if m.global <> invalid
     m.global.observeField("reduceMotion", "paintSettings")
+    m.global.observeField("menuSounds", "paintSettings")
     m.global.observeField("reduceTransparency", "paintSettings")
     m.global.observeField("background", "paintSettings")
     m.global.observeField("hubFixture", "paintSettings")
@@ -42,6 +43,7 @@ function categories() as Object
       actionRow("cycleTheme", "Colour theme", "Switch between the light and dark palettes.")
       switchAction("toggleTransparency", "Reduce transparency", "Use opaque panels with the same rim.")
       switchAction("toggleMotion", "Reduce motion", "Use fades and keep showcase artwork still.")
+      switchAction("toggleMenuSounds", "Menu sounds", "A soft click when you move, select and go back.")
       switchAction("posterTitles", "Poster titles", "Show titles below every poster.")
       actionRow("toggleBackground", "Background", "Choose trending artwork or the lighthouse.")
     ] }
@@ -137,6 +139,7 @@ function activeSetting(row as Object) as Dynamic
     return true
   end if
   if row.id = "toggleMotion" then return tvmReduceMotion()
+  if row.id = "toggleMenuSounds" then return m.global.menuSounds = true
   if row.id = "toggleTransparency" then return tvmReduceTransparency()
   if row.id = "toggleHubDemo" then return loadFlag("hubFixture")
   if row.id = "posterTitles" then return loadFlag("posterTitles")
@@ -379,6 +382,7 @@ sub changeSetting(row as Object, direction as Integer, selectKey as Boolean)
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
+  tvmKeySound(key, press)
   if not press then return false
   intent = intentFromKey(key)
   if intent = "up" or intent = "down" or intent = "back" then m.movedSection = invalid

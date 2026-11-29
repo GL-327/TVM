@@ -3,6 +3,37 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.16",
+      "date": "2026-11-29",
+      "title": "Roku menu sounds and Next episode",
+      "highlights": [
+        "Roku menus click softly as you move and select, and Next episode is always one press away."
+      ],
+      "changes": [
+        {
+          "area": "Settings",
+          "text": "Roku menus play a soft click when you move, select and go back. Turn it off in Settings, Appearance.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "The Roku player shows a Next episode button for the whole episode, not only during the credits.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.15",
       "date": "2026-11-29",
       "title": "Roku looks right on the TV",

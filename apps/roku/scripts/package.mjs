@@ -46,7 +46,7 @@ function channelFiles() {
   const files = [];
   const manifest = join(rokuRoot, "manifest");
   if (existsSync(manifest)) files.push(manifest);
-  for (const name of ["source", "components", "images", "fonts"]) {
+  for (const name of ["source", "components", "images", "fonts", "sounds"]) {
     const dir = join(rokuRoot, name);
     if (existsSync(dir)) walk(dir, files);
   }

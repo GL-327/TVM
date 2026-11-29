@@ -686,6 +686,7 @@ const builtin = new Set([
   "FloatFieldInterpolator",
   "MaskGroup",
   "Timer",
+  "SoundEffect",
   "KeyboardDialog",
   "StandardKeyboardDialog",
   "Font",

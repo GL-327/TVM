@@ -6,6 +6,7 @@
     <field id="restoreKey" type="string" alwaysNotify="true" onChange="onRestoreKey" />
     <field id="remoteIntent" type="string" alwaysNotify="true" onChange="onRemoteIntent" />
   </interface>
+  <script type="text/brightscript" uri="pkg:/source/uisound.brs" />
   <script type="text/brightscript" uri="pkg:/source/intents.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />

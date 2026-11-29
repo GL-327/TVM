@@ -12,6 +12,7 @@
     <field id="action" type="assocarray" alwaysNotify="true" />
     <field id="remoteIntent" type="string" alwaysNotify="true" onChange="onRemoteIntent" />
   </interface>
+  <script type="text/brightscript" uri="pkg:/source/uisound.brs" />
   <script type="text/brightscript" uri="pkg:/source/intents.brs" />
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />

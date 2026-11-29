@@ -10,11 +10,17 @@ sub init()
     reduceTransparency: loadReduceTransparency()
     background: loadBackground()
     trendingHeroUri: ""
+    menuSounds: not loadFlag("menuSoundsOff")
     hubFixture: loadFlag("hubFixture")
     inputSerial: 0
     kidsProfile: false
     uiScale: m.uiMetrics.scale
   })
+  m.global.addField("uiSound", "string", true)
+  m.global.observeField("uiSound", "onUiSound")
+  m.sfx = { move: m.top.findNode("sfxMove"), select: m.top.findNode("sfxSelect"), back: m.top.findNode("sfxBack") }
+  m.sfxClock = CreateObject("roTimespan")
+  m.sfxLast = ""
   applyCurrentTheme()
   m.featureNodes = {}
   m.pageTasks = {}
@@ -1056,6 +1062,10 @@ sub onSettingsAction()
   if kind = "updates" then loadUpdates()
   if kind = "services" then navigate("push", "services", {})
   if kind = "changelog" then navigate("push", "changelog", {})
+  if kind = "toggleMenuSounds"
+    enabled = not (m.global.menuSounds = true)
+    saveFlag("menuSoundsOff", not enabled) : m.global.menuSounds = enabled
+  end if
   if kind = "toggleMotion"
     enabled = not tvmReduceMotion()
     saveReduceMotion(enabled)
@@ -4274,4 +4284,21 @@ sub onSyncDone()
     m.syncQueued = false
     triggerSyncNow(false)
   end if
+end sub
+
+' One soft click per remote press: move for the arrows, select for OK, back for Back. Off in Settings.
+sub onUiSound()
+  key = m.global.uiSound
+  if m.global.menuSounds <> true or key = invalid then return
+  kind = ""
+  if key = "up" or key = "down" or key = "left" or key = "right" then kind = "move"
+  if key = "OK" then kind = "select"
+  if key = "back" then kind = "back"
+  if kind = "" or m.sfx[kind] = invalid then return
+  ' Nested screens report the same press; a repeat inside 60 ms is that same press.
+  if kind = m.sfxLast and m.sfxClock.TotalMilliseconds() < 60 then return
+  m.sfxLast = kind
+  m.sfxClock.Mark()
+  m.sfx[kind].control = "stop"
+  m.sfx[kind].control = "play"
 end sub

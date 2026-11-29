@@ -426,6 +426,7 @@ sub tuneChannel()
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
+  tvmKeySound(key, press)
   if not press then return false
   char = typedCharFromKey(key)
   if Len(char) = 1 and Instr(1, "0123456789", char) > 0

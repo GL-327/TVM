@@ -66,7 +66,7 @@ test('production Roku key paths, release queue, pagination, ranking and RD key r
   const directory = mkdtempSync(join(parent, '.roku143-test-'));
   try {
     const source = [
-      read('source/media.brs'), read('source/intents.brs'), read('source/textPages.brs'),
+      read('source/media.brs'), read('source/uisound.brs'), read('source/intents.brs'), read('source/textPages.brs'),
       functions('source/localCore.brs', ['lcAaGet', 'lcAaText', 'lcAaInt', 'lcAaBool', 'lcRdTokenInfo']),
       functions('source/accountsCore.brs', ['lcResolveAccount']),
       functions('source/contentCore.brs', ['lcIncludes']),

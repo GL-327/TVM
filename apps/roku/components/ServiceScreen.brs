@@ -650,6 +650,7 @@ function chromeLast() as Integer
 end function
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
+  tvmKeySound(key, press)
   if not press then return false
   intent = intentFromKey(key)
   if intent = "" then return false

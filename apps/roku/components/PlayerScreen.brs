@@ -423,8 +423,9 @@ end sub
 sub updateNextUp()
   if m.nextUp = invalid or m.extrasPrefs = invalid then return
   showUpNextCard()
-  m.nextUp.visible = nextIsOffered() and extrasCreditsReached() and not m.upCancelled
-  m.nextUp.label = "Next"
+  ' Next episode is always one press away in a series, not only once the credits roll.
+  m.nextUp.visible = nextIsOffered() and m.top.mediaKind = "series"
+  m.nextUp.label = "Next episode"
   paintFocus()
 end sub
 

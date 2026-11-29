@@ -312,6 +312,7 @@ end sub
 
 ' Any key skips: a quick fade, then the same done action.
 function onKeyEvent(key as String, press as Boolean) as Boolean
+  tvmKeySound(key, press)
   if not press then return true
   if m.leaving or m.finished then return true
   m.leaving = true
