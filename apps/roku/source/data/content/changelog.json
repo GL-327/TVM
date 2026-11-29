@@ -12,7 +12,7 @@
       "changes": [
         {
           "area": "Playback",
-          "text": "Low-bitrate encodes that look grainy now come after cleaner versions on phones and Roku, even if the clean one is 1080p.",
+          "text": "On phones and Roku, grainy low-bitrate encodes now come after cleaner versions, even 1080p ones.",
           "platforms": [
             "ios",
             "android",
