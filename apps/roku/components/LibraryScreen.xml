@@ -17,26 +17,26 @@
   <children>
     <Rectangle width="3840" height="2160" color="0x07080BFF" />
     <NavStrip id="nav" translation="[0, 0]" />
-    <Group id="header" translation="[112, 0]">
-      <Label id="kicker" translation="[0, 198]" width="2400" height="40" vertAlign="center" color="0x717986FF" />
-      <Label id="heading" text="Library" translation="[0, 232]" width="2400" height="100" vertAlign="center" color="0xF5F7FAFF" />
-      <Group id="controls" translation="[0, 344]">
+    <Group id="header" translation="[192, 56]">
+      <Label id="kicker" translation="[0, 198]" width="2400" height="44" vertAlign="center" color="0x717986FF" />
+      <Label id="heading" text="Library" translation="[0, 236]" width="2400" height="108" vertAlign="center" color="0xF5F7FAFF" />
+      <Group id="controls" translation="[0, 356]">
         <GlassPanel id="filterGlass" shape="pill" tintColor="0x12151CA8" width="580" height="100" />
         <Group id="filterItems" translation="[10, 10]" />
         <GlassPanel id="sortGlass" shape="pill" width="488" height="100" translation="[604, 0]" />
         <Label id="sortLabel" translation="[604, 0]" width="488" height="100" horizAlign="center" vertAlign="center" color="0xF5F7FAFF" />
       </Group>
     </Group>
-    <Group id="gate" translation="[112, 540]" visible="false">
+    <Group id="gate" translation="[192, 560]" visible="false">
       <Label id="gateTitle" width="2800" color="0xF5F7FAFF" />
       <Label id="gateBody" translation="[0, 112]" width="2200" wrap="true" maxLines="3" color="0xA9B0BCFF" />
       <FocusButton id="tokenBtn" translation="[0, 360]" />
     </Group>
-    <Group id="rails" translation="[0, 464]" />
-    <EmptyState id="empty" translation="[0, 464]" visible="false" />
-    <Label id="loading" translation="[112, 464]" color="0xA9B0BCFF" text="Loading..." />
+    <Group id="rails" translation="[0, 520]" />
+    <EmptyState id="empty" translation="[0, 520]" visible="false" />
+    <Label id="loading" translation="[192, 520]" color="0xA9B0BCFF" text="Loading..." />
     <Animation id="railsAnim" duration="0.22" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator id="railsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 464.0], [0.0, 464.0]]" fieldToInterp="rails.translation" />
+      <Vector2DFieldInterpolator id="railsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 520.0], [0.0, 520.0]]" fieldToInterp="rails.translation" />
     </Animation>
   </children>
 </component>

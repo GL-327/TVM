@@ -1,9 +1,25 @@
 function lcScreenHeight() as Integer
   di = CreateObject("roDeviceInfo")
-  mode = LCase(di.GetVideoMode())
-  if Instr(1, mode, "2160") > 0 or Instr(1, mode, "4k") > 0 then return 2160
-  if Instr(1, mode, "1080") > 0 then return 1080
+  if di = invalid then return 1080
+  mode = LCase(asText(di.GetVideoMode()))
+  if Instr(1, mode, "2160") > 0 or Instr(1, mode, "4k") > 0 or Instr(1, mode, "uhd") > 0 then return 2160
+  isAA = (GetInterface(di, "ifAssociativeArray") <> invalid)
+  if not isAA or di.DoesExist("GetDisplayMode")
+    dmode = LCase(asText(di.GetDisplayMode()))
+    if Instr(1, dmode, "2160") > 0 or Instr(1, dmode, "4k") > 0 or Instr(1, dmode, "uhd") > 0 then return 2160
+  end if
+  if not isAA or di.DoesExist("GetDisplaySize")
+    dsize = di.GetDisplaySize()
+    if dsize <> invalid
+      dw = lcAaInt(dsize, "w", 0)
+      dh = lcAaInt(dsize, "h", 0)
+      if dh >= 2160 or dw >= 3840 then return 2160
+      if dh >= 1440 then return 1440
+      if dh >= 1080 then return 1080
+    end if
+  end if
   if Instr(1, mode, "1440") > 0 then return 1440
+  if Instr(1, mode, "1080") > 0 then return 1080
   return 720
 end function
 
@@ -11,20 +27,27 @@ function lcCodecSupported(label as String, height as Integer, container = "mp4" 
   codec = "mpeg4 avc"
   text = LCase(label)
   if Instr(1, text, "hevc") > 0 or Instr(1, text, "h265") > 0 or Instr(1, text, "h.265") > 0 or Instr(1, text, "hvc1") > 0 or Instr(1, text, "hev1") > 0 or Instr(1, text, "x265") > 0 then codec = "hevc"
+  if Instr(1, text, "av01") > 0 or Instr(1, text, "av1") > 0 then codec = "av1"
   if Instr(1, text, "vp9") > 0 or Instr(1, text, "vp09") > 0 then codec = "vp9"
-  ' Roku exposes AV1/VP8/VP9 through DASH only; these source lists use MP4/HLS/MKV.
-  if Instr(1, text, "av01") > 0 or Instr(1, text, "av1") > 0 or Instr(1, text, "vp8") > 0 then return false
-  if codec = "vp9" then return false
+  if Instr(1, text, "vp8") > 0 then return false
   checkH = height
   if checkH <= 0 then checkH = 1080
   if codec = "mpeg4 avc" and checkH > 1080 then return false
+  di = CreateObject("roDeviceInfo")
+  if di = invalid then return codec = "mpeg4 avc"
+  if codec = "av1" or codec = "vp9"
+    res = di.CanDecodeVideo({ codec: codec, container: container })
+    if lcAaBool(res, "result", false) then return true
+    res2 = di.CanDecodeVideo({ codec: codec })
+    return lcAaBool(res2, "result", false)
+  end if
   profile = "high" : level = "4.1"
   if codec = "hevc"
     profile = "main" : level = "4.1"
     if checkH > 1080 then level = "5.1"
     if Instr(1, text, "10bit") > 0 or Instr(1, text, "main 10") > 0 then profile = "main 10"
   end if
-  result = CreateObject("roDeviceInfo").CanDecodeVideo({ codec: codec, profile: profile, level: level, container: container })
+  result = di.CanDecodeVideo({ codec: codec, profile: profile, level: level, container: container })
   return lcAaBool(result, "result", false)
 end function
 
@@ -290,7 +313,7 @@ function lcRankVersions(streams as Object, original as String, runtime as Intege
     both = CreateObject("roRegex", "(?:^|[^a-z])(?:multi|dual)(?:$|[^a-z])", "i").IsMatch(rawTitle)
     explicitDub = CreateObject("roRegex", "(?:^|[^a-z])(?:dub(?:bed)?|fandub)(?:$|[^a-z])", "i").IsMatch(rawTitle) and not both
     dubOnly = original <> "" and prefLang = "original" and ((v.languages.Count() > 0 and not lcIncludes(v.languages, original)) or (v.languages.Count() = 0 and explicitDub))
-    row.languageMatch = preferred <> "" and lcIncludes(v.languages, preferred)
+    row.languageMatch = preferred <> "" and (lcIncludes(v.languages, preferred) or (v.languages.Count() = 0 and not explicitDub and preferred = "eng"))
     native = (v.codec <> "hevc" or lcAaBool(client, "hevc", true)) and (row.container <> "mkv" or lcAaBool(client, "mkv", true))
     if v.id <> "" and not seen.DoesExist(v.id) and capHeight <= cap and not row.lowQuality and not dubOnly and native and v.codec <> "unsupported" and row.container <> "unsupported" and not ((skipUpscale or quality = "original") and v.upscaled)
       codec = v.codec

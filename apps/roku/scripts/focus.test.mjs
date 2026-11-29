@@ -13,11 +13,11 @@ const fixture = JSON.parse(
 // ---- Ports of focus.brs ----
 
 export function tvmSafeLeft() {
-  return 112;
+  return 192;
 }
 
 export function tvmSafeRight() {
-  return 3728;
+  return 3648;
 }
 
 // asText: '' for null/undefined, String(x) otherwise.

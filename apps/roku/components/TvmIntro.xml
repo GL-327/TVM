@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="TvmIntro" extends="Group">
+  <interface>
+    <field id="ready" type="boolean" value="false" onChange="onReadyChange" />
+    <field id="done" type="boolean" value="false" alwaysNotify="true" />
+    <function name="start" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
+  <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="TvmIntro.brs" />
+  <children>
+    <Group id="root" opacity="1">
+      <Rectangle id="backdrop" width="3840" height="2160" color="0x070A18FF" />
+      <Poster
+        id="bgArt"
+        width="3840"
+        height="2160"
+        loadWidth="3840"
+        loadHeight="2160"
+        loadDisplayMode="scaleToFill"
+        uri="pkg:/images/intro/boot-bg-4k.png"
+        opacity="0"
+      />
+      <Group id="ringWrap" scaleRotateCenter="[1920, 994]" scale="[0.35, 0.35]" opacity="0">
+        <Poster
+          id="ringArt"
+          width="3840"
+          height="2160"
+          loadWidth="3840"
+          loadHeight="2160"
+          loadDisplayMode="scaleToFill"
+          uri="pkg:/images/intro/boot-ring-4k.png"
+        />
+      </Group>
+      <Group id="logoWrap" scaleRotateCenter="[1920, 970]" scale="[0.84, 0.84]" opacity="0">
+        <Poster
+          id="logoArt"
+          width="3840"
+          height="2160"
+          loadWidth="3840"
+          loadHeight="2160"
+          loadDisplayMode="scaleToFill"
+          uri="pkg:/images/intro/boot-logo-4k.png"
+        />
+      </Group>
+      <Label
+        id="tagLabel"
+        text="W  A  T  C  H"
+        translation="[0, 1340]"
+        width="3840"
+        height="80"
+        horizAlign="center"
+        vertAlign="center"
+        color="0xC8DCFFFF"
+        opacity="0"
+      />
+      <Label
+        id="skipHint"
+        text="Press OK to skip"
+        translation="[0, 1920]"
+        width="3840"
+        height="64"
+        horizAlign="center"
+        vertAlign="center"
+        color="0x9AA6B8FF"
+        opacity="0"
+      />
+    </Group>
+
+    <Animation id="bgIn" duration="0.8" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="bgArt.opacity" />
+    </Animation>
+    <Animation id="ringIn" delay="0.1" duration="1.25" easeFunction="outCubic" optional="true">
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.35, 0.35], [1.38, 1.38]]" fieldToInterp="ringWrap.scale" />
+      <FloatFieldInterpolator key="[0.0, 0.3, 1.0]" keyValue="[0.0, 0.9, 0.0]" fieldToInterp="ringWrap.opacity" />
+    </Animation>
+    <Animation id="logoIn" delay="0.2" duration="0.95" easeFunction="outCubic" optional="true">
+      <Vector2DFieldInterpolator key="[0.0, 0.65, 1.0]" keyValue="[[0.84, 0.84], [1.03, 1.03], [1.0, 1.0]]" fieldToInterp="logoWrap.scale" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="logoWrap.opacity" />
+    </Animation>
+    <Animation id="tagIn" delay="0.75" duration="0.65" easeFunction="outCubic" optional="true">
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, 1340.0], [0.0, 1300.0]]" fieldToInterp="tagLabel.translation" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.92]" fieldToInterp="tagLabel.opacity" />
+    </Animation>
+    <Animation id="hintIn" delay="1.1" duration="0.45" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.72]" fieldToInterp="skipHint.opacity" />
+    </Animation>
+    <Animation id="fadeOut" duration="0.38" easeFunction="outCubic" optional="true">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="root.opacity" />
+    </Animation>
+
+    <Timer id="animTimer" duration="2.4" repeat="false" />
+    <Timer id="holdMaxTimer" duration="5.0" repeat="false" />
+    <Timer id="fadeTimer" duration="0.4" repeat="false" />
+  </children>
+</component>

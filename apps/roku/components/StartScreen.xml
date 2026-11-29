@@ -19,25 +19,25 @@
     <Poster id="bloom" width="3840" height="2160" uri="pkg:/images/chrome/hub-bloom.jpg" loadDisplayMode="scaleToFill" />
     <Rectangle id="railScrim" width="3840" height="2160" color="0x06080FB8" visible="false" />
     <Group id="heroCopy" translation="[0, 0]">
-      <Group id="card" translation="[80, 216]">
-        <MaskGroup id="cardMask" maskUri="pkg:/images/chrome/hub-card-mask.png" maskSize="[1840, 290]">
-          <Rectangle width="3680" height="580" color="0x0B0F18FF" />
-          <Poster id="heroFallback" width="3680" height="580" loadWidth="1280" loadHeight="400" loadDisplayMode="scaleToZoom" uri="pkg:/images/lighthouse.jpg" opacity="0.55" />
-          <Poster id="heroArt" width="3680" height="580" loadWidth="1920" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
-          <Poster id="cardShade" width="3680" height="580" uri="pkg:/images/chrome/hero-vignette-left.png" opacity="0.95" />
-          <Rectangle width="3680" height="580" color="0x06080F66" />
+      <Group id="card" translation="[192, 256]">
+        <MaskGroup id="cardMask" maskUri="pkg:/images/chrome/hub-card-mask.png" maskSize="[1728, 290]">
+          <Rectangle width="3456" height="580" color="0x0B0F18FF" />
+          <Poster id="heroFallback" width="3456" height="580" loadWidth="1280" loadHeight="400" loadDisplayMode="scaleToZoom" uri="pkg:/images/lighthouse.jpg" opacity="0.55" />
+          <Poster id="heroArt" width="3456" height="580" loadWidth="1920" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+          <Poster id="cardShade" width="3456" height="580" uri="pkg:/images/chrome/hero-vignette-left.png" opacity="0.95" />
+          <Rectangle width="3456" height="580" color="0x06080F66" />
         </MaskGroup>
-        <Poster id="cardRim" uri="pkg:/images/glass/panel.9.png" width="3680" height="580" blendColor="0xF2F9FFFF" opacity="0.72" />
-        <Label id="greeting" translation="[76, 69]" width="2600" height="90" vertAlign="center" color="0xF5F7FAFF" />
-        <Label id="prompt" translation="[76, 164]" width="2200" height="48" vertAlign="center" color="0xD8D9E8FF" />
-        <FocusButton id="browseBtn" translation="[72, 424]" />
-        <Label id="capKicker" translation="[2800, 467]" width="800" height="30" horizAlign="right" vertAlign="center" color="0xB4BAC6FF" />
-        <Label id="caption" translation="[2400, 506]" width="1200" height="48" horizAlign="right" vertAlign="center" color="0xF5F7FAFF" />
+        <Poster id="cardRim" uri="pkg:/images/glass/panel.9.png" width="3456" height="580" blendColor="0xF2F9FFFF" opacity="0.72" />
+        <Label id="greeting" translation="[76, 69]" width="2400" height="96" vertAlign="center" color="0xF5F7FAFF" />
+        <Label id="prompt" translation="[76, 170]" width="2100" height="54" vertAlign="center" color="0xD8D9E8FF" />
+        <FocusButton id="browseBtn" translation="[72, 418]" />
+        <Label id="capKicker" translation="[2580, 462]" width="800" height="36" horizAlign="right" vertAlign="center" color="0xB4BAC6FF" />
+        <Label id="caption" translation="[2180, 504]" width="1200" height="54" horizAlign="right" vertAlign="center" color="0xF5F7FAFF" />
       </Group>
-      <FocusButton id="shortcut0" translation="[80, 826]" />
-      <FocusButton id="shortcut1" translation="[1006, 826]" />
-      <FocusButton id="shortcut2" translation="[1932, 826]" />
-      <FocusButton id="shortcut3" translation="[2858, 826]" />
+      <FocusButton id="shortcut0" translation="[192, 864]" />
+      <FocusButton id="shortcut1" translation="[1066, 864]" />
+      <FocusButton id="shortcut2" translation="[1940, 864]" />
+      <FocusButton id="shortcut3" translation="[2814, 864]" />
     </Group>
     <Group id="rows" translation="[0, 980]" />
     <NavStrip id="nav" translation="[0, 0]" />

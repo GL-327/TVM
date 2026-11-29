@@ -16,6 +16,6 @@
       <Poster width="320" height="320" uri="pkg:/images/glass/orbit-comet.png" />
     </Group>
     <Label id="status" translation="[0, 380]" width="1040" height="150" horizAlign="center" wrap="true" maxLines="2" />
-    <Timer id="tick" duration="0.0333" repeat="true" />
+    <Timer id="tick" duration="0.05" repeat="true" />
   </children>
 </component>

@@ -4,7 +4,8 @@
 ' 11 device pixels, so small print stays readable on a TV.
 function tvmExactSize(base as Integer) as Integer
   scale = tvmUiScale()
-  floorSize = Int((11 / scale) + 0.999)
-  if base < floorSize then return floorSize
-  return base
+  sized = Int((base * 1.18) + 0.5)
+  floorSize = Int((13 / scale) + 0.999)
+  if sized < floorSize then return floorSize
+  return sized
 end function

@@ -13,8 +13,8 @@ sub init()
   m.pillScale = m.top.findNode("pillScale")
   m.pillLift = m.top.findNode("pillLift")
   m.pressTimer = invalid
-  m.text.font = tvmFont("bold", 36)
-  m.sub.font = tvmFont("regular", 26)
+  m.text.font = tvmFont("bold", 42)
+  m.sub.font = tvmFont("regular", 32)
   layout()
 end sub
 
@@ -69,7 +69,7 @@ sub layout()
     m.text.translation = [24, 16]
     m.sub.visible = false
   else if variant = "row"
-    setBox(3520, 192, 3504, 176)
+    setBox(3456, 192, 3440, 176)
     m.text.font = tvmFont("semibold", tvmTypeSize(tvmTypeSecondary()))
     m.sub.font = tvmFontMeta()
     m.bg.tintColor = tvmSurface()
@@ -77,9 +77,9 @@ sub layout()
     m.text.translation = [56, 36]
     m.sub.visible = true
     m.sub.translation = [56, 104]
-    m.sub.width = 3360
+    m.sub.width = 3300
   else if variant = "season"
-    setBox(3520, 144, 3504, 128)
+    setBox(3456, 144, 3440, 128)
     m.bg.tintColor = tvmSurface()
     m.text.color = tvmText()
     m.text.translation = [56, 36]
@@ -103,13 +103,13 @@ sub layout()
     m.text.translation = [8, 32]
     m.sub.visible = false
   else if variant = "icon"
-    setBox(144, 144, 128, 128)
+    setBox(160, 160, 144, 144)
     m.bg.tintColor = "0x00000000"
     m.bg.visible = false
     m.glyph.visible = true
-    m.glyph.width = 72
-    m.glyph.height = 72
-    m.glyph.translation = [36, 36]
+    m.glyph.width = 86
+    m.glyph.height = 86
+    m.glyph.translation = [37, 37]
     m.text.visible = false
     m.sub.visible = false
   else if variant = "transport"

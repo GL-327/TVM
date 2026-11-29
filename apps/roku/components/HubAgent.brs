@@ -34,6 +34,7 @@ sub init()
   m.awaiting = {}
   m.heartbeatSec = 30
   m.registered = false
+  m.authRetried = false
 end sub
 
 sub syncApiState()
@@ -204,6 +205,7 @@ sub onPresenceDone()
   task = m.presTask
   if task = invalid then return
   if task.ok
+    m.authRetried = false
     setStatus("online")
     sec = hubNum(aaGet(task.json, "heartbeatSec", 0))
     if sec >= 5 and Int(sec) <> m.heartbeatSec
@@ -220,9 +222,15 @@ sub onPresenceDone()
     return
   end if
   if task.statusCode = 401
-    ' Stale credential: register again once.
+    ' Stale credential: register again once, then back off to avoid an endless 401 loop.
     forget(invalid)
-    if m.top.active then register()
+    if m.top.active and not m.authRetried
+      m.authRetried = true
+      register()
+    else if m.top.active
+      setStatus("auth")
+      m.retry.control = "start"
+    end if
     return
   end if
   kind = hubErrorKind(task.statusCode, task.error)

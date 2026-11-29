@@ -41,27 +41,27 @@ function tvmFont(weight as String, size as Integer) as Object
 end function
 
 function tvmFontCaption() as Object
-  return tvmFont("regular", 26)
+  return tvmFont("regular", 32)
 end function
 
 function tvmFontBody() as Object
-  return tvmFont("regular", 34)
+  return tvmFont("regular", 40)
 end function
 
 function tvmFontBodyLg() as Object
-  return tvmFont("bold", 40)
+  return tvmFont("bold", 48)
 end function
 
 function tvmFontTitle() as Object
-  return tvmFont("bold", 56)
+  return tvmFont("bold", 68)
 end function
 
 function tvmFontDisplay() as Object
-  return tvmFont("bold", 88)
+  return tvmFont("bold", 104)
 end function
 
 function tvmFontHero() as Object
-  return tvmFont("bold", 144)
+  return tvmFont("bold", 168)
 end function
 
 ' The shared ratios are sized for a TV viewing distance.

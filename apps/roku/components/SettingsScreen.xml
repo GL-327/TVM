@@ -22,7 +22,7 @@
   <script type="text/brightscript" uri="SettingsScreen.brs" />
   <children>
     <Rectangle id="settingsBg" width="3840" height="2160" color="0x07080BFF" />
-    <Group id="navigation" translation="[80, 48]" />
-    <Group id="panel" translation="[704, 48]" />
+    <Group id="navigation" translation="[192, 108]" />
+    <Group id="panel" translation="[816, 108]" />
   </children>
 </component>

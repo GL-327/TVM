@@ -48,7 +48,7 @@ function parseComponents() {
     const children = xml.split('<children>')[1] || '';
     const ids = {};
     for (const m of children.matchAll(/<([A-Za-z0-9_]+)\s[^>]*?\bid="([^"]+)"/g)) ids[m[2]] = m[1];
-    comps[head[1]] = { name: head[1], extends: head[2] || 'Group', fields, scripts, ids, file: join(dir, name) };
+    comps[head[1]] = { name: head[1], extends: head[2] || 'Group', fields, scripts, ids, xml, file: join(dir, name) };
   }
   return comps;
 }
@@ -114,6 +114,62 @@ function checkFields(comps, comp, file, lines, problems) {
   });
 }
 
+function checkHangPatterns(comp, file, lines, problems) {
+  const xmlLines = comp.xml.split(/\r?\n/);
+  if (file === join(dirname(comp.file), comp.name + '.brs')) {
+    xmlLines.forEach((line, i) => {
+      if (line.includes('thread-ok')) return;
+      if (/<Timer\b/i.test(line) && /repeat\s*=\s*"true"/i.test(line)) {
+        const dm = /duration\s*=\s*"([0-9.]+)"/i.exec(line);
+        if (dm && parseFloat(dm[1]) < 0.05) {
+          problems.push(`${rel(comp.file)}:${i + 1}: repeating Timer with duration ${dm[1]}s (< 0.05s) can starve the render thread`);
+        }
+      }
+      if (/<Animation\b/i.test(line) && /repeat\s*=\s*"true"/i.test(line) && !/optional\s*=\s*"true"/i.test(line)) {
+        problems.push(`${rel(comp.file)}:${i + 1}: repeating Animation without optional="true" can stall the render thread`);
+      }
+    });
+  }
+
+  // Self-assigning field observers can loop infinitely on the render thread.
+  const observers = [];
+  for (const m of comp.xml.matchAll(/<field\s+([^>]+)>/g)) {
+    const attrs = m[1];
+    const id = /id="([^"]+)"/.exec(attrs)?.[1];
+    const oc = /onChange="([^"]+)"/.exec(attrs)?.[1];
+    if (id && oc) observers.push({ target: 'm.top', field: id, fn: oc });
+  }
+  const text = lines.join('\n');
+  for (const m of text.matchAll(/([A-Za-z0-9_.]+)\.observeField\(\s*"([^"]+)"\s*,\s*"([^"]+)"/gi)) {
+    observers.push({ target: m[1], field: m[2], fn: m[3] });
+  }
+  const funcs = {};
+  const fnRe = /(?:^|\n)\s*(?:sub|function)\s+([A-Za-z0-9_]+)\s*\([^)]*\)([\s\S]*?)\n\s*end\s+(?:sub|function)/gi;
+  for (const m of text.matchAll(fnRe)) funcs[m[1].toLowerCase()] = m[2];
+  for (const o of observers) {
+    const body = funcs[o.fn.toLowerCase()];
+    if (!body) continue;
+    const tgt = o.target.replace(/\./g, '\\.');
+    const assignRe = new RegExp(`^(?:if\\s+.*\\bthen\\s+)?(?:m\\.top|${tgt})\\.${o.field}\\s*=`, 'i');
+    for (const raw of body.split(/\r?\n/)) {
+      if (raw.includes('thread-ok')) continue;
+      const l = code(raw).trim();
+      if (assignRe.test(l)) {
+        problems.push(`${rel(file)}: observer "${o.fn}" re-assigns its own observed field "${o.field}"`);
+      }
+    }
+  }
+
+  // Bare startApiGet/startApiRequest calls whose Task is never retained can be GC'd before firing done.
+  lines.forEach((raw, i) => {
+    if (raw.includes('thread-ok')) return;
+    const l = code(raw).trim();
+    if (/^startApi(?:Get|Request)\s*\(/i.test(l)) {
+      problems.push(`${rel(file)}:${i + 1}: unretained ApiTask call (assign to m.* or return it)`);
+    }
+  });
+}
+
 export function runChecks() {
   const comps = parseComponents();
   const problems = [];
@@ -124,7 +180,10 @@ export function runChecks() {
       let text;
       try { text = read(file); } catch { problems.push(`${comp.name}: script ${uri} not found`); continue; }
       const lines = text.split(/\r?\n/);
-      if (!task) checkRenderThread(comp, file, lines, problems);
+      if (!task) {
+        checkRenderThread(comp, file, lines, problems);
+        checkHangPatterns(comp, file, lines, problems);
+      }
       if (file === join(dirname(comp.file), comp.name + '.brs')) checkFields(comps, comp, file, lines, problems);
     }
   }

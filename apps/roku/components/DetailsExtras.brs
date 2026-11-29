@@ -58,7 +58,7 @@ sub paintCollection()
   heading.font = tvmFont("bold", tvmExactSize(42))
   heading.color = tvmText()
   heading.text = m.collectionName
-  heading.translation = [80, 0]
+  heading.translation = [192, 0]
   heading.width = 3000
   heading.height = 64
   host.appendChild(heading)
@@ -71,7 +71,7 @@ sub paintCollection()
   for i = m.collectionFirst to last
     item = m.collectionItems[i]
     card = CreateObject("roSGNode", "Group")
-    card.translation = [80 + (i - m.collectionFirst) * 336, 90]
+    card.translation = [192 + (i - m.collectionFirst) * 336, 90]
     ring = CreateObject("roSGNode", "Poster")
     ring.uri = "pkg:/images/glass/focus-ring.9.png"
     ring.translation = [-12, -12]

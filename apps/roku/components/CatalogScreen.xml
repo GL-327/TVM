@@ -30,11 +30,11 @@
   <children>
     <Rectangle width="3840" height="2160" color="0x07080BFF" />
     <NavStrip id="nav" translation="[0, 0]" />
-    <Label id="kicker" text="CATALOGUE" translation="[112, 198]" width="2400" height="40" vertAlign="center" color="0x717986FF" />
-    <Label id="title" translation="[112, 232]" width="2400" height="100" vertAlign="center" color="0xF5F7FAFF" />
-    <PosterRail id="rail" translation="[0, 412]" />
-    <ErrorState id="error" translation="[0, 412]" visible="false" />
-    <EmptyState id="empty" translation="[0, 412]" visible="false" />
-    <Label id="loading" translation="[112, 460]" color="0xA9B0BCFF" text="Loading..." />
+    <Label id="kicker" text="CATALOGUE" translation="[192, 254]" width="2400" height="44" vertAlign="center" color="0x717986FF" />
+    <Label id="title" translation="[192, 294]" width="2400" height="108" vertAlign="center" color="0xF5F7FAFF" />
+    <PosterRail id="rail" translation="[0, 464]" />
+    <ErrorState id="error" translation="[0, 464]" visible="false" />
+    <EmptyState id="empty" translation="[0, 464]" visible="false" />
+    <Label id="loading" translation="[192, 512]" color="0xA9B0BCFF" text="Loading..." />
   </children>
 </component>

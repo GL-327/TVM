@@ -231,52 +231,51 @@ end function
 ' so every size below is the 1080p reference px x 2, in canvas units.
 ' ---------------------------------------------------------------------------
 
-' Safe insets matched to desktop Windows layout: 56 px left/right (3.5 rem) and 60 px top/bottom at 1080p.
+' Safe insets matched to Roku 5% title-safe area: 192 px left/right and 108 px top/bottom on the 3840x2160 canvas.
 function tvmSafeLeft() as Integer
-  return 112
+  return 192
 end function
 
 function tvmSafeRight() as Integer
-  return 3728
+  return 3648
 end function
 
 function tvmSafeTop() as Integer
-  return 120
-end function
-
-function tvmSafeBottom() as Integer
-  return 2040
-end function
-
-' Type scale in canvas units: hero 72 / screen title 48 / primary 30 /
-' secondary 24 / caption 22 (1080p px) x 2.
-function tvmTypeHero() as Integer
-  return 156
-end function
-
-function tvmTypeScreen() as Integer
   return 108
 end function
 
+function tvmSafeBottom() as Integer
+  return 2052
+end function
+
+' Type scale in canvas units (~1.2x sofa-legible scale on the 3840x2160 canvas).
+function tvmTypeHero() as Integer
+  return 180
+end function
+
+function tvmTypeScreen() as Integer
+  return 124
+end function
+
 function tvmTypePrimary() as Integer
-  return 54
+  return 64
 end function
 
 function tvmTypeSecondary() as Integer
-  return 48
+  return 56
 end function
 
 function tvmTypeMeta() as Integer
-  return 42
+  return 50
 end function
 
 function tvmTypeCaption() as Integer
-  return 39
+  return 46
 end function
 
-' Smallest legible device px. 20 px at 1080p, never under 18 device px at 720p.
+' Smallest legible device px (~1.2x sofa-legible floor).
 function tvmMinDevicePx() as Integer
-  return 18
+  return 21
 end function
 
 ' Canvas-to-device scale published by TVMScene (0.5 at FHD, 0.333 at HD).

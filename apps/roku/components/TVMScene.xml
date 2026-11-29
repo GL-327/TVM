@@ -36,12 +36,12 @@
       <AmbientBackdrop id="ambient" />
       <Group id="screenHost" />
       <Group id="overlayHost" />
-      <Group id="backHint" translation="[192, 48]" visible="false">
-        <GlassPanel shape="chip" width="260" height="72" />
-        <Label id="backHintText" text="‹  Back" width="260" height="72" horizAlign="center" vertAlign="center" />
+      <Group id="backHint" translation="[192, 108]" visible="false">
+        <GlassPanel shape="chip" width="280" height="80" />
+        <Label id="backHintText" text="‹  Back" width="280" height="80" horizAlign="center" vertAlign="center" />
       </Group>
       <ReleaseCard id="releaseCard" translation="[2368, 1080]" visible="false" />
-      <ReleaseCard id="updateCard" translation="[2368, 96]" visible="false" />
+      <ReleaseCard id="updateCard" translation="[2368, 108]" visible="false" />
       <Label
         id="bootLabel"
         text="Starting..."
@@ -50,7 +50,9 @@
         horizAlign="center"
         vertAlign="center"
         color="0xF5F5F5FF"
+        visible="false"
       />
+      <TvmIntro id="bootIntro" />
     </Group>
   </children>
 </component>

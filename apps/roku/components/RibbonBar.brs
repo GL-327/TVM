@@ -28,7 +28,7 @@ sub init()
     i = i + 1
   end while
   m.top.width = 3840
-  m.top.height = 248
+  m.top.height = 320
   if m.slideAnim <> invalid then m.slideAnim.observeField("state", "onSlideState")
   paint()
 end sub
@@ -56,8 +56,8 @@ sub ensureVisible()
   groupX = m.items.translation[0]
   screenX = nx + groupX
   target = groupX
-  if screenX > 3000 then target = 3000 - nx - 284
-  if screenX < 80 then target = 80 - nx
+  if screenX > 3300 then target = 3300 - nx - 284
+  if screenX < 192 then target = 192 - nx
   if Abs(target - groupX) < 2 then return
   slideItems(target)
 end sub
@@ -65,11 +65,11 @@ end sub
 sub slideItems(x as Float)
   current = m.items.translation[0]
   if m.slideAnim = invalid or m.slideInterp = invalid
-    m.items.translation = [x, 16]
+    m.items.translation = [x, 108]
     return
   end if
   m.slideAnim.control = "stop"
-  m.slideInterp.keyValue = [[current, 16], [x, 16]]
+  m.slideInterp.keyValue = [[current, 108], [x, 108]]
   m.slideAnim.control = "start"
 end sub
 

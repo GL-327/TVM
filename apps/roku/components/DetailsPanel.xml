@@ -26,11 +26,11 @@
     <Poster id="vignetteLeft" width="3840" height="1338" loadSync="true" uri="pkg:/images/chrome/details-vignette-left.png" />
     <Poster id="vignetteBottom" width="3840" height="1338" loadSync="true" uri="pkg:/images/chrome/details-vignette-bottom.png" />
     <Rectangle id="bottomSolidFill" width="3840" height="824" translation="[0, 1336]" color="0x07080BFF" />
-    <Group id="backGroup" translation="[62, 66]">
-      <Poster id="backRing" uri="pkg:/images/glass/orb-halo.png" width="96" height="96" translation="[-20, -20]" visible="false" />
-      <Poster id="backArrow" uri="pkg:/images/icons/back.png" width="52" height="52" blendColor="0xF5F7FAFF" />
+    <Group id="backGroup" translation="[192, 108]">
+      <Poster id="backRing" uri="pkg:/images/glass/orb-halo.png" width="108" height="108" translation="[-22, -22]" visible="false" />
+      <Poster id="backArrow" uri="pkg:/images/icons/back.png" width="64" height="64" blendColor="0xF5F7FAFF" />
     </Group>
-    <Group id="posterCard" translation="[80, 758]">
+    <Group id="posterCard" translation="[192, 758]">
       <Poster id="posterShadow" uri="pkg:/images/glass/card-shadow.9.png" width="502" height="682" translation="[-72, -72]" />
       <Poster id="posterFill" uri="pkg:/images/glass/card-fill.9.png" width="358" height="538" blendColor="0x121620FF" />
       <MaskGroup id="posterMask" maskUri="pkg:/images/glass/mask-portrait.png" maskSize="[179, 269]">
@@ -38,7 +38,7 @@
       </MaskGroup>
       <Poster id="posterRim" uri="pkg:/images/glass/card.9.png" width="358" height="538" />
     </Group>
-    <Group id="copyGroup" translation="[490, 758]">
+    <Group id="copyGroup" translation="[602, 758]">
       <Poster id="kickerBg" width="92" height="45" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0x2F6BFF3A" />
       <Poster id="kickerRim" width="92" height="45" uri="pkg:/images/glass/chip.9.png" blendColor="0x6EA0FF88" />
       <Label id="kicker" translation="[0, 0]" width="92" height="45" horizAlign="center" vertAlign="center" color="0xD6E4FFFF" />
@@ -60,8 +60,8 @@
       <Label id="comingUp" translation="[0, 540]" width="1472" height="44" visible="false" />
     </Group>
     <Group id="collectionHost" translation="[0, 1372]" />
-    <Group id="picker" translation="[80, 1370]" />
-    <Group id="seasonMenu" translation="[80, 1474]" visible="false" />
+    <Group id="picker" translation="[192, 1370]" />
+    <Group id="seasonMenu" translation="[192, 1474]" visible="false" />
     <Group id="reviewPopover" translation="[536, 660]" visible="false">
       <GlassPanel width="1900" height="1020" shape="panel" />
       <Label id="reviewText" translation="[64, 64]" width="1772" height="880" wrap="true" maxLines="14" />

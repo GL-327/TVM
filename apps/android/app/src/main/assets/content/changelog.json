@@ -3,6 +3,66 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.10",
+      "date": "2026-11-29",
+      "title": "Roku in 4K, bigger and steadier",
+      "highlights": [
+        "Roku plays 4K by default when your TV and the film allow it, and tries the next 4K copy if one fails.",
+        "Roku has a 4K start-up animation, a sharp channel icon, and bigger text that stays clear of the screen edges."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "Roku picks 4K whenever your TV and the film allow it. Versions still lets you choose another copy.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "If a 4K copy fails to start on Roku, it tries the next best 4K copy before dropping lower.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku shows the TVM start-up animation, drawn at 4K.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The TVM channel icon and splash screen on Roku are sharp and centred, with no bars at the sides.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku text, icons and app tiles are about a fifth bigger and stay inside the safe area of the TV.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Fixes for Roku freezing.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.9",
       "date": "2026-11-29",
       "title": "Roku laid out like the PC",

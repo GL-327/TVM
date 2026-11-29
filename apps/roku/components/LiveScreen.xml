@@ -19,17 +19,17 @@
     <Rectangle width="3840" height="2160" color="0x07080BFF" />
     <Group id="channelList" visible="true">
       <NavStrip id="ribbon" activeId="live" />
-      <Label id="kicker" translation="[112, 198]" width="1200" height="40" vertAlign="center" color="0x717986FF" text="CHANNELS" />
-      <Label id="heading" translation="[112, 232]" width="1800" height="100" vertAlign="center" color="0xF5F7FAFF" text="Live TV" />
-      <Group id="capsuleBar" translation="[112, 344]">
+      <Label id="kicker" translation="[192, 254]" width="1200" height="44" vertAlign="center" color="0x717986FF" text="CHANNELS" />
+      <Label id="heading" translation="[192, 294]" width="1800" height="108" vertAlign="center" color="0xF5F7FAFF" text="Live TV" />
+      <Group id="capsuleBar" translation="[192, 412]">
         <GlassPanel id="actionCapsule" shape="pill" tintColor="0x12151CA8" width="820" height="100" />
         <Group id="actionItems" translation="[10, 10]" />
       </Group>
-      <Label id="lede" translation="[112, 474]" width="3000" height="40" vertAlign="center" color="0xA9B0BCFF" text="" />
-      <Group id="grid" translation="[112, 544]" />
-      <EmptyState id="empty" translation="[0, 520]" />
-      <ErrorState id="error" translation="[0, 520]" />
-      <Label id="loading" translation="[112, 520]" color="0xA9B0BCFF" text="Loading..." />
+      <Label id="lede" translation="[192, 534]" width="3000" height="44" vertAlign="center" color="0xA9B0BCFF" text="" />
+      <Group id="grid" translation="[192, 600]" />
+      <EmptyState id="empty" translation="[0, 560]" />
+      <ErrorState id="error" translation="[0, 560]" />
+      <Label id="loading" translation="[192, 560]" color="0xA9B0BCFF" text="Loading..." />
     </Group>
     <GuideGrid id="guideGrid" visible="false" />
   </children>

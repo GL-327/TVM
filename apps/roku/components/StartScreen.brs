@@ -20,18 +20,18 @@ sub init()
   m.caption = m.top.findNode("caption")
   m.capKicker = m.top.findNode("capKicker")
   m.browseBtn = m.top.findNode("browseBtn")
-  ' Windows Hub: greeting 36 px bold, prompt 17 px, caption 11 px over 19 px bold.
-  m.greeting.font = tvmFont("bold", 72)
-  m.prompt.font = tvmFont("regular", 34)
+  ' ~1.2x sofa-legible Hub typography inside 192px safe margins.
+  m.greeting.font = tvmFont("bold", 84)
+  m.prompt.font = tvmFont("regular", 40)
   m.prompt.text = "What are you in the mood for?"
-  m.caption.font = tvmFont("bold", 38)
-  m.capKicker.font = tvmFont("semibold", 22)
+  m.caption.font = tvmFont("bold", 44)
+  m.capKicker.font = tvmFont("semibold", 26)
   m.capKicker.text = ""
   m.browseBtn.variant = "glassPill"
   m.browseBtn.pillShape = "tab"
-  m.browseBtn.pillWidth = 316
-  m.browseBtn.pillHeight = 92
-  m.browseBtn.fontSize = 28
+  m.browseBtn.pillWidth = 360
+  m.browseBtn.pillHeight = 104
+  m.browseBtn.fontSize = 34
   m.browseBtn.accent = true
   m.browseBtn.accentColor = "0x2F6BFFF2"
   m.browseBtn.label = "Browse Home"
@@ -49,9 +49,9 @@ sub init()
     tile = m.top.findNode("shortcut" + StrI(i).Trim())
     tile.variant = "glassPill"
     tile.pillShape = "tab"
-    tile.pillWidth = 900
-    tile.pillHeight = 104
-    tile.fontSize = 28
+    tile.pillWidth = 834
+    tile.pillHeight = 116
+    tile.fontSize = 34
     tile.plateTint = "0x1B2338A0"
     tile.iconUri = m.shortcutSpecs[i].icon
     tile.label = m.shortcutSpecs[i].label
@@ -162,11 +162,11 @@ sub rebuildRows()
       row.count = m.watching.Count()
     else
       heading = CreateObject("roSGNode", "Label")
-      heading.font = tvmFont("bold", 48)
+      heading.font = tvmFont("bold", 56)
       heading.color = tvmText()
-      heading.translation = [80, 0]
+      heading.translation = [192, 0]
       heading.width = 3200
-      heading.height = 60
+      heading.height = 68
       heading.vertAlign = "center"
       if id = "apps"
         heading.text = "Apps & services"
@@ -177,7 +177,7 @@ sub rebuildRows()
       end if
       group.appendChild(heading)
       track = CreateObject("roSGNode", "Group")
-      track.translation = [112, 112]
+      track.translation = [192, 112]
       group.appendChild(track)
       row.track = track
     end if

@@ -761,7 +761,7 @@ sub sendCommand(targetId as String, action as String, payload as Object, feedbac
   syncApiState()
   body = hubCommandBody(hubIdempotencyKey(m.cmdSeq), targetId, action, payload, 30)
   task = startApiRequest(hubUrl(m.top.coreUrl, "/commands"), "POST", body, "onCommandSent")
-  m.sendCtx[task.requestId] = { feedbackId: feedbackId, targetId: targetId, action: action }
+  m.sendCtx[task.requestId] = { feedbackId: feedbackId, targetId: targetId, action: action, task: task }
   showCommandFeedback(feedbackId, "pending", hubCommandText("pending", ""))
 end sub
 
@@ -802,7 +802,7 @@ sub onCommandPoll()
       entry.polling = true
       syncApiState()
       task = startApiGet(hubUrl(m.top.coreUrl, "/commands/" + id), "onCommandPolled")
-      m.pollCtx[task.requestId] = id
+      m.pollCtx[task.requestId] = { id: id, task: task }
     end if
   end for
   for each id in done
@@ -813,8 +813,9 @@ end sub
 
 sub onCommandPolled(event as Object)
   task = event.getRoSGNode()
-  id = m.pollCtx[task.requestId]
-  if id = invalid then return
+  ctx = m.pollCtx[task.requestId]
+  if ctx = invalid then return
+  id = ctx.id
   m.pollCtx.Delete(task.requestId)
   entry = m.tracked[id]
   if entry = invalid then return

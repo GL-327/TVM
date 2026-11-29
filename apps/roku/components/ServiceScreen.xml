@@ -20,12 +20,12 @@
     <Poster id="heroVignetteLeft" width="1960" height="1320" uri="pkg:/images/chrome/hero-vignette-left.png" />
     <Poster id="heroVignetteBottom" width="3840" height="640" translation="[0, 680]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
     <Rectangle id="navScrim" width="3840" height="220" color="0x000000B8" />
-    <Group id="chrome" translation="[160, 48]">
+    <Group id="chrome" translation="[192, 108]">
       <FocusButton id="back" />
       <Label id="brand" translation="[300, 8]" width="760" color="0xF5F5F5FF" />
       <Group id="tabs" translation="[1080, 0]" />
     </Group>
-    <Group id="heroCopy" translation="[160, 360]">
+    <Group id="heroCopy" translation="[192, 380]">
       <Label id="kicker" width="2200" color="0xC4C4C4FF" />
       <Label id="heroTitle" translation="[0, 56]" width="2200" height="240" wrap="true" maxLines="2" color="0xF5F5F5FF" />
       <Label id="heroMeta" translation="[0, 312]" width="2200" color="0xC4C4C4FF" />
@@ -37,7 +37,7 @@
     </Group>
     <Group id="rails" translation="[0, 1320]" />
     <EmptyState id="empty" translation="[0, 1320]" />
-    <Label id="loading" translation="[160, 640]" color="0xC4C4C4FF" text="Loading originals..." />
+    <Label id="loading" translation="[192, 640]" color="0xC4C4C4FF" text="Loading originals..." />
     <Animation id="heroFade" duration="0.55" easeFunction="inOutQuad" optional="true">
       <FloatFieldInterpolator id="heroFadeA" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="heroArt.opacity" />
       <FloatFieldInterpolator id="heroFadeB" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroArtB.opacity" />

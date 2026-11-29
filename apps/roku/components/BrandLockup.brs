@@ -9,27 +9,27 @@ sub layout()
   kind = m.top.kind
   if kind = "wordmark"
     m.mark.visible = false
-    m.mark.width = 28
-    m.mark.height = 28
-    m.mark.translation = [0, 10]
+    m.mark.width = 34
+    m.mark.height = 34
+    m.mark.translation = [0, 12]
     m.word.visible = true
     m.word.text = "TVM"
     m.word.color = tvmText()
-    m.word.font = tvmFont("semibold", 60)
+    m.word.font = tvmFont("semibold", 72)
     m.word.translation = [0, 0]
-    m.word.width = 240
-    m.word.height = 72
+    m.word.width = 288
+    m.word.height = 86
     m.word.vertAlign = "center"
-    m.top.width = 240
-    m.top.height = 72
+    m.top.width = 288
+    m.top.height = 86
   else
     m.mark.visible = true
-    m.mark.width = 112
-    m.mark.height = 112
+    m.mark.width = 134
+    m.mark.height = 134
     m.mark.translation = [0, 0]
     m.word.visible = false
     m.word.text = ""
-    m.top.width = 112
-    m.top.height = 112
+    m.top.width = 134
+    m.top.height = 134
   end if
 end sub

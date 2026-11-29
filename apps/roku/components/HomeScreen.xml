@@ -38,7 +38,7 @@
     <Rectangle id="heroBottomFill" width="3840" height="900" translation="[0, 1290]" color="0x07080BFF" />
     <Poster id="eventGlow" width="1800" height="1800" uri="pkg:/images/glass/orb-halo.png" translation="[-300, -100]" opacity="0.2" visible="false" />
     <Rectangle id="railScrim" width="3840" height="2160" color="0x07080BB8" visible="false" />
-    <Group id="heroCopy" translation="[112, 702]">
+    <Group id="heroCopy" translation="[192, 702]">
       <Poster id="spotlightDot" uri="pkg:/images/glass/dot.png" width="12" height="12" translation="[0, 54]" blendColor="0x2F6BFFFF" visible="true" />
       <Label id="heroKicker" translation="[30, 42]" width="1500" height="36" vertAlign="center" />
       <Poster id="eventLogo" width="1680" height="260" loadDisplayMode="scaleToFit" visible="false" />
@@ -58,12 +58,12 @@
       </Group>
     </Group>
     <Group id="rails" translation="[0, 1162]" />
-    <Group id="maintenanceBar" translation="[112, 188]" visible="false">
+    <Group id="maintenanceBar" translation="[192, 252]" visible="false">
       <GlassPanel id="maintenanceGlass" shape="pill" width="1600" height="72" />
       <Poster id="maintenanceDot" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[28, 28]" />
       <Label id="maintenanceText" translation="[64, 8]" width="1500" height="56" vertAlign="center" maxLines="1" color="0xF5F7FAFF" />
     </Group>
-    <Group id="announceBar" translation="[112, 188]" visible="false">
+    <Group id="announceBar" translation="[192, 252]" visible="false">
       <GlassPanel id="announceGlass" shape="pill" width="1600" height="72" />
       <Poster id="announceDot" uri="pkg:/images/glass/dot.png" width="16" height="16" translation="[28, 28]" />
       <Label id="announceText" translation="[64, 8]" width="1500" height="56" vertAlign="center" maxLines="1" color="0xF5F7FAFF" />
@@ -72,18 +72,18 @@
     <Group id="status" translation="[0, 700]" visible="false">
       <ErrorState id="error" />
       <EmptyState id="empty" translation="[0, 0]" />
-      <Label id="loading" text="Loading..." color="0xC4C4C4FF" translation="[112, 80]" />
+      <Label id="loading" text="Loading..." color="0xC4C4C4FF" translation="[192, 80]" />
     </Group>
-    <Animation id="heroMotion" duration="40" repeat="true" easeFunction="inOutQuad">
+    <Animation id="heroMotion" duration="40" repeat="true" easeFunction="inOutQuad" optional="true">
       <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[1.0, 1.0], [1.08, 1.08], [1.0, 1.0]]" fieldToInterp="heroMedia.scale" />
       <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[0.0, 0.0], [-124.0, -94.0], [0.0, 0.0]]" fieldToInterp="heroMedia.translation" />
     </Animation>
-    <Animation id="glowMotion" duration="6" repeat="true" easeFunction="inOutQuad">
+    <Animation id="glowMotion" duration="6" repeat="true" easeFunction="inOutQuad" optional="true">
       <FloatFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[0.22, 0.38, 0.22]" fieldToInterp="eventGlow.opacity" />
     </Animation>
     <Animation id="heroEntrance" duration="0.9" easeFunction="outCubic">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroCopy.opacity" />
-      <Vector2DFieldInterpolator id="heroEnterPos" key="[0.0, 1.0]" keyValue="[[112.0, 726.0], [112.0, 702.0]]" fieldToInterp="heroCopy.translation" />
+      <Vector2DFieldInterpolator id="heroEnterPos" key="[0.0, 1.0]" keyValue="[[192.0, 726.0], [192.0, 702.0]]" fieldToInterp="heroCopy.translation" />
     </Animation>
     <Timer id="heroDebounce" duration="0.3" repeat="false" />
     <Timer id="heroTimer" duration="24" repeat="true" />

@@ -20,18 +20,18 @@ sub init()
   m.hlStretch = m.top.findNode("hlStretch")
   m.spec = tvmNavSpec()
   m.labels = []
-  m.pillX = 1416
-  ' Windows widths at 1080p, doubled: 2 x 1.05 rem of padding + the label, 0.35 rem between tabs, 0.375 rem around them.
+  m.pillX = 1330
+  ' Proportional ~1.18x sofa-legible nav slots inside the 108px top safe area.
   m.tabSlots = [
-    { x: 12, w: 134 }
-    { x: 157, w: 168 }
-    { x: 336, w: 168 }
-    { x: 515, w: 185 }
-    { x: 711, w: 185 }
-    { x: 907, w: 88 }
+    { x: 14, w: 160 }
+    { x: 186, w: 196 }
+    { x: 394, w: 196 }
+    { x: 602, w: 216 }
+    { x: 830, w: 216 }
+    { x: 1058, w: 108 }
   ]
-  m.orbInitial.font = tvmFont("bold", 44)
-  size = 28
+  m.orbInitial.font = tvmFont("bold", 52)
+  size = 34
   i = 0
   while i < m.spec.Count()
     slot = m.tabSlots[i]
@@ -39,8 +39,8 @@ sub init()
       icon = CreateObject("roSGNode", "Poster")
       icon.id = "Search"
       icon.uri = "pkg:/images/icons/search.png"
-      icon.width = 64 : icon.height = 64
-      icon.translation = [slot.x + Int((slot.w - 64) / 2), 24]
+      icon.width = 76 : icon.height = 76
+      icon.translation = [slot.x + Int((slot.w - 76) / 2), 24]
       m.tabs.appendChild(icon)
       m.labels.Push(icon)
     else
@@ -48,7 +48,7 @@ sub init()
       label.text = m.spec[i].label
       label.font = tvmFont("semibold", size)
       label.width = slot.w
-      label.height = 112
+      label.height = 124
       label.horizAlign = "center"
       label.vertAlign = "center"
       label.translation = [slot.x, 0]
@@ -57,7 +57,7 @@ sub init()
     end if
     i = i + 1
   end while
-  m.orbGroup.scaleRotateCenter = [52, 52]
+  m.orbGroup.scaleRotateCenter = [62, 62]
   m.hlX = -1.0
   if m.global <> invalid
     if m.global.hasField("reduceTransparency") then m.global.observeField("reduceTransparency", "paint")
@@ -104,13 +104,13 @@ sub paint()
   focusSlot = m.tabSlots[col]
 
   m.activePill.visible = (col <> active)
-  m.activePill.translation = [m.pillX + activeSlot.x, 64]
+  m.activePill.translation = [m.pillX + activeSlot.x, 120]
   m.activePill.width = activeSlot.w
   m.activePill.active = true
   m.hl.width = focusSlot.w
   m.hl.tintColor = "0xFFFFFF2E"
   if col = active then m.hl.tintColor = "0xF5F7FAFF"
-  m.hl.scaleRotateCenter = [m.hl.width / 2, 44]
+  m.hl.scaleRotateCenter = [m.hl.width / 2, 50]
   m.hl.scale = [1.0, 1.0]
   m.hl.focused = onTab
   m.hl.active = (col = active)
@@ -141,14 +141,14 @@ sub paint()
 end sub
 
 sub moveHighlight(x as Float)
-  y = 64
+  y = 120
   if m.hlX = x and m.hlY = y then return
   m.hlY = y
   fromX = m.hlX
   m.hlX = x
   if fromX < 0 or tvmReduceMotion() or m.hlAnim = invalid
     m.hl.translation = [x, y]
-    m.hlRing.translation = [x - 16, 48]
+    m.hlRing.translation = [x - 16, 104]
     return
   end if
   m.hlAnim.control = "stop"
@@ -160,7 +160,7 @@ sub moveHighlight(x as Float)
   if overshoot > 20 then overshoot = 20
   if overshoot < -20 then overshoot = -20
   m.hlMove.keyValue = [current, [x + overshoot, y], [x, y]]
-  m.hlRingMove.keyValue = [[startX - 16, 48], [x - 16, 48]]
+  m.hlRingMove.keyValue = [[startX - 16, 104], [x - 16, 104]]
   scale = 1.0
   m.hlStretch.keyValue = [[scale, scale], [1.14, scale], [scale, scale]]
   m.hlAnim.control = "start"

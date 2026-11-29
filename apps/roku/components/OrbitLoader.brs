@@ -13,17 +13,24 @@ sub init()
     dot.blendColor = "0x7DA9FFFF" : dot.visible = false
     m.top.findNode("progress").appendChild(dot) : m.dots.Push(dot)
   end for
-  m.top.findNode("tick").observeField("fire", "onTick")
+  m.tick = m.top.findNode("tick")
+  m.tick.observeField("fire", "onTick")
+  m.top.observeField("visible", "onVisible")
   onActive()
+end sub
+
+sub onVisible()
+  if not m.top.visible and m.tick <> invalid then m.tick.control = "stop"
 end sub
 
 sub onActive()
   m.top.visible = m.top.active
+  if m.tick = invalid then return
   if m.top.active
     m.clock.Mark()
-    m.top.findNode("tick").control = "start"
+    m.tick.control = "start"
   else
-    m.top.findNode("tick").control = "stop"
+    m.tick.control = "stop"
   end if
 end sub
 

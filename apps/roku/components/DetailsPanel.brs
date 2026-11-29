@@ -148,7 +148,7 @@ sub clearPicker()
     while m.picker.getChildCount() > 0
       m.picker.removeChildIndex(0)
     end while
-    m.picker.translation = [80, 1370]
+    m.picker.translation = [192, 1370]
   end if
   if m.seasonMenu <> invalid
     while m.seasonMenu.getChildCount() > 0

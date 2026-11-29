@@ -1429,7 +1429,7 @@ function lcPlayback(ctx as Object) as Object
   end for
   tried = 0
   for each row in request.rows
-    if tried >= 4 then exit for
+    if tried >= 6 then exit for
     version = row.version
     if requested = "" or requested = version.id
       tried = tried + 1

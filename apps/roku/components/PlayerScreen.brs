@@ -226,6 +226,11 @@ sub onState()
       restartVariant()
       return
     end if
+    if Left(m.top.mediaId, 5) <> "live:" and m.position < 5 and m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
+      m.bufferTimer.control = "stop"
+      emit("versionFailed", { versionId: m.top.versionId, position: m.position })
+      return
+    end if
     m.bufferTimer.control = "stop"
     if m.top.geo = "GB"
       m.top.message = "BBC channels play in the UK only. Press OK for the next channel, or Back to return."
@@ -274,6 +279,11 @@ end sub
 
 sub onBufferTimeout()
   if m.closing then return
+  if Left(m.top.mediaId, 5) <> "live:" and m.position < 5 and m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
+    m.video.control = "stop"
+    emit("versionFailed", { versionId: m.top.versionId, position: m.position })
+    return
+  end if
   saveProgress(true)
   m.video.control = "stop"
   m.buffer.visible = false
@@ -435,7 +445,7 @@ sub paintBar()
   ratio = m.position / dur
   if ratio < 0 then ratio = 0
   if ratio > 1 then ratio = 1
-  if m.barFill <> invalid then m.barFill.width = Int(3410 * ratio)
+  if m.barFill <> invalid then m.barFill.width = Int(3088 * ratio)
   if m.time <> invalid then m.time.text = formatTime(m.position)
   if m.timeDur <> invalid then m.timeDur.text = formatTime(m.duration)
   paintSubline()
@@ -730,6 +740,7 @@ sub closePlayer()
   m.orbit.active = false
   m.stallTimer.control = "stop"
   m.recoverTimer.control = "stop"
+  m.msgTimer.control = "stop"
   teardownCC()
   m.extrasTick.control = "stop"
   m.closing = true
@@ -743,6 +754,10 @@ sub closePlayer()
 end sub
 
 sub doNext()
+  m.orbit.active = false
+  m.stallTimer.control = "stop"
+  m.recoverTimer.control = "stop"
+  m.msgTimer.control = "stop"
   teardownCC()
   m.extrasTick.control = "stop"
   m.closing = true
@@ -1111,6 +1126,10 @@ end sub
 
 ' Open TVM Hub: save progress, close the player, let the scene route.
 sub leaveToHub()
+  m.orbit.active = false
+  m.stallTimer.control = "stop"
+  m.recoverTimer.control = "stop"
+  m.msgTimer.control = "stop"
   teardownCC()
   m.extrasTick.control = "stop"
   m.closing = true

@@ -14,10 +14,10 @@ sub init()
   m.allowMocks = (m.top.allowMocks <> false)
   m.apps = tvmAppList()
   m.tiles = []
-  m.cols = 4
-  m.cellW = 880
-  m.cellH = 560
-  tileScale = 800 / 284
+  m.cols = 3
+  m.cellW = 1152
+  m.cellH = 620
+  tileScale = 1040 / 284
   i = 0
   while i < m.apps.Count()
     spec = m.apps[i]

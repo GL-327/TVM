@@ -7,7 +7,7 @@ sub init()
   m.track = m.top.findNode("track")
   m.slideAnim = m.top.findNode("slideAnim")
   m.slideInterp = m.top.findNode("slideInterp")
-  m.heading.font = tvmFont("bold", 48)
+  m.heading.font = tvmFont("bold", 56)
   m.heading.color = tvmText()
   m.liveCards = {}
   m.pool = []

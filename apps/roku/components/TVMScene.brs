@@ -23,6 +23,7 @@ sub init()
   m.homePayload = invalid
   m.introPlayed = {}
   m.introNode = invalid
+  m.loadingOrbit = invalid
   m.introKey = ""
   m.heldPlay = invalid
   m.kidsProfile = false
@@ -30,11 +31,18 @@ sub init()
   m.selectedVersionId = ""
   m.versionResume = 0
   m.playVersions = []
+  m.failedVersionIds = {}
+  m.versionRetryCount = 0
   m.publicConfig = {}
   m.screenHost = m.top.findNode("screenHost")
   m.overlayHost = m.top.findNode("overlayHost")
   m.bootLabel = m.top.findNode("bootLabel")
   if m.bootLabel <> invalid then m.bootLabel.font = tvmFontHero()
+  m.bootIntro = m.top.findNode("bootIntro")
+  if m.bootIntro <> invalid
+    m.bootIntro.observeField("done", "onBootIntroDone")
+    m.bootIntro.callFunc("start", invalid)
+  end if
   m.coreUrl = loadCoreBaseUrl()
   m.coreToken = loadCoreToken()
   m.accountToken = loadAccountToken()
@@ -127,7 +135,11 @@ sub init()
   m.livePicksQuery = ""
   m.livePicksGroup = ""
   m.livePicksOffset = 0
-  m.top.setFocus(true)
+  if m.bootIntro <> invalid and m.bootIntro.visible
+    m.bootIntro.setFocus(true)
+  else
+    m.top.setFocus(true)
+  end if
   initReleaseFeatures()
   initHubAgent()
 
@@ -161,8 +173,6 @@ end sub
 sub applyCurrentTheme()
   key = currentThemeId()
   applyThemeColorsToScene(m.top, key)
-  raw = ReadAsciiFile("pkg:/source/themeGlass.brs")
-  if raw = invalid or raw = "" then return
   if tvmIsGlassTheme(key)
     applyGlassTheme(m.top)
   else
@@ -192,6 +202,11 @@ sub applyCanvasScale()
     root.scale = [metrics.scale, metrics.scale]
     root.translation = [metrics.x, metrics.y]
   end if
+end sub
+
+sub onBootIntroDone()
+  if m.bootIntro <> invalid then m.bootIntro.visible = false
+  if m.stack <> invalid then restoreScreenFocus()
 end sub
 
 sub onBoot()
@@ -464,6 +479,10 @@ sub renderStack()
     curName = visibleScreen(m.stack).name
     if curName = "details" or curName = "settings" or curName = "guide" then m.backHint.visible = false
   end if
+  if m.bootIntro <> invalid and m.bootIntro.visible
+    m.bootIntro.ready = true
+    m.bootIntro.setFocus(true)
+  end if
 end sub
 
 sub hideScreens()
@@ -493,6 +512,10 @@ end sub
 sub clearOverlays()
   m.introNode = invalid
   m.heldPlay = invalid
+  if m.loadingOrbit <> invalid
+    m.loadingOrbit.active = false
+    m.loadingOrbit = invalid
+  end if
   hadPlayer = playerOverlayOpen()
   while m.overlayHost.getChildCount() > 0
     m.overlayHost.removeChildIndex(0)
@@ -805,6 +828,7 @@ sub showPlayer(params as Object)
     if params.DoesExist("nextTitle") then panel.nextTitle = params.nextTitle
     if params.DoesExist("nextMediaId") then panel.nextMediaId = params.nextMediaId
     if params.DoesExist("versions") then panel.versions = params.versions
+    if params.DoesExist("versionId") then panel.versionId = params.versionId
     if params.DoesExist("versionLabel") then panel.versionLabel = params.versionLabel
     if params.DoesExist("originalLanguage") then panel.originalLanguage = params.originalLanguage
     if params.DoesExist("audioLanguage") then panel.audioLanguage = params.audioLanguage
@@ -1346,6 +1370,21 @@ sub onPlayerAction()
     m.qualityResume = aaGet(action, "position", 0)
     navigate("pop", "", {})
     postPlayback(m.playItem)
+    return
+  end if
+  if kind = "versionFailed"
+    failedId = asText(aaGet(action, "versionId", ""))
+    if failedId <> "" then m.failedVersionIds[failedId] = true
+    nextId = pickNextFallbackVersion(m.playVersions, m.failedVersionIds)
+    if nextId <> "" and m.versionRetryCount < 4
+      m.versionRetryCount = m.versionRetryCount + 1
+      m.selectedVersionId = nextId
+      m.selectedQuality = 0
+      m.qualityResume = aaGet(action, "position", 0)
+      navigate("pop", "", {})
+      postPlayback(m.playItem)
+      return
+    end if
     return
   end if
   if kind = "version"
@@ -3103,9 +3142,25 @@ sub onWatchlistDone()
   scheduleSyncPush()
 end sub
 
+function pickNextFallbackVersion(versions as Object, failed as Object) as String
+  if versions = invalid or versions.Count() = 0 then return ""
+  ' Try the next untried 2160p (4K) source first before falling back to lower resolutions.
+  for each v in versions
+    vid = asText(aaGet(v, "id", ""))
+    if vid <> "" and not failed.DoesExist(vid) and aaGet(v, "height", 0) >= 2160 then return vid
+  end for
+  for each v in versions
+    vid = asText(aaGet(v, "id", ""))
+    if vid <> "" and not failed.DoesExist(vid) then return vid
+  end for
+  return ""
+end function
+
 sub startPlayback(item as Object)
   m.selectedQuality = 0
   m.selectedVersionId = ""
+  m.failedVersionIds = {}
+  m.versionRetryCount = 0
   m.qualityResume = invalid
   if item = invalid
     navigate("modal", "notice", { title: "Nothing to play", body: "This card has no title." })
@@ -3236,6 +3291,7 @@ sub onPlayDone(event as Object)
       qualities: aaGet(json, "qualities", [])
       resolution: aaGet(json, "resolution", 0)
       versions: m.playVersions
+      versionId: asText(aaGet(activeVer, "id", ""))
       versionLabel: verLabel
       originalLanguage: asText(aaGet(json, "originalLanguage", ""))
       audioLanguage: asText(aaGet(json, "audioLanguage", ""))
@@ -3992,6 +4048,7 @@ sub showLoadingOrbit()
   node.appendChild(scrim)
   orbit = CreateObject("roSGNode", "OrbitLoader")
   orbit.translation = [1400, 760] : orbit.status = "Finding the best stream" : orbit.active = true
+  m.loadingOrbit = orbit
   node.appendChild(orbit)
   m.overlayHost.appendChild(node) : node.setFocus(true)
 end sub
