@@ -1697,11 +1697,6 @@ function lcPlayback(ctx as Object) as Object
       hintName = lcAaText(lcAaGet(row.stream, "behaviorHints", {}), "filename")
       if streamUrl <> "" and lcIsResolvedPremiumLink(streamUrl, cfg.linkHosts)
         dl = { download: streamUrl, mimeType: lcMimeFromPath(streamUrl) }
-      else if streamUrl <> "" and Instr(1, LCase(streamUrl), "torrentio.strem.fun/resolve/") > 0
-        ' Same route as Windows: Torrentio adds the torrent, picks the file and redirects to the stream.
-        mimeSource = hintName
-        if mimeSource = "" then mimeSource = streamUrl
-        dl = { download: streamUrl, mimeType: lcMimeFromPath(mimeSource) }
       else
         hash = lcStreamHash(row.stream)
         if hash.hash <> ""
@@ -1710,6 +1705,13 @@ function lcPlayback(ctx as Object) as Object
           if hash.index >= 0 then idx = hash.index
           dl = lcResolveMagnetViaPremium(cfg, tok, hash.hash, idx, existingList, hintName)
         end if
+        if dl = invalid and Instr(1, LCase(streamUrl), "torrentio.strem.fun/resolve/") > 0
+          ' Fallback: Torrentio adds the torrent and redirects to the stream (the route Windows uses).
+          mimeSource = hintName
+          if mimeSource = "" then mimeSource = streamUrl
+          dl = { download: streamUrl, mimeType: lcMimeFromPath(mimeSource) }
+        end if
+        print "[TVM player] resolved " + version.id + " direct=" + asText(dl <> invalid and Instr(1, LCase(asText(dl.download)), "torrentio") = 0)
       end if
       if dl <> invalid
         audio = lcAaText(prefs, "audioLanguage", "eng")

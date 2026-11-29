@@ -221,6 +221,11 @@ end sub
 
 sub onState()
   state = m.video.state
+  ' Diagnostics for the Roku stall investigation: one line per state change on the debug console (port 8085).
+  host = ""
+  if m.playUrl <> invalid then host = CreateObject("roRegex", "^https?://([^/?#]+)", "i").Match(m.playUrl)[1]
+  print "[TVM player] state=" + state + " host=" + asText(host) + " fmt=" + asText(m.top.streamFormat) + " err=" + asText(m.video.errorCode) + " " + asText(m.video.errorMsg) + " " + asText(m.video.errorStr)
+  if m.video.errorInfo <> invalid then print "[TVM player] errorInfo=" + FormatJson(m.video.errorInfo)
   publishPlayState(state)
   if m.ccOpen = true then pushCCState()
   if state = "error"

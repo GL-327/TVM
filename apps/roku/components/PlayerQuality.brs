@@ -51,6 +51,7 @@ sub onQualityPlan(event as Object)
 end sub
 
 sub onBufferingStatus()
+  if m.video.bufferingStatus <> invalid then print "[TVM player] buffering=" + FormatJson(m.video.bufferingStatus)
   status = m.video.bufferingStatus
   if status = invalid then return
   percent = aaGet(status, "percentage", 0)
