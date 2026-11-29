@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCoreExtras, extrasRoute, writeExtrasPrefs } from './extras.ts';
 import { createMediaService } from './media.ts';
-import { createRealDebrid } from './realdebrid.ts';
+import { createPremium } from './premium.ts';
 import { readProgress, writeProgress } from './progress.ts';
 import { addWatchlist } from './watchlist.ts';
 import { readPrefs, writePrefs } from '../prefs.ts';
@@ -178,7 +178,7 @@ describe('Core Extras', () => {
       }
       return json({});
     });
-    const media = createMediaService({ dataDir: f.dir, rd: createRealDebrid({ dataDir: f.dir, env: {} }), fetch: fetcher });
+    const media = createMediaService({ dataDir: f.dir, premium: createPremium({ dataDir: f.dir, env: {} }), fetch: fetcher });
     const adult = media.profiles().activeId;
     media.createProfile('Family', { maxAge: 12 });
     expect((await media.extras!.collection('tt0076759')).items.map(i => i.id)).toEqual(['tt0076759', 'tt0080684']);
@@ -197,7 +197,7 @@ describe('Core Extras', () => {
 
   it('routes real HTTP responses, VTT content type, prefs, and 204 history clearing', async () => {
     const f = await fixture(async url => String(url).includes('subs5.strem.io') ? new Response('1\n00:00:01,000 --> 00:00:02,000\nHello') : json({}));
-    const media = createMediaService({ dataDir: f.dir, rd: createRealDebrid({ dataDir: f.dir, env: {} }), fetch: async () => json({}) });
+    const media = createMediaService({ dataDir: f.dir, premium: createPremium({ dataDir: f.dir, env: {} }), fetch: async () => json({}) });
     media.extras = f.extras;
     const core = await startCoreServer(0, { dataDir: f.dir, env: {}, media });
     const base = `http://127.0.0.1:${core.port}`;

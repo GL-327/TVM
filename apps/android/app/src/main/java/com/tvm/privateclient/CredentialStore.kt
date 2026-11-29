@@ -56,7 +56,7 @@ object CredentialStore {
 /**
  * The accounts session token, and nothing else about the account, in the same
  * encrypted preferences the connection uses. It is the only account data kept
- * on the phone: passwords and Real-Debrid keys live in the accounts service.
+ * on the phone: passwords and TVM Premium keys live in the accounts service.
  * Reads and writes never throw; a phone that cannot reach secure storage just
  * signs in again.
  */

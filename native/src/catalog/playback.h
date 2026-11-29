@@ -1,8 +1,8 @@
 #pragma once
 
-// Finds the stream for a title, as the Node core's play() does: an owned Real-Debrid file
+// Finds the stream for a title, as the Node core's play() does: an owned TVM Premium file
 // plays from its own link, and a catalogue title is looked up on Torrentio through the
-// viewer's Real-Debrid token. Ported from apps/core/src/providers/torrentio.ts and the
+// viewer's TVM Premium key. Ported from apps/core/src/providers/torrentio.ts and the
 // play path of apps/core/src/providers/media.ts.
 //
 // The desktop app hands the address to mpv, which plays any container, so the Node core's
@@ -21,7 +21,7 @@ namespace tvm::catalog {
 class CatalogService;
 }
 
-namespace tvm::realdebrid {
+namespace tvm::premium {
 class Client;
 }
 
@@ -47,15 +47,15 @@ std::string TitleFromFilename(const std::string& filename, const std::string& fa
 std::vector<std::string> TorrentioStreamPaths(const std::string& imdb, std::optional<int> season,
                                               std::optional<int> episode);
 
-// One Torrentio stream through Real-Debrid.
-struct DebridStream {
+// One Torrentio stream through TVM Premium.
+struct PremiumStream {
     std::string url;
     std::string title;
     int quality = 0;
     bool cached = false;
     std::string description;
 
-    bool operator==(const DebridStream&) const = default;
+    bool operator==(const PremiumStream&) const = default;
 };
 
 // How well a stream's name fits an audio language: 0 when it is that language alone, 1 when it carries it beside
@@ -64,10 +64,10 @@ struct DebridStream {
 int LanguageFit(const std::string& description, const std::string& language);
 // The streams in a language alone, in their ranked order. A multilingual release is left out, since it can start
 // on another track. Empty language keeps all.
-std::vector<DebridStream> KeepLanguage(const std::vector<DebridStream>& streams, const std::string& language);
+std::vector<PremiumStream> KeepLanguage(const std::vector<PremiumStream>& streams, const std::string& language);
 
 // Nothing for a stream with no address, a refused link, or a camera copy.
-std::optional<DebridStream> ParseDebridStream(const nlohmann::json& raw);
+std::optional<PremiumStream> ParsePremiumStream(const nlohmann::json& raw);
 // The picture height a release names, 1080 when it names none.
 int StreamHeight(const std::string& label);
 // Physical display height rounded up to the next streaming ladder step.
@@ -84,12 +84,12 @@ std::optional<HlsSelection> SelectHls(const std::string& master, const std::stri
 // "BluRay \xC2\xB7 HDR \xC2\xB7 12.4 GB". Empty when the name says none of these.
 std::string StreamTags(const std::string& text);
 // Highest quality first. Being cached only breaks a tie at one quality.
-std::vector<DebridStream> RankDebridStreams(std::vector<DebridStream> streams);
+std::vector<PremiumStream> RankPremiumStreams(std::vector<PremiumStream> streams);
 // The streams no taller than `maxHeight`, or the low ones when none is.
-std::vector<DebridStream> CapStreamsToHeight(const std::vector<DebridStream>& streams, int maxHeight);
+std::vector<PremiumStream> CapStreamsToHeight(const std::vector<PremiumStream>& streams, int maxHeight);
 bool IsTorrentioHost(const std::string& url);
-// A Real-Debrid download address, or a file address, plays as it is. Others go through Unrestrict.
-bool IsLikelyDirectPlayUrl(const std::string& url);
+// A resolved TVM Premium CDN link (matching config.linkHosts), or a direct media file address, plays as it is.
+bool IsLikelyDirectPlayUrl(const std::string& url, const std::vector<std::string>& linkHosts = {});
 
 // How many streams are tried before giving up, as the Node core tries them.
 inline constexpr std::size_t kPlayableStreamLimit = 5;
@@ -147,7 +147,7 @@ struct ResolveInput {
 
 class Resolver {
 public:
-    Resolver(realdebrid::Client& realDebrid, catalog::CatalogService& catalog, http::Transport transport = http::Send);
+    Resolver(premium::Client& premium, catalog::CatalogService& catalog, http::Transport transport = http::Send);
 
     // Blocks on the network. Never throws.
     Resolution Resolve(const ResolveInput& input) const;
@@ -155,16 +155,16 @@ public:
     Resolution ResolveChoice(const StreamChoice& choice, const std::string& fallbackTitle) const;
 
     // Follows Torrentio's resolve address to the file it points at. Nothing when it points back at
-    // Torrentio, which is its placeholder for a file Real-Debrid has not cached.
+    // Torrentio, which is its placeholder for a file TVM Premium has not cached.
     std::optional<std::string> ResolveTorrentioUrl(const std::string& url, int hops = 0) const;
-    std::vector<DebridStream> FetchTorrentioStreams(const std::string& token, const PlayId& id) const;
+    std::vector<PremiumStream> FetchTorrentioStreams(const std::string& token, const PlayId& id) const;
 
 private:
     Resolution PlayFromLink(const std::string& link, const std::string& fallbackTitle) const;
     Resolution PlayFromTorrentio(PlayId id, const ResolveInput& input) const;
-    std::optional<std::string> OwnedLink(const std::string& id) const;
+    std::optional<std::string> OwnedLink(const std::string& id, std::string& failureReason) const;
 
-    realdebrid::Client& realDebrid_;
+    premium::Client& premium_;
     catalog::CatalogService& catalog_;
     http::Transport transport_;
 };

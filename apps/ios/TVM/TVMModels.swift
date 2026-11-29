@@ -3,7 +3,7 @@ import Foundation
 enum StandalonePolicy {
     static let requiresLANToken = false
     static let bundledLANToken: String? = nil
-    static let version = "1.5.19"
+    static let version = "1.6.0"
     /// What this build's native code provides to the interface. Bump it, and
     /// scripts/native-api.json, when the interface starts relying on a new
     /// native route; an interface that needs more is never applied here.
@@ -115,16 +115,17 @@ struct CatalogRail {
     }
 }
 
-struct RdStatus {
+struct PremiumStatus {
     var configured: Bool
-    var username: String?
     var premium: Bool
     var error: String?
     func json() -> [String: Any] {
         [
             "configured": configured,
-            "username": JSONValue.orNull(username),
+            "username": NSNull(),
             "premium": premium,
+            "expiresAt": NSNull(),
+            "plan": NSNull(),
             "error": JSONValue.orNull(error),
         ]
     }
@@ -234,23 +235,6 @@ enum TVMPlayback {
 
     static func needsConverter(filename: String, mimeType: String?, url: String) -> Bool {
         !phoneCanPlay(filename: filename, mimeType: mimeType, url: url)
-    }
-
-    static func appleTranscode(_ object: [String: Any], maxHeight: Int) -> (url: String, mime: String)? {
-        // WebM is a separate RD format, never mislabel it MP4. Prefer native HLS.
-        for group in ["apple", "liveMP4"] {
-            guard let bucket = object[group] as? [String: Any] else { continue }
-            let qualities = bucket.keys.compactMap { key -> (String, Int)? in
-                guard let height = Int(key.replacingOccurrences(of: "p", with: "")), height > 0, height <= maxHeight else { return nil }
-                return (key, height)
-            }.sorted { $0.1 > $1.1 }
-            for (key, _) in qualities {
-                guard let value = bucket[key] as? String, let url = URL(string: value),
-                      ["http", "https"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else { continue }
-                return (value, group == "apple" ? "application/vnd.apple.mpegurl" : "video/mp4")
-            }
-        }
-        return nil
     }
 }
 

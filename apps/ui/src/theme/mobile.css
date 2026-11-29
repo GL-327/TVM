@@ -19,7 +19,7 @@
  *
  * Keyboard occlusion is `--tvm-keyboard-inset` (see nav/phoneViewport.ts and
  * the WKWebView visualViewport script). `html.keyboard-open` hides the tab bar
- * so Search, Real-Debrid, checkout, Live TV login and Core URL fields sit
+ * so Search, TVM Premium, checkout, Live TV login and Core URL fields sit
  * above the iOS keyboard.
  *
  * Imported last (see apply.ts) so equal-specificity selectors win on source

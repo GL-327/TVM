@@ -111,25 +111,13 @@ std::optional<std::string> ClipboardText(HWND window, std::size_t longest = kLon
     return text;
 }
 
-realdebrid::Status ToCatalogRdStatus(const coreapi::RealDebridStatus& status) {
-    realdebrid::Status out;
+premium::Status ToCatalogPremiumStatus(const coreapi::PremiumStatus& status) {
+    premium::Status out;
     out.configured = status.configured;
-    out.username = status.username;
     out.premium = status.premium;
     out.error = status.error;
     return out;
 }
-
-// What the Real-Debrid screen says once a token is saved.
-std::string SavedMessage(const coreapi::RealDebridStatus& status) {
-    if (status.error == "needs-auth") return "Real-Debrid rejected that token.";
-    if (status.username.has_value()) return "Signed in as " + *status.username + ".";
-    if (status.error == "unreachable") return "Token saved on this machine. Real-Debrid could not be reached to check it.";
-    return "Token saved on this machine.";
-}
-
-constexpr char kClearedMessage[] = "Token cleared. TVM Stream will ask for it again.";
-constexpr char kNotStoredMessage[] = "The token was not stored.";
 
 // The Home hero turns to its next title this often, as the web Home does.
 constexpr double kHeroTurnMs = 60000.0;
@@ -280,6 +268,7 @@ App::App(HINSTANCE instance, const AppOptions& options) : instance_(instance) {
     // The preferences are read before the window exists, so the first frame
     // already uses the viewer's motion setting.
     dataDir_ = paths::fs::path(options.dataDir);
+    premium::PurgeLegacyDeviceKeys(dataDir_);
     store_ = std::make_unique<ui::FilePreferenceStore>(options.dataDir);
     core_ = std::make_unique<coreapi::Client>(dataDir_, config::ResolvePort(util::ProcessEnvironment()));
     catalog_ = std::make_unique<catalog::CatalogService>(paths::fs::path(options.dataDir));
@@ -374,10 +363,6 @@ App::App(HINSTANCE instance, const AppOptions& options) : instance_(instance) {
         } else if (command.name == "event-rail") {
             for (const auto& rail : eventRails_) if (!rail.cards.empty()) { home_->FocusTitle(rail.cards.front().itemId, NowMs()); break; }
             dirty_ = true;
-        } else if (command.name == "realdebrid-paste") {
-            SaveRealDebridToken();
-        } else if (command.name == "realdebrid-disconnect") {
-            ClearRealDebridToken();
         } else if (command.name == "xtream-paste-server") {
             PasteXtreamField(XtreamField::Server);
         } else if (command.name == "xtream-paste-username") {
@@ -491,7 +476,7 @@ App::App(HINSTANCE instance, const AppOptions& options) : instance_(instance) {
                 catch (...) {}
                 background_->PostToUi([this] {
                     LoadCatalog();
-                    if (account_.usable) RefreshRdStatus();
+                    if (account_.usable) RefreshPremiumStatus();
                     RebuildHome();
                     dirty_ = true;
                 });
@@ -625,7 +610,7 @@ int App::Run(int showCommand) {
         // A select may have opened a title, so its details are requested here.
         // A select may have opened a title, so its details are requested here.
         SyncDetails();
-        SyncRealDebrid();
+        SyncPremium();
         SyncXtream();
         SyncLiveTv();
         SyncLivePlaylist();
@@ -638,11 +623,11 @@ int App::Run(int showCommand) {
         TickPlaybackTools(now);
         TickGuide(now);
         const bool homeShown = shell_->ActiveScreenName() == "home" && streamLane_ == "all";
-        if ((homeShown && !rdHomeShown_) || extras::RdRefreshDue(account_.usable, rdStatus_.configured, rdStatusChecking_, now, rdCheckedMs_)) {
+        if ((homeShown && !premiumHomeShown_) || extras::PremiumRefreshDue(account_.usable, premiumStatus_.configured, premiumStatusChecking_, now, premiumCheckedMs_)) {
             RefreshAccount();
-            RefreshRdStatus();
+            RefreshPremiumStatus();
         }
-        rdHomeShown_ = homeShown;
+        premiumHomeShown_ = homeShown;
         const bool onAccountScreen = shell_->ActiveScreenName() == "account";
         const bool waitingAutoRecheck = onAccountScreen && account_.signedIn && !account_.usable && account_.reason == "awaiting_activation";
         if (!accountBusy_ &&
@@ -690,7 +675,9 @@ int App::Run(int showCommand) {
             if (shell_->ActiveScreenName() == "chooser") shell_->Back(now);
             dirty_ = true;
         }
-        MaybePromptRealDebrid();
+        if (intro_->Covers()) {
+            // Keep the intro focused while it covers the window.
+        }
         intro_->Tick(now);
         streamIntro_->Tick(now);
         // Pictures still being read keep the frames coming, so each one appears as soon as it is ready.
@@ -859,7 +846,7 @@ LRESULT App::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) {
             if (overlay_) overlay_->SetForeground(false);
         } else if (shell_) {
             RefreshAccount();
-            RefreshRdStatus();
+            RefreshPremiumStatus();
             dirty_ = true;
         }
         break;
@@ -1055,7 +1042,7 @@ bool App::HandleKey(WPARAM virtualKey, LPARAM flags) {
         if (virtualKey == VK_F5 || (virtualKey == 'R' && KeyDown(VK_CONTROL))) {
             LoadCatalog();
             RefreshAccount();
-            if (account_.usable) RefreshRdStatus();
+            if (account_.usable) RefreshPremiumStatus();
             dirty_ = true;
             return true;
         }
@@ -1770,131 +1757,70 @@ bool App::SavedOnWatchlist(const std::string& id) const {
     return folder.has_value() && catalog::IsSaved(catalog::ReadWatchlist(*folder), id);
 }
 
-void App::SyncRealDebrid() {
-    if (shell_->ActiveScreenName() != "realdebrid") {
-        realDebridOpened_ = false;
+void App::SyncPremium() {
+    if (shell_->ActiveScreenName() != "premium") {
+        premiumOpened_ = false;
         return;
     }
-    if (realDebridOpened_) return;
-    realDebridOpened_ = true;
+    if (premiumOpened_) return;
+    premiumOpened_ = true;
     // Each visit starts without the message the last visit left.
-    realDebridView_.message.clear();
+    premiumView_.message.clear();
     RefreshAccount();
-    RefreshRealDebrid();
+    RefreshPremium();
 }
 
-void App::RefreshRealDebrid() {
-    realDebridView_.busy = true;
-    shell_->SetRealDebridView(realDebridView_);
+void App::RefreshPremium() {
+    premiumView_.busy = true;
+    shell_->SetPremiumView(premiumView_);
     dirty_ = true;
 
-    RefreshRdStatus();
-    if (!rdStatusChecking_) FinishRealDebrid(rdStatus_, "");
-
+    RefreshPremiumStatus();
+    if (!premiumStatusChecking_) FinishPremium(premiumStatus_, "");
 }
 
-void App::SaveRealDebridToken() {
-    if (realDebridView_.busy) return;
-    const std::string token = util::Trim(ClipboardText(window_).value_or(""));
-    if (token.empty()) {
-        realDebridView_.message = "Copy a token from real-debrid.com/apitoken, then choose Paste and save.";
-        shell_->SetRealDebridView(realDebridView_);
-        dirty_ = true;
-        return;
-    }
-    if (token.find_first_of("\r\n") != std::string::npos) {
-        realDebridView_.message = "A token cannot contain line breaks.";
-        shell_->SetRealDebridView(realDebridView_);
-        dirty_ = true;
-        return;
-    }
-    ChangeRealDebridToken(token, false);
-}
-
-void App::ClearRealDebridToken() {
-    if (realDebridView_.busy) return;
-    ChangeRealDebridToken("", true);
-}
-
-void App::ChangeRealDebridToken(std::string token, bool clearing) {
-    realDebridChanging_ = true;
-    realDebridView_.busy = true;
-    realDebridView_.message.clear();
-    shell_->SetRealDebridView(realDebridView_);
-    dirty_ = true;
-
-    background_->Run([this, token = std::move(token), clearing] {
-        // The token itself is never logged or shown. Only the outcome reaches the screen.
-        bool stored = true;
-        try {
-            core_->Call("/api/rd/token", "PUT", {{"token", token}});
-        } catch (const std::exception&) {
-            stored = false;
-        }
-        const coreapi::RealDebridStatus status = CoreRealDebrid();
-        std::string message = kNotStoredMessage;
-        if (stored) message = clearing ? kClearedMessage : SavedMessage(status);
-        background_->PostToUi([this, status, message] { realDebridChanging_ = false; FinishRealDebrid(status, message); });
-    });
-}
-
-void App::FinishRealDebrid(const coreapi::RealDebridStatus& status, const std::string& message) {
-    rdStatus_ = status;
-    rdStatusLoaded_ = true;
-    streamStatus_ = ToCatalogRdStatus(status);
+void App::FinishPremium(const coreapi::PremiumStatus& status, const std::string& message) {
+    premiumStatus_ = status;
+    premiumStatusLoaded_ = true;
+    streamStatus_ = ToCatalogPremiumStatus(status);
     streamStatusLoaded_ = true;
-    realDebridView_.loaded = true;
-    realDebridView_.configured = status.configured;
-    realDebridView_.username = status.username;
-    realDebridView_.premium = status.premium;
-    realDebridView_.source = status.source;
-    realDebridView_.error = status.error;
-    realDebridView_.busy = false;
-    realDebridView_.message = message;
-    shell_->SetRealDebridView(realDebridView_);
+    premiumView_.loaded = true;
+    premiumView_.configured = status.configured;
+    premiumView_.premium = status.premium;
+    premiumView_.error = status.error;
+    premiumView_.busy = false;
+    premiumView_.message = message;
+    shell_->SetPremiumView(premiumView_);
     UpdateSettingsDiagnostics();
     dirty_ = true;
 }
 
-void App::RefreshRdStatus() {
-    if (rdStatusChecking_ || !account_.usable) return;
-    rdStatusChecking_ = true;
-    rdCheckedMs_ = NowMs();
+void App::RefreshPremiumStatus() {
+    if (premiumStatusChecking_ || !account_.usable) return;
+    premiumStatusChecking_ = true;
+    premiumCheckedMs_ = NowMs();
     const auto epoch = extrasEpoch_;
     background_->Run([this, epoch] {
-        coreapi::RealDebridStatus status;
+        coreapi::PremiumStatus status;
         bool ok = false;
         try {
             EnsureCore(*core_);
-            status = coreapi::ParseRealDebridStatus(core_->Call("/api/rd/status"));
+            status = coreapi::ParsePremiumStatus(core_->Call("/api/premium/status"));
             ok = true;
         } catch (...) {}
         background_->PostToUi([this, status, ok, epoch] {
             if (epoch != extrasEpoch_) return;
-            rdStatusChecking_ = false;
+            premiumStatusChecking_ = false;
             if (ok) {
-                if (!realDebridChanging_) FinishRealDebrid(status, realDebridView_.message);
-                MaybePromptRealDebrid();
-            } else if (!realDebridChanging_ && realDebridView_.busy) {
-                realDebridView_.busy = false;
-                realDebridView_.message = "Could not check Real-Debrid. TVM will try again.";
-                shell_->SetRealDebridView(realDebridView_);
+                FinishPremium(status, premiumView_.message);
+            } else if (premiumView_.busy) {
+                premiumView_.busy = false;
+                premiumView_.message = "Could not check TVM Premium. TVM will try again.";
+                shell_->SetPremiumView(premiumView_);
             }
             dirty_ = true;
         });
     });
-}
-
-void App::MaybePromptRealDebrid() {
-    if (!account_.usable || !rdStatusLoaded_) return;
-    if (!coreapi::ShouldPromptForRealDebrid(account_, rdStatus_, rdOnboardingDismissed_ || rdOnboardingPrompted_)) return;
-    if (shell_->ActiveScreenName() != "home") return;
-    if (intro_->Covers()) return;
-    rdOnboardingPrompted_ = true;
-    ui::Command setup;
-    setup.name = "setup";
-    shell_->Execute(setup, NowMs());
-    dirty_ = true;
 }
 
 void App::UpdateSettingsDiagnostics() {
@@ -1925,12 +1851,12 @@ void App::UpdateSettingsDiagnostics() {
     diag.active = account_.usable && account_.developer;
     if (diag.active) {
         diag.buildVersion = summary.windowVersion + " \xC2\xB7 Native Windows";
-        if (rdStatusLoaded_) {
-            diag.rdTokenSource = rdStatus_.source.empty()
-                                     ? (rdStatus_.configured ? "device" : "Not configured")
-                                     : rdStatus_.source;
+        if (premiumStatusLoaded_) {
+            diag.premiumKeySource = premiumStatus_.configured
+                                        ? (premiumStatus_.source.empty() ? "account" : premiumStatus_.source)
+                                        : "Off";
         } else {
-            diag.rdTokenSource = account_.rdKey ? "account" : "Checking\xE2\x80\xA6";
+            diag.premiumKeySource = "Checking\xE2\x80\xA6";
         }
         diag.glassMode = store_->ReduceTransparency() ? "Solid surfaces" : "Liquid Glass";
     }
@@ -2348,11 +2274,11 @@ void App::SyncStream() {
 
 void App::RefreshStreamStatus() {
     background_->Run([this] {
-        const coreapi::RealDebridStatus status = CoreRealDebrid();
+        const coreapi::PremiumStatus status = CorePremium();
         background_->PostToUi([this, status] {
-            rdStatus_ = status;
-            rdStatusLoaded_ = true;
-            streamStatus_ = ToCatalogRdStatus(status);
+            premiumStatus_ = status;
+            premiumStatusLoaded_ = true;
+            streamStatus_ = ToCatalogPremiumStatus(status);
             streamStatusLoaded_ = true;
             UpdateSettingsDiagnostics();
             RebuildStream();
@@ -2744,23 +2670,29 @@ void App::BuildBrowse(ui::Scene& scene, bool root) {
     }
 
     std::vector<ui::HeroData> heroes;
-    const bool rdReady = streamStatus_.configured && streamStatus_.error != "needs-auth";
+    const bool premiumReady = streamStatus_.configured && streamStatus_.error != "needs-auth" && streamStatus_.error != "expired";
     if (!catalogReady_ || (!root && !streamStatusLoaded_)) {
         view.status = root ? "Loading the catalogue..." : "Loading library\xE2\x80\xA6";
-    } else if (!rdReady && !root) {
-        // Library.tsx asks for a token before anything else. The token is pasted on the Real-Debrid screen.
+    } else if (!premiumReady && !root) {
         ui::HeroData notice;
         notice.itemId = "stream-connect";
-        notice.title = "Connect Real-Debrid to watch";
+        notice.title = streamStatus_.error == "needs-auth"
+                           ? "Your TVM Premium key isn't working."
+                           : streamStatus_.error == "expired"
+                                 ? "TVM Premium has run out."
+                                 : streamStatus_.error == "rate-limited"
+                                       ? "TVM Premium is busy. Try again in a minute."
+                                       : streamStatus_.error == "not-ready"
+                                             ? "Can't reach TVM to set up TVM Premium."
+                                             : "TVM Premium is off for this account.";
         notice.backdropUrl = "asset:lighthouse.jpg";
         notice.body =
-            "Home and the other apps stay open without this. Paste the API token from real-debrid.com/apitoken, then "
-            "press OK. TVM encrypts it on this machine and sends it to Real-Debrid and the Torrentio resolver for "
-            "catalogue playback. Connect only sources you are authorised to use. Review Privacy & terms in Settings.";
+            "TVM Premium is managed automatically through your TVM account. Home and the other apps stay open "
+            "without it. Review Privacy & terms in Settings.";
         notice.hue = 210;
-        notice.playLabel = "Continue";
+        notice.playLabel = "TVM Premium";
         notice.infoLabel = "Back to Home";
-        notice.playCommand = open("realdebrid", false);
+        notice.playCommand = open("premium", false);
         notice.infoCommand = act("stream-home");
         heroes.push_back(notice);
     } else {
@@ -2892,7 +2824,7 @@ void App::SyncPages() {
     if (name == "account") {
         SyncAccountScreen();
         if (!termsLoaded_ && !termsBusy_) RefreshTerms();
-        if (account_.usable && !rdStatusLoaded_ && !rdStatusChecking_) RefreshRdStatus();
+        if (account_.usable && !premiumStatusLoaded_ && !premiumStatusChecking_) RefreshPremiumStatus();
     }
     if (name == "plans") {
         SyncPlansScreen();
@@ -2914,7 +2846,7 @@ void App::SyncPages() {
     if (name == "settings") {
         UpdateSettingsDiagnostics();
         LoadSettingsPrefs();
-        if (account_.usable && !rdStatusLoaded_ && !rdStatusChecking_) RefreshRdStatus();
+        if (account_.usable && !premiumStatusLoaded_ && !premiumStatusChecking_) RefreshPremiumStatus();
     }
 }
 
@@ -3871,7 +3803,7 @@ void App::StartPlayback() {
     mpv_->Stop();
     overlay_->Show(false);
 
-    // A live channel plays from its own address. A title is looked up through Real-Debrid.
+    // A live channel plays from its own address. A title is looked up through TVM Premium.
     const auto channel = std::find_if(liveCatalog_.channels.begin(), liveCatalog_.channels.end(),
                                       [this](const catalog::LiveChannel& entry) { return entry.id == playerId_; });
     playerLive_ = playerId_.starts_with("live:");
@@ -3894,9 +3826,9 @@ void App::StartPlayback() {
     playerView_.hideDownloads = kidsProfile_;
     if (channel != liveCatalog_.channels.end() && !content::AllowsLive(parental_, profileMaxAge_, live::GroupOf(*channel))) { ShowPlayerError("Channel unavailable", "This channel is outside this profile's age limit."); return; }
     playerView_.fullscreen = fullscreen_;
-    // My List saves the title, or the series for an episode. A Real-Debrid file or a channel is not on it.
+    // My List saves the title, or the series for an episode. A TVM Premium file or a channel is not on it.
     const std::string saveId = SaveId();
-    playerView_.canSave = !playerLive_ && !saveId.empty() && saveId.rfind("rd:", 0) != 0;
+    playerView_.canSave = !playerLive_ && !saveId.empty() && saveId.rfind("pm:", 0) != 0;
     playerView_.saved = playerView_.canSave && SavedOnWatchlist(saveId);
     liveBehindSeconds_ = 0.0;
     livePausedAtMs_.reset();
@@ -3984,7 +3916,7 @@ void App::FinishResolve(int generation, const playback::Resolution& resolution) 
         if (reason == "empty") title = "No streams found";
         if (reason == "not-in-library") title = "No stream yet";
         if (reason == "unsupported") title = "Can\xE2\x80\x99t open this file";
-        if (reason == "needs-auth" || reason == "not-configured") title = "Real-Debrid token";
+        if (reason == "needs-auth" || reason == "not-configured" || reason == "expired") title = "TVM Premium";
         ShowPlayerError(title, playback::ErrorMessage(reason));
         return;
     }

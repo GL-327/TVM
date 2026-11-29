@@ -26,7 +26,7 @@ namespace tvm::ui {
 struct DeveloperDiagnostics {
     bool active = false;
     std::string buildVersion;
-    std::string rdTokenSource;
+    std::string premiumKeySource;
     std::string glassMode;
 
     bool operator==(const DeveloperDiagnostics&) const = default;

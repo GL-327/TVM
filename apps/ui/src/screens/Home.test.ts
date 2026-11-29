@@ -41,7 +41,7 @@ describe('Hub and Home', () => {
     expect(event?.rail.items.slice(0, 2)).toEqual(['tt10545296', 'tt32558705']);
   });
 
-  it('runs profile, plan and Real-Debrid checks before opening a title', () => {
+  it('runs profile, plan and TVM Premium checks before opening a title', () => {
     const src = readFileSync(join(dir, '../data/launchTitle.ts'), 'utf8');
     const profiles = readFileSync(join(dir, 'Profiles.tsx'), 'utf8');
     expect(src).toContain('fetchProfiles()');
@@ -50,7 +50,7 @@ describe('Hub and Home', () => {
     expect(src).toContain('applyPlanClass(plan)');
     expect(src).toContain("navigate.push('details', { params })");
     expect(src).toContain("next: 'details', nextParams: params");
-    expect(src).toContain("action: 'realdebrid'");
+    expect(src).toContain("action: 'premium'");
     expect(profiles).toContain("params['nextParams']");
   });
 });
@@ -64,7 +64,7 @@ describe('Home search', () => {
     expect(media).toContain("apiFetch('/api/playback'");
     expect(player).toContain('requestPlayback({');
     expect(player).toContain("result.reason === 'not-configured'");
-    expect(player).toContain("action: 'realdebrid'");
+    expect(player).toContain("action: 'premium'");
     expect(details).toContain('playIdFor');
     expect(playId).toContain('export function playIdFor');
     expect(playId).toContain('catalogImdb');

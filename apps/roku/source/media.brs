@@ -544,11 +544,14 @@ function progressBody(id as String, position as Float, duration as Float) as Str
 end function
 
 function playbackNotice(reason as String) as String
-  if reason = "not-in-library" then return "No playable stream was found. It may not be cached on Real-Debrid yet."
+  if reason = "not-in-library" then return "No playable stream was found. Try another version or retry later."
   if reason = "empty" then return "Torrentio returned no streams for this title. Try another episode, or retry later."
-  if reason = "unsupported" then return "This link could not be opened by Real-Debrid."
-  if reason = "needs-auth" then return "Real-Debrid rejected the saved token. Open TVM Stream and paste a new one."
-  if reason = "not-configured" then return "Real-Debrid is not connected. Open TVM Stream and paste a token."
+  if reason = "unsupported" then return "This link could not be opened by TVM Premium."
+  if reason = "needs-auth" then return "Your TVM Premium key isn't working."
+  if reason = "expired" then return "TVM Premium has run out."
+  if reason = "rate-limited" then return "TVM Premium is busy. Try again in a minute."
+  if reason = "config-unavailable" then return "Can't reach TVM to set up TVM Premium."
+  if reason = "not-configured" then return "TVM Premium is off for this account."
   if reason = "region-blocked" then return "This title is not available here."
   if reason = "live-server-offline" then return "Live TV comes through the computer running TVM, and the dev account is not signed in there right now."
   if reason = "network" then return "TVM could not reach the local core. Check that the app is running, then retry."
@@ -587,7 +590,7 @@ function tvmNavIndex(id as String) as Integer
   return 0
 end function
 
-' The "You" menu opened from the profile orb. Studio hubs, Real-Debrid, Live
+' The "You" menu opened from the profile orb. Studio hubs, TVM Premium, Live
 ' picks, Live playlist and Inputs live under Sources so nothing the old
 ' ribbon reached is lost.
 function tvmYouMenuSpec() as Object
@@ -595,7 +598,7 @@ function tvmYouMenuSpec() as Object
     { id: "hub", label: "TVM Hub", detail: "Your devices" }
     { id: "profiles", label: "Switch profile", detail: "Who is watching" }
     { id: "settings", label: "Settings", detail: "Display, network and access" }
-    { id: "account", label: "Account & Plan", detail: "Profile and Real-Debrid" }
+    { id: "account", label: "Account & Plan", detail: "Profile and TVM Premium" }
     { id: "sources", label: "Sources", detail: "Hubs, apps and Live TV" }
   ]
 end function
@@ -603,7 +606,7 @@ end function
 function tvmSourcesMenuSpec() as Object
   return [
     { id: "apps", label: "Studio hubs and apps", detail: "Netflix, Prime Video, Disney+ and more" }
-    { id: "realdebrid", label: "Real-Debrid", detail: "Link or replace your token" }
+    { id: "premium", label: "TVM Premium", detail: "Check your TVM Premium status" }
     { id: "live-picks", label: "Live picks", detail: "Choose which channels show" }
     { id: "live-playlist", label: "Live TV playlist", detail: "M3U / M3U8 address" }
     { id: "inputs", label: "Inputs", detail: "Switch the television to this device" }

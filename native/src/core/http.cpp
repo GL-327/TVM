@@ -128,6 +128,7 @@ std::optional<Response> Send(const std::string& url, const Options& options) {
     }
     response.status = status;
     response.contentType = TextHeader(request.get(), WINHTTP_QUERY_CONTENT_TYPE);
+    response.retryAfter = TextHeader(request.get(), WINHTTP_QUERY_RETRY_AFTER);
     if (!options.followRedirects && status >= 300 && status < 400) {
         response.location = TextHeader(request.get(), WINHTTP_QUERY_LOCATION);
         return response;

@@ -188,7 +188,7 @@ TEST(the_sleep_timer_default_and_spotlight_events_stay_on_this_pc) {
     REQUIRE(page.patches.back() == nlohmann::json::parse(R"({"sleepTimerDefault":"30"})"));
 
     page.screen.ActivateItem("cat:home", 0.0);
-    std::vector<std::string> expectedHome{"hero-previews", "spotlight-events"};
+    std::vector<std::string> expectedHome{"hero-previews", "menu-sounds", "spotlight-events"};
     for (const auto& [id, label] : tvm::ui::HomeSections()) expectedHome.push_back("home-row-" + id);
     REQUIRE(page.screen.ShownKeys() == expectedHome);
     page.screen.FocusItem("spotlight-events", 0.0, false);
@@ -323,7 +323,7 @@ TEST(back_from_the_rows_returns_to_the_category_list_once_they_were_used) {
 TEST(every_row_is_reachable_by_the_keyboard_in_every_category) {
     Page page;
     for (const char* id : {"account", "profiles", "playback", "audio", "appearance", "home", "extras", "livetv",
-                           "realdebrid", "downloads", "updates", "stats", "about"}) {
+                           "premium", "downloads", "updates", "stats", "about"}) {
         page.screen.ActivateItem(std::string("cat:") + id, 0.0);
         const std::vector<std::string> keys = page.screen.ShownKeys();
         REQUIRE(!keys.empty());

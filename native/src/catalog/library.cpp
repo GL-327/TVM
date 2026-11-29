@@ -41,21 +41,34 @@ std::optional<MediaItem> ItemFromName(const std::string& id, const std::string& 
     return item;
 }
 
-std::optional<MediaItem> FromDownload(const realdebrid::Download& download) {
-    const std::optional<std::string> mimeType =
-        download.mimeType.empty() ? std::nullopt : std::optional<std::string>(download.mimeType);
-    return ItemFromName("rd:d:" + download.id, download.filename, mimeType);
-}
+// A torrent is listed once finished. A torrent with several playable files,
+// or a pack of episodes, is a series rather than a single play.
+std::optional<MediaItem> FromTorrent(const premium::Torrent& torrent) {
+    const bool ready = torrent.downloadFinished || torrent.progress >= 1.0;
+    if (!ready) return std::nullopt;
 
-// A torrent's files are listed when it has finished downloading. A torrent with several
-// files, or a pack of episodes, is a series, not a single play.
-std::optional<MediaItem> FromTorrent(const realdebrid::Torrent& torrent) {
-    const bool ready = torrent.status == "downloaded" || torrent.progress == 100.0;
-    if (!ready || torrent.links.empty()) return std::nullopt;
+    int playableCount = 0;
+    const premium::TorrentFile* primaryFile = nullptr;
+    for (const premium::TorrentFile& file : torrent.files) {
+        const std::string& candidate = !file.shortName.empty() ? file.shortName : file.name;
+        if (!title::IsPlayableFile(candidate, std::nullopt)) continue;
+        ++playableCount;
+        if (!primaryFile || file.size > primaryFile->size) primaryFile = &file;
+    }
 
-    std::optional<MediaItem> item = ItemFromName("rd:t:" + torrent.id + ":0", torrent.filename, std::nullopt);
+    const int fileId = primaryFile ? primaryFile->id : 0;
+    const std::string displayName =
+        primaryFile ? (!primaryFile->shortName.empty() ? primaryFile->shortName : primaryFile->name)
+                    : torrent.name;
+    const std::string itemId = "pm:t:" + torrent.id + ":" + std::to_string(fileId);
+
+    std::optional<MediaItem> item = ItemFromName(itemId, displayName, std::nullopt);
+    if (!item.has_value() && !torrent.name.empty() && displayName != torrent.name) {
+        item = ItemFromName(itemId, torrent.name, std::nullopt);
+    }
     if (!item.has_value()) return std::nullopt;
-    if (title::LooksLikePack(item->title, torrent.filename) || torrent.links.size() > 1) {
+    if (title::LooksLikePack(item->title, torrent.name) || title::LooksLikePack(item->title, displayName) ||
+        playableCount > 1) {
         item->kind = "series";
         item->season.reset();
         item->episode.reset();
@@ -66,14 +79,10 @@ std::optional<MediaItem> FromTorrent(const realdebrid::Torrent& torrent) {
 
 }  // namespace
 
-std::vector<MediaItem> LibraryItems(const std::vector<realdebrid::Download>& downloads,
-                                    const std::vector<realdebrid::Torrent>& torrents) {
+std::vector<MediaItem> LibraryItems(const std::vector<premium::Torrent>& torrents) {
     std::vector<MediaItem> items;
-    for (const realdebrid::Torrent& torrent : torrents) {
+    for (const premium::Torrent& torrent : torrents) {
         if (std::optional<MediaItem> item = FromTorrent(torrent)) items.push_back(*item);
-    }
-    for (const realdebrid::Download& download : downloads) {
-        if (std::optional<MediaItem> item = FromDownload(download)) items.push_back(*item);
     }
     return items;
 }

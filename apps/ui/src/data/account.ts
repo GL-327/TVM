@@ -18,7 +18,7 @@ export interface AccountView {
   termsAcceptedAt: string | null;
   emailVerified: boolean;
   emailCodeSent: boolean;
-  /** The account has its own Real-Debrid key. */
+  /** The account has its own TVM Premium key. */
   rdKey: boolean;
 }
 
@@ -220,7 +220,7 @@ export interface AdminAccountView extends AccountView {
   note: string | null;
   activeSessions: number;
   emailVerifiedAt: string | null;
-  /** The last four characters of the account's Real-Debrid key, never the key. */
+  /** The last four characters of the account's TVM Premium key, never the key. */
   rdKeyHint: string | null;
 }
 
@@ -280,11 +280,6 @@ async function postAdmin(path: string, body: Record<string, unknown>): Promise<A
 
 export function setAccountLiveTv(id: string, enabled: boolean): Promise<AdminAccountView> {
   return postAdmin('/api/admin/accounts/live-tv', { id, enabled });
-}
-
-/** An empty key removes it, and the account goes back to the machine's key. */
-export function setAccountRdKey(id: string, token: string): Promise<AdminAccountView> {
-  return postAdmin('/api/admin/accounts/rd', { id, token });
 }
 
 export function setAccountVerified(id: string, verified: boolean): Promise<AdminAccountView> {

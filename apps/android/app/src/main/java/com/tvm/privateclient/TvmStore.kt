@@ -43,7 +43,9 @@ class TvmStore(private val root: File) {
             // from anywhere in the process. Android has no such store without a
             // dependency, so they live in the app-private container and the store
             // hands them the root it was given.
-            RdKeychain.attach(root)
+            // Delete any legacy device-saved key left by older app versions.
+            File(root, "secrets/rd-token").delete()
+            File(root, "secrets/premium-key").delete()
             XtreamKeychain.attach(root)
         }
     }
@@ -102,7 +104,8 @@ class TvmStore(private val root: File) {
             if (children != null) {
                 for (child in children) child.deleteRecursively()
             }
-            RdKeychain.clear()
+            File(root, "secrets/rd-token").delete()
+            File(root, "secrets/premium-key").delete()
             XtreamKeychain.clear()
             root.mkdirs()
         }
@@ -597,56 +600,7 @@ class TvmStore(private val root: File) {
     private fun isoNow(): String = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
 }
 
-/**
- * The Real-Debrid token.
- *
- * iOS holds this in the Keychain as kSecAttrAccessibleWhenUnlockedThisDeviceOnly.
- * The Android counterpart without a dependency is the app-private container,
- * which is credential-encrypted: unreadable to other apps and unavailable until
- * the user has unlocked the device after boot.
- */
-/*
- * The on-device Real-Debrid token store. Declared against RdTokenStore so
- * TvmRealDebrid takes a handle rather than reaching for a singleton, which is
- * what lets the unit tests run without a device.
- */
-object RdKeychain : RdTokenStore {
-    private val monitor = Any()
-
-    @Volatile
-    private var store: File? = null
-
-    fun attach(root: File) {
-        synchronized(monitor) { store = File(root, "secrets/rd-token") }
-    }
-
-    override fun read(): String? {
-        synchronized(monitor) {
-            val token = readSecret(store) ?: return null
-            return token.ifEmpty { null }
-        }
-    }
-
-    override fun save(token: String) {
-        val trimmed = token.trim()
-        if (trimmed.isEmpty()) {
-            clear()
-            return
-        }
-        synchronized(monitor) {
-            val target = store
-            if (target == null || !writeSecret(target, trimmed)) {
-                throw ClientException("Unable to save the Real-Debrid token. Unlock your device and retry.")
-            }
-        }
-    }
-
-    fun clear() {
-        synchronized(monitor) { store?.delete() }
-    }
-}
-
-/** The Xtream portal password, stored the same way as the Real-Debrid token. */
+/** The Xtream portal password, stored in the app-private container. */
 object XtreamKeychain {
     private val monitor = Any()
 
@@ -657,7 +611,6 @@ object XtreamKeychain {
         synchronized(monitor) { store = File(root, "secrets/xtream-password") }
     }
 
-    // Unlike the Real-Debrid token, an empty saved password reads back as "".
     fun read(): String? {
         synchronized(monitor) { return readSecret(store) }
     }

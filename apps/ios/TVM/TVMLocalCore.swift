@@ -3,7 +3,7 @@ import Foundation
 final class TVMLocalCore {
     let store: TVMStore
     let catalog: TVMCatalog
-    let rd: TVMRealDebrid
+    let premium: TVMPremium
     let plans: TVMPlans
     let content: TVMContent
     let media: TVMMedia
@@ -47,19 +47,25 @@ final class TVMLocalCore {
             configuration.httpAdditionalHeaders = ["Accept-Language": TVMPrefs.acceptLanguage(TVMPrefs.load(store).language)]
             self.session = URLSession(configuration: configuration)
         }
-        content = TVMContent(store: store, session: self.session)
-        catalog = TVMCatalog(store: store, session: self.session)
-        rd = TVMRealDebrid(session: self.session)
-        plans = TVMPlans(store: store)
-        let pinGuard = TVMPinGuard()
-        let mediaInstance = TVMMedia(store: store, catalog: catalog, rd: rd, plans: plans, content: content, pinGuard: pinGuard)
-        media = mediaInstance
-        reviews = TVMReviews(itemLookup: { id in await mediaInstance.item(id) }, session: self.session)
-        accounts = TVMAccounts(
+        let accountsInstance = TVMAccounts(
             transport: accountsTransport ?? TVMURLSessionTransport(),
             vault: sessionVault ?? TVMKeychainSessionVault(),
-            adminVault: adminVault ?? (sessionVault == nil ? TVMKeychainSessionVault(account: "admin_key") : TVMMemorySessionVault())
+            adminVault: adminVault ?? (sessionVault == nil ? TVMKeychainSessionVault(account: "admin_key") : TVMMemorySessionVault()),
+            premiumConfigURL: store.url("cache/premium-config.json")
         )
+        accounts = accountsInstance
+        content = TVMContent(store: store, session: self.session)
+        catalog = TVMCatalog(store: store, session: self.session)
+        premium = TVMPremium(
+            session: self.session,
+            configProvider: { [weak accountsInstance] in accountsInstance?.premiumConfig() },
+            ensureConfigProvider: { [weak accountsInstance] in await accountsInstance?.ensurePremiumConfig() }
+        )
+        plans = TVMPlans(store: store)
+        let pinGuard = TVMPinGuard()
+        let mediaInstance = TVMMedia(store: store, catalog: catalog, premium: premium, plans: plans, content: content, pinGuard: pinGuard)
+        media = mediaInstance
+        reviews = TVMReviews(itemLookup: { id in await mediaInstance.item(id) }, session: self.session)
         let resolvedSyncTransport: TVMSyncTransport = syncTransport
             ?? accountsTransport.map { TVMAccountsSyncAdapter(transport: $0) }
             ?? TVMURLSessionSyncTransport()
@@ -138,10 +144,11 @@ final class TVMLocalCore {
     func handle(method: String, path: String, query: [String: String], headers: [String: String], body: Data?) async -> HTTPReply {
         media.applyProfileHeader(headers["x-tvm-profile"])
         let json = JSONValue.object(body)
-        // An account's own Real-Debrid key wins over the one saved on the phone.
+        // The shared TVM Premium key comes only from the accounts service for this session.
         // Skipped for stream segments and artwork, which never touch it.
         if !path.hasPrefix("/api/live/proxy/") && path != "/api/art" {
-            if rd.useAccountToken(await accounts.rdTokenFor(token: bearerToken(headers))) { media.forgetLibrary() }
+            let freshKey = query["fresh"] == "1"
+            if premium.useAccountToken(await accounts.premiumKeyFor(token: bearerToken(headers), fresh: freshKey)) { media.forgetLibrary() }
         }
 
         if path == "/api/health" && method == "GET" {
@@ -221,24 +228,14 @@ final class TVMLocalCore {
         if path == "/api/update/token" && method == "PUT" {
             return .json(200, ["configured": false])
         }
-        if path == "/api/rd/status" && method == "GET" {
-            return .json(200, rdStatusJSON(await media.status()))
+        if (path == "/api/premium/status" || path == "/api/rd/status") && method == "GET" {
+            return .json(200, premiumStatusJSON(await media.status()))
         }
-        if path == "/api/rd/configured" && method == "GET" {
-            return .json(200, ["configured": rd.configured()])
+        if (path == "/api/premium/configured" || path == "/api/rd/configured") && method == "GET" {
+            return .json(200, ["configured": premium.configured()])
         }
-        if path == "/api/rd/token" && method == "PUT" {
-            guard let token = json["token"] as? String else { return .json(400, ["error": "token must be a string"]) }
-            // A member's key goes on their account at the service. The owner's key is the phone's.
-            if let sessionToken = bearerToken(headers), let me = await accounts.resolve(token: sessionToken), !me.isDev {
-                if case .failure(let error) = await accounts.setRdToken(token: sessionToken, key: token) {
-                    return .json(error.status == 429 || error.status == 503 ? error.status : 400, ["error": error.message])
-                }
-                if rd.useAccountToken(await accounts.rdTokenFor(token: sessionToken)) { media.forgetLibrary() }
-                return .json(200, rdStatusJSON(await media.status()))
-            }
-            do { return .json(200, rdStatusJSON(try await media.setToken(token))) }
-            catch { return .json(400, ["error": (error as? LocalizedError)?.errorDescription ?? "token rejected"]) }
+        if (path == "/api/premium/token" || path == "/api/rd/token") && (method == "PUT" || method == "POST") {
+            return .json(410, ["error": "managed_by_account"])
         }
         if path == "/api/changelog" && method == "GET" {
             return .json(200, content.changelogPayload())
@@ -616,16 +613,16 @@ final class TVMLocalCore {
         }
         let adminAccountPath = #"^/api/admin/accounts/[A-Za-z0-9_-]{1,128}/(?:sessions|profile|password|tier)$|^/api/admin/accounts/[A-Za-z0-9_-]{1,128}/sessions/[A-Za-z0-9_-]{1,128}$"#
         if path == "/api/admin/config" || path == "/api/admin/audit" || path == "/api/admin/accounts.csv" ||
-            path == "/api/admin/rd/test" || path == "/api/admin/accounts" || path == "/api/admin/accounts/bulk" ||
+            path == "/api/admin/premium/test" || path == "/api/admin/rd/test" || path == "/api/admin/accounts" || path == "/api/admin/accounts/bulk" ||
             path.range(of: adminAccountPath, options: .regularExpression) != nil {
             let allowed: Bool
             if path == "/api/admin/config" { allowed = method == "GET" || method == "PUT" }
-            else if path == "/api/admin/rd/test" || path == "/api/admin/accounts/bulk" { allowed = method == "POST" }
+            else if path == "/api/admin/premium/test" || path == "/api/admin/rd/test" || path == "/api/admin/accounts/bulk" { allowed = method == "POST" }
             else if path.hasSuffix("/profile") || path.hasSuffix("/password") || path.hasSuffix("/tier") { allowed = method == "POST" }
             else if path.contains("/sessions/") { allowed = method == "DELETE" }
             else { allowed = method == "GET" }
             if !allowed { return .json(405, ["error": "method_not_allowed"]) }
-            var v1 = String(path.dropFirst("/api/admin/".count))
+            var v1 = path == "/api/admin/premium/test" ? "rd/test" : String(path.dropFirst("/api/admin/".count))
             if method == "GET" {
                 let pairs = ["offset", "type", "search", "state"].compactMap { key -> String? in
                     guard let value = query[key], !value.isEmpty,
@@ -636,6 +633,9 @@ final class TVMLocalCore {
             }
             let sendBody: [String: Any]? = (method == "GET" || method == "DELETE") ? nil : json
             return await accounts.mirrorAdmin(token: bearerToken(headers), v1Path: v1, method: method, body: sendBody)
+        }
+        if (path == "/api/admin/accounts/premium" || path == "/api/admin/accounts/rd") && method == "POST" {
+            return .json(410, ["error": "managed_by_account"])
         }
         if path == "/api/admin/accounts" || path.hasPrefix("/api/admin/accounts/") {
             return .json(403, ["error": "use_dashboard"])
@@ -818,18 +818,10 @@ final class TVMLocalCore {
         error.status == 429 || error.status == 503 || error.status == 401 ? error.status : otherwise
     }
 
-    /// Whose key this is: the account's own, or the one saved on the phone.
-    private func rdStatusJSON(_ status: RdStatus) -> [String: Any] {
+    /// TVM Premium is always managed by the accounts service (shared key).
+    private func premiumStatusJSON(_ status: PremiumStatus) -> [String: Any] {
         var out = status.json()
-        let source: Any
-        if rd.hasAccountToken() {
-            source = "account"
-        } else if status.configured {
-            source = "device"
-        } else {
-            source = NSNull()
-        }
-        out["source"] = source
+        out["source"] = status.configured ? "shared" : NSNull()
         return out
     }
 

@@ -25,15 +25,17 @@ export async function runLaunchChecks(): Promise<LaunchChecks> {
   return { profileActive: registry !== null && registry.activeId !== '', plan, rd };
 }
 
-export const RD_NOTICE = {
-  title: 'Real-Debrid is not connected',
-  body: 'This title opens, but playback needs a Real-Debrid account. Connect one now or later from Account.',
-  action: 'realdebrid',
+export const PREMIUM_NOTICE = {
+  title: 'TVM Premium',
+  body: 'TVM Premium is off for this account.',
+  action: 'premium',
 } as const;
+
+export const RD_NOTICE = PREMIUM_NOTICE;
 
 /**
  * Home → title. Instead of dropping the viewer at TVM Stream's front door,
- * run its checks (profile, plan, Real-Debrid) and land on the title itself.
+ * run its checks (profile, plan, TVM Premium) and land on the title itself.
  * With keepScreen, Back returns to the catalogue that opened Details.
  *
  * Movies and series both open details — never the player. Playback needs a
@@ -42,7 +44,7 @@ export const RD_NOTICE = {
 export async function launchTitle(navigate: Navigate, title: Title, keepScreen = false): Promise<void> {
   const params = detailsParams(title);
   // Home already checked this viewer. In particular, don't wait for another
-  // Real-Debrid status call before opening a title that is already on screen.
+  // TVM Premium status call before opening a title that is already on screen.
   if (currentProfileId() !== '' && peekHome()?.rd.configured === true) {
     if (!keepScreen) navigate.home();
     navigate.push('details', { params });

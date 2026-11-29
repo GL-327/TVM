@@ -188,7 +188,7 @@ export function legacyFallbackHub(appId: string): AppHubPayload {
     layout: appId,
     wordmark: meta.wordmark,
     logo: meta.logo,
-    disclaimer: 'Not the licensed app. Playback uses TVM Stream / Real-Debrid.',
+    disclaimer: 'Not the licensed app. Playback uses TVM Stream / TVM Premium.',
     hero: lead === undefined ? null : toMediaItem(lead),
     continueWatching: [],
     rails: [

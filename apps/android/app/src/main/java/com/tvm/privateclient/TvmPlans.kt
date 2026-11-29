@@ -132,7 +132,7 @@ class TvmPlans(private val store: TvmPlansStore) {
             weeklySeconds = 12 * 60 * 60, profilesMax = 1, skipRecap = false,
             extras = listOf(
                 "TVM Stream only",
-                "Shared Real-Debrid pool when you add it",
+                "Shared TVM Premium pool when you add it",
                 "Ads do not use watch hours",
             ),
             badges = emptyList(),

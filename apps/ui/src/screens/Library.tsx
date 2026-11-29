@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openModals, visibleScreen } from '@tvm/nav';
 import { BrowseAmbience } from '../components/BrowseAmbience';
 import { FocusButton } from '../components/FocusButton';
-import { fieldValue, FocusField } from '../components/FocusField';
 import { LoadingScreen } from '../components/LoadingScreen';
 import { introPlayedThisSession, shouldSkipIntro, TvmIntro } from '../brand/TvmIntro';
 import { mapRailPosters } from '../components/PosterCard';
@@ -14,7 +13,6 @@ import {
   asTitle,
   fetchHome,
   peekHome,
-  saveRdToken,
   toMediaItem,
   type CatalogRail,
   type RdStatus,
@@ -32,6 +30,7 @@ import type { ScreenProps } from '../nav/registry';
 import { useExtraPrefs, uiExtraEnabled } from '../data/uiExtras';
 import { prefersReducedMotion, subscribeMotionPreference } from '../theme/motion';
 import { Spotlight } from './Spotlight';
+import { premiumStatusLine } from './Premium';
 
 const RD_EMPTY: RdStatus = { configured: false, username: null, premium: false, error: null };
 
@@ -65,9 +64,6 @@ export function Library({ params }: ScreenProps): React.JSX.Element {
   const rdReady = rd.configured && rd.error !== 'needs-auth';
   const [profile, setProfile] = useState<Profile | null>(null);
   const [lane, setLane] = useState<'all' | 'shows' | 'movies'>(() => params.lane === 'movies' || params.lane === 'shows' ? params.lane : 'all');
-  const [token, setToken] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanStatus>(FALLBACK_PLAN);
   const [loading, setLoading] = useState(cached === null);
   const [introDone, setIntroDone] = useState(() => shouldSkipIntro() || introPlayedThisSession());
@@ -108,36 +104,9 @@ export function Library({ params }: ScreenProps): React.JSX.Element {
 
   useEffect(() => {
     if (loading || rdReady) return;
-    const timer = window.setTimeout(() => requestFocus(`${scope}/token`), 0);
+    const timer = window.setTimeout(() => requestFocus(`${scope}/stream-back`), 0);
     return () => window.clearTimeout(timer);
   }, [loading, rdReady, scope]);
-
-  const connect = async (raw?: string): Promise<void> => {
-    const trimmed = (raw ?? token).trim();
-    if (trimmed === '') {
-      setMessage('Paste a token, then press OK.');
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      const status = await saveRdToken(trimmed);
-      if (status.error === 'needs-auth') {
-        setMessage('Real-Debrid rejected that token.');
-        return;
-      }
-      if (!status.configured) {
-        setMessage('The token was not stored.');
-        return;
-      }
-      setToken('');
-      await reload();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'The token was not stored.');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const openTitle = useCallback((title: Title): void => openDetails(navigate, title), [navigate]);
 
@@ -209,37 +178,19 @@ export function Library({ params }: ScreenProps): React.JSX.Element {
           holdIfRecent
           eyebrow="TVM Stream"
           title="Loading library…"
-          body="Reading your catalog and Real-Debrid status on this machine."
+          body="Reading your catalog and TVM Premium status on this device."
         />
       ) : loading ? null : !rdReady ? (
         <section className="stream-connect" aria-labelledby="stream-connect-title">
           <p className="stage__kicker">TVM Stream</p>
           <h1 id="stream-connect-title" className="page__heading">
-            Connect Real-Debrid to watch
+            TVM Premium
           </h1>
           <p className="page__lede">
-            Home and the other apps stay open without this. Paste the API token from real-debrid.com/apitoken, then
-            press OK. TVM encrypts it on this machine and sends it to Real-Debrid and the Torrentio resolver for
-            catalogue playback. Connect only sources you are authorised to use. Review Privacy & terms in Settings.
+            {premiumStatusLine(rd)} Home and the other apps stay open without this.
           </p>
-          {message !== null && <p className="page__message">{message}</p>}
-          <label className="token-field">
-            <span>Real-Debrid API token</span>
-            <FocusField
-              id="token"
-              type="password"
-              value={token}
-              onChange={setToken}
-              onConfirm={(value) => void connect(value)}
-              afterPasteFocusId="save"
-              placeholder="Paste token, then press OK"
-            />
-          </label>
           <div className="hero__actions">
-            <FocusButton id="save" variant="primary" disabled={busy} onSelect={() => void connect(fieldValue('token'))}>
-              {busy ? 'Connecting…' : 'Continue'}
-            </FocusButton>
-            <FocusButton id="stream-back" className="tvm-button--glass" onSelect={() => navigate.pop()}>
+            <FocusButton id="stream-back" variant="primary" onSelect={() => navigate.pop()}>
               Back
             </FocusButton>
           </div>

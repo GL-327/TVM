@@ -447,17 +447,17 @@ TEST(selected_tab_glass_slides_to_the_new_tab_without_delaying_the_page) {
     scene.Layout(1920.0, 1080.0);
     scene.SetView(StreamView(0), 0.0);
     scene.Tick(1000.0);
-    const Box home = *scene.TabIndicatorBox();
+    const Box home = *scene.TabIndicatorRect();
 
     scene.SetView(StreamView(2), 1000.0);
     REQUIRE(scene.Animating());
     // Straight after the switch the glass is still on Home; the page underneath has already changed.
-    REQUIRE_NEAR(scene.TabIndicatorBox()->CenterX(), home.CenterX(), 1e-6);
+    REQUIRE_NEAR(scene.TabIndicatorRect()->CenterX(), home.CenterX(), 1e-6);
 
     scene.Tick(1150.0);
-    const Box midway = *scene.TabIndicatorBox();
+    const Box midway = *scene.TabIndicatorRect();
     scene.Tick(2000.0);
-    const Box series = *scene.TabIndicatorBox();
+    const Box series = *scene.TabIndicatorRect();
     REQUIRE(series.CenterX() > home.CenterX());
     REQUIRE(midway.CenterX() > home.CenterX());
     REQUIRE(midway.CenterX() < series.CenterX());
@@ -472,9 +472,9 @@ TEST(selected_tab_glass_jumps_under_reduced_motion) {
     scene.SetView(StreamView(0), 0.0);
     scene.Tick(10.0);
     scene.SetView(StreamView(1), 10.0);
-    const Box now = *scene.TabIndicatorBox();
+    const Box now = *scene.TabIndicatorRect();
     scene.Tick(2000.0);
-    REQUIRE_NEAR(scene.TabIndicatorBox()->CenterX(), now.CenterX(), 1e-6);
+    REQUIRE_NEAR(scene.TabIndicatorRect()->CenterX(), now.CenterX(), 1e-6);
 }
 
 TEST(chrome_entrance_plays_once_and_not_on_tab_switches) {

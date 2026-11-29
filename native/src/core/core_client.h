@@ -30,7 +30,7 @@ struct AccountState {
     bool developer = false;
     bool liveTv = false;
     bool canSendEmail = false;
-    bool rdKey = false;
+    bool premiumKey = false;
     bool activated = false;
     bool suspended = false;
     bool emailCodeSent = false;
@@ -74,14 +74,13 @@ struct TiersDocument {
     bool operator==(const TiersDocument&) const = default;
 };
 
-struct RealDebridStatus {
+struct PremiumStatus {
     bool configured = false;
-    std::optional<std::string> username;
     bool premium = false;
     std::string error;
-    std::string source;  // "account", "device", or ""
+    std::string source;  // "account" / "universal" / "shared" or ""
 
-    bool operator==(const RealDebridStatus&) const = default;
+    bool operator==(const PremiumStatus&) const = default;
 };
 
 AccountState ParseAccount(const nlohmann::json& body);
@@ -97,8 +96,8 @@ std::string AccountStatusLabel(const AccountState& account);
 std::string FriendlyPlanName(const std::string& tier);
 std::string FriendlyAccountError(const std::string& raw);
 std::string ShortDateLabel(const std::string& iso);
-RealDebridStatus ParseRealDebridStatus(const nlohmann::json& body);
-bool ShouldPromptForRealDebrid(const AccountState& account, const RealDebridStatus& rdStatus, bool dismissed);
+PremiumStatus ParsePremiumStatus(const nlohmann::json& body);
+bool ShouldPromptForPremium(const AccountState& account, const PremiumStatus& status, bool dismissed);
 admin::Account ParseAdminAccount(const nlohmann::json& body);
 std::optional<admin::MailSettings> ParseMailStatus(const nlohmann::json& body);
 bool AllowsRoute(const AccountState& state, const std::string& route);

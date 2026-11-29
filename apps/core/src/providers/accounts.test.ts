@@ -336,7 +336,7 @@ describe('email codes', () => {
 });
 
 describe('what the dev sets per account', () => {
-  it('keeps a Real-Debrid key for the account and only ever shows its end', async () => {
+  it('keeps a TVM Premium key for the account and only ever shows its end', async () => {
     const { accounts } = await service();
     const created = accounts.register({ email: 'ada@example.com', password: 'correct horse battery' });
     const { token } = accounts.signIn({ email: 'ada@example.com', password: 'correct horse battery' });
@@ -351,7 +351,7 @@ describe('what the dev sets per account', () => {
 
     expect(accounts.setRdToken(created.id, '').rdKey).toBe(false);
     expect(accounts.rdTokenFor(token)).toBeNull();
-    expect(() => accounts.setRdToken(created.id, 'has a space')).toThrow(/Real-Debrid key/);
+    expect(() => accounts.setRdToken(created.id, 'has a space')).toThrow(/TVM Premium key/);
   });
 
   it('turns Live TV on and off for an account that is switched on', async () => {

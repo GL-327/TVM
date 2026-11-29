@@ -18,7 +18,6 @@ fs::path ResolveDataDir(const util::EnvLookup& env);
 fs::path SecretsDir(const fs::path& dataDir);
 fs::path MasterKeyPath(const fs::path& dataDir);
 fs::path GithubTokenPath(const fs::path& dataDir);
-fs::path RdTokenPath(const fs::path& dataDir);
 fs::path XtreamPath(const fs::path& dataDir);
 fs::path EntitlementPath(const fs::path& dataDir);
 fs::path BillingPath(const fs::path& dataDir);
@@ -28,6 +27,7 @@ fs::path AccountsPath(const fs::path& dataDir);
 
 fs::path PrefsPath(const fs::path& dataDir);
 fs::path UiPrefsPath(const fs::path& dataDir);
+fs::path PremiumConfigPath(const fs::path& dataDir);
 
 // Caches live under cache and are safe to delete.
 fs::path CacheDir(const fs::path& dataDir);

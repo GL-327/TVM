@@ -27,7 +27,7 @@
 #include "catalog/live_check.h"
 #include "catalog/playback.h"
 #include "catalog/rails.h"
-#include "catalog/realdebrid.h"
+#include "catalog/premium.h"
 #include "catalog/xtream.h"
 #include "core/admin.h"
 #include "core/content.h"
@@ -50,7 +50,7 @@
 #include "ui/profile_chooser.h"
 #include "ui/profile_editor.h"
 #include "ui/preferences_store.h"
-#include "ui/realdebrid_screen.h"
+#include "ui/premium_screen.h"
 #include "ui/scene.h"
 #include "ui/shell.h"
 #include "ui/live_playlist_screen.h"
@@ -178,17 +178,12 @@ private:
     void ToggleWatchlist(const std::string& id);
     bool SavedOnWatchlist(const std::string& id) const;
 
-    // Real-Debrid. The client makes its requests on workers, and the answers return here.
-    // The Real-Debrid screen is brought up to date each time it comes on top.
-    void SyncRealDebrid();
-    void RefreshRealDebrid();
-    // Saves the token on the clipboard, or removes the saved one.
-    void SaveRealDebridToken();
-    void ClearRealDebridToken();
-    void ChangeRealDebridToken(std::string token, bool clearing);
-    void FinishRealDebrid(const coreapi::RealDebridStatus& status, const std::string& message);
-    void RefreshRdStatus();
-    void MaybePromptRealDebrid();
+    // TVM Premium. The status is fetched from Core on workers, and the answers return here.
+    // The TVM Premium screen is status-only and brought up to date each time it comes on top.
+    void SyncPremium();
+    void RefreshPremium();
+    void FinishPremium(const coreapi::PremiumStatus& status, const std::string& message);
+    void RefreshPremiumStatus();
     void UpdateSettingsDiagnostics();
     // Settings' playback, subtitle, Home and Extras rows: read from Core when Settings opens, and written back to it
     // one partial PUT /api/prefs per change.
@@ -202,7 +197,7 @@ private:
     bool prefsSaving_ = false;
     std::vector<ui::HomeSection> homeSections_;
 
-    // Live TV login. Asking the panel happens on workers, as for Real-Debrid. The screen is
+    // Live TV login. Asking the panel happens on workers, as for TVM Premium. The screen is
     // rebuilt from the answer each time, so no part of it is changed on a worker.
     void SyncXtream();
     void RefreshXtream();
@@ -248,12 +243,12 @@ private:
     void FinishLivePlaylist(const ui::LivePlaylistView& view);
 
     // TVM Stream. The page is built from the stored catalogue, the viewer's progress and list, and the
-    // Real-Debrid status, which is checked on a worker each time the page comes on top.
+    // TVM Premium status, which is checked on a worker each time the page comes on top.
     void SyncStream();
     void RefreshStreamStatus();
     void RebuildStream();
     // Fills Home or the TVM Stream page: the chrome, the billboard and the rails by lane. Home turns
-    // through its titles and keeps its catalogue without Real-Debrid; the stream page asks for a token.
+    // through its titles and keeps its catalogue without TVM Premium; the stream page asks for a key.
     void BuildBrowse(ui::Scene& scene, bool root);
     void SetStreamLane(const std::string& lane);
     // The six tabs of the stream chrome. Home, Movies and Series are browse lanes; Live TV, Library and Search
@@ -302,7 +297,7 @@ private:
     void RefreshTiers();
     void FinishAccount(const coreapi::AccountState& state, const std::string& message = "",
                        bool isError = false, std::string errorField = "");
-    coreapi::RealDebridStatus CoreRealDebrid() const;
+    coreapi::PremiumStatus CorePremium() const;
     std::optional<admin::MailSettings> CoreMail() const;
     playback::Resolution CorePlayback(const std::string& id, const std::string& title, int maxHeight = 0, const std::string& versionId = {}, bool versions = false) const;
     // The info page on top when it has a field to type into.
@@ -434,13 +429,11 @@ private:
     ui::PlansView plansView_;
     bool tiersLoaded_ = false;
     bool tiersBusy_ = false;
-    coreapi::RealDebridStatus rdStatus_;
-    bool rdStatusLoaded_ = false;
-    bool rdStatusChecking_ = false;
-    double rdCheckedMs_ = -60000;
-    bool rdHomeShown_ = false, realDebridChanging_ = false;
-    bool rdOnboardingDismissed_ = false;
-    bool rdOnboardingPrompted_ = false;
+    coreapi::PremiumStatus premiumStatus_;
+    bool premiumStatusLoaded_ = false;
+    bool premiumStatusChecking_ = false;
+    double premiumCheckedMs_ = -60000;
+    bool premiumHomeShown_ = false;
     Graphics graphics_;
     ComPtr<ID2D1HwndRenderTarget> target_;
     std::unique_ptr<ui::FilePreferenceStore> store_;
@@ -511,9 +504,9 @@ private:
     std::set<std::string> titlesInFlight_;
     std::optional<std::string> shownTitle_;
     ui::DetailsPrefetchTracker detailsPrefetch_;
-    // The Real-Debrid answer as last applied, and whether the screen has been opened for this visit.
-    ui::RealDebridView realDebridView_;
-    bool realDebridOpened_ = false;
+    // The TVM Premium answer as last applied, and whether the screen has been opened for this visit.
+    ui::PremiumView premiumView_;
+    bool premiumOpened_ = false;
     // The Live TV login as shown, and whether the screen has been opened for this visit.
     // The password is kept here, never in the view, so the screen cannot show it.
     ui::XtreamView xtreamView_;
@@ -531,11 +524,11 @@ private:
     bool livePlaylistOpened_ = false;
     std::string livePlaylistText_;
 
-    // TVM Stream as shown: its lane, and the Real-Debrid status it last read.
+    // TVM Stream as shown: its lane, and the TVM Premium status it last read.
     std::string streamLane_ = "hub";
     bool streamOpened_ = false;
     bool streamStatusLoaded_ = false;
-    realdebrid::Status streamStatus_;
+    premium::Status streamStatus_;
 
     // The page last filled in, so each is filled once a visit. The watchlist's filter and order, and the
     // Updates page as last answered.

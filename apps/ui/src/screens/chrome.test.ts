@@ -34,14 +34,14 @@ describe('ribbon destinations match Home chrome', () => {
     expect(src).toContain('await signOut()');
     expect(src).toContain('announceAccountChange()');
     expect(src).toContain('Stream profiles');
-    expect(src).toContain('id="realdebrid"');
+    expect(src).toContain('id="premium"');
     // The dev account also gets the screens that run the place.
     expect(src).toContain("navigate.push('accounts')");
     expect(src).toContain("navigate.push('mail-settings')");
     expect(src).not.toContain('switchProfile');
     expect(src).not.toContain('Household');
     expect(read('../components/Ribbon.tsx')).toContain("['more-profile', 'Account', 'profile']");
-    expect(read('../nav/registry.ts')).toContain("profile: { component: Account, defaultFocus: 'realdebrid' }");
+    expect(read('../nav/registry.ts')).toContain("profile: { component: Account, defaultFocus: 'premium' }");
   });
 });
 

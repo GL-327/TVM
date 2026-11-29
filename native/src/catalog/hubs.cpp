@@ -186,7 +186,7 @@ Hub Build(const Spec& spec, catalog::CatalogService& catalog, const http::Transp
     hub.name = spec.name;
     hub.wordmark = spec.wordmark;
     hub.accent = spec.accent;
-    hub.disclaimer = "Not the licensed " + spec.name + " app. Playback uses TVM Stream / Real-Debrid.";
+    hub.disclaimer = "Not the licensed " + spec.name + " app. Playback uses TVM Stream / TVM Premium.";
     const auto withArt = std::find_if(pool.begin(), pool.end(), [](const catalog::MediaItem& item) { return !item.backdrop.empty(); });
     if (withArt != pool.end()) hub.hero = *withArt;
     else if (!pool.empty()) hub.hero = pool.front();

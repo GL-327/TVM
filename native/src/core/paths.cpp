@@ -38,10 +38,6 @@ fs::path GithubTokenPath(const fs::path& dataDir) {
     return SecretsDir(dataDir) / L"github-token";
 }
 
-fs::path RdTokenPath(const fs::path& dataDir) {
-    return SecretsDir(dataDir) / L"rd-token";
-}
-
 fs::path XtreamPath(const fs::path& dataDir) {
     return SecretsDir(dataDir) / L"xtream.json";
 }
@@ -72,6 +68,10 @@ fs::path PrefsPath(const fs::path& dataDir) {
 
 fs::path UiPrefsPath(const fs::path& dataDir) {
     return dataDir / L"ui-prefs.json";
+}
+
+fs::path PremiumConfigPath(const fs::path& dataDir) {
+    return dataDir / L"premium-config.json";
 }
 
 fs::path CacheDir(const fs::path& dataDir) {

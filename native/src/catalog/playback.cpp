@@ -11,7 +11,7 @@
 #include <shlwapi.h>
 
 #include "catalog/catalog_service.h"
-#include "catalog/realdebrid.h"
+#include "catalog/premium.h"
 #include "catalog/title.h"
 #include "core/util.h"
 
@@ -162,7 +162,7 @@ std::vector<std::string> TorrentioStreamPaths(const std::string& imdb, std::opti
     return {"stream/movie/" + id + ".json", "stream/series/" + id + ".json"};
 }
 
-std::optional<DebridStream> ParseDebridStream(const nlohmann::json& raw) {
+std::optional<PremiumStream> ParsePremiumStream(const nlohmann::json& raw) {
     if (!raw.is_object()) return std::nullopt;
     const std::string url = JsonText(raw, "url");
     if (!Matches(url, R"(^https?:\/\/)") || Matches(url, R"(failed_access|videos\/failed|copyright|infringement)")) {
@@ -175,13 +175,13 @@ std::optional<DebridStream> ParseDebridStream(const nlohmann::json& raw) {
     if (Matches(title, R"(\b(cam|camrip|telesync|tsrip|hdcam|hdts)\b)")) return std::nullopt;
 
     const std::string label = name + " " + title;
-    DebridStream stream;
+    PremiumStream stream;
     stream.url = url;
     stream.title = title;
     stream.quality = QualityScore(label);
-    // The lightning sign is Torrentio's mark for a file already on Real-Debrid.
+    // The lightning sign or [XX+] is Torrentio's mark for a cached file.
     stream.cached = label.find("\xE2\x9A\xA1") != std::string::npos ||
-                    Matches(label, R"(\bcached\b|\brd\+|\bdownloaded\b)");
+                    Matches(label, R"(\bcached\b|\bdownloaded\b|\[[a-z]{2}\+\])");
     stream.description = name + " " + JsonText(raw, "title");
     return stream;
 }
@@ -279,24 +279,24 @@ std::string StreamTags(const std::string& text) {
     return joined;
 }
 
-std::vector<DebridStream> RankDebridStreams(std::vector<DebridStream> streams) {
+std::vector<PremiumStream> RankPremiumStreams(std::vector<PremiumStream> streams) {
     // A cached low resolution file should not win over a 4K source the viewer chose, so
     // the cache only breaks ties at one resolution. The sort is stable, as JavaScript's is.
-    std::stable_sort(streams.begin(), streams.end(), [](const DebridStream& left, const DebridStream& right) {
+    std::stable_sort(streams.begin(), streams.end(), [](const PremiumStream& left, const PremiumStream& right) {
         if (left.quality != right.quality) return left.quality > right.quality;
         return left.cached && !right.cached;
     });
     return streams;
 }
 
-std::vector<DebridStream> CapStreamsToHeight(const std::vector<DebridStream>& streams, int maxHeight) {
-    std::vector<DebridStream> capped;
-    for (const DebridStream& stream : streams) {
+std::vector<PremiumStream> CapStreamsToHeight(const std::vector<PremiumStream>& streams, int maxHeight) {
+    std::vector<PremiumStream> capped;
+    for (const PremiumStream& stream : streams) {
         const std::string& label = stream.description.empty() ? stream.title : stream.description;
         if (StreamHeight(label) <= maxHeight) capped.push_back(stream);
     }
     if (!capped.empty()) return capped;
-    for (const DebridStream& stream : streams) {
+    for (const PremiumStream& stream : streams) {
         if (stream.quality <= 15) capped.push_back(stream);
     }
     return capped;
@@ -308,10 +308,9 @@ bool IsTorrentioHost(const std::string& url) {
     return std::regex_search(url, kHost);
 }
 
-bool IsLikelyDirectPlayUrl(const std::string& url) {
+bool IsLikelyDirectPlayUrl(const std::string& url, const std::vector<std::string>& linkHosts) {
     if (!Matches(url, R"(^https?:\/\/)")) return false;
-    if (Matches(url, R"(download\.real-debrid\.com)")) return true;
-    if (Matches(url, R"(real-debrid\.com\/d\/)")) return false;
+    if (!linkHosts.empty() && premium::IsPremiumLinkHost(url, linkHosts)) return true;
     return Matches(url, R"(\.(m3u8|mp4|m4v|mkv|webm|mov)(\?|$))");
 }
 
@@ -418,28 +417,31 @@ int LanguageFit(const std::string& description, const std::string& language) {
     return -1;
 }
 
-std::vector<DebridStream> KeepLanguage(const std::vector<DebridStream>& streams, const std::string& language) {
+std::vector<PremiumStream> KeepLanguage(const std::vector<PremiumStream>& streams, const std::string& language) {
     if (language.empty()) return streams;
-    std::vector<std::pair<int, DebridStream>> fitted;
-    for (const DebridStream& stream : streams) {
+    std::vector<std::pair<int, PremiumStream>> fitted;
+    for (const PremiumStream& stream : streams) {
         const int fit = LanguageFit(stream.description.empty() ? stream.title : stream.description, language);
         // Only a release in that language alone: a multilingual file that also has it can open on another track.
         if (fit == 0) fitted.emplace_back(fit, stream);
     }
     std::stable_sort(fitted.begin(), fitted.end(), [](const auto& left, const auto& right) { return left.first < right.first; });
-    std::vector<DebridStream> kept;
+    std::vector<PremiumStream> kept;
     for (auto& entry : fitted) kept.push_back(std::move(entry.second));
     return kept;
 }
 
 std::string ErrorMessage(const std::string& reason) {
     static const std::map<std::string, std::string> kMessages = {
-        {"not-in-library", "No playable stream was found. It may not be cached on Real-Debrid yet."},
+        {"not-in-library", "No playable stream was found. It may not be cached on TVM Premium yet."},
         {"empty", "Torrentio returned no streams for this title. Try another episode, or retry later."},
         {"unsupported",
-         "This file could not be opened. Real-Debrid may have returned a broken link, or the format is not playable."},
-        {"needs-auth", "Real-Debrid rejected the saved token. Reconnect Real-Debrid and paste a new one."},
-        {"not-configured", "Real-Debrid is not connected. Open the connection settings and paste a token."},
+         "This file could not be opened. TVM Premium may have returned a broken link, or the format is not playable."},
+        {"needs-auth", "Your TVM Premium key isn't working."},
+        {"expired", "TVM Premium has run out."},
+        {"rate-limited", "TVM Premium is busy. Try again in a minute."},
+        {"not-ready", "Can't reach TVM to set up TVM Premium."},
+        {"not-configured", "TVM Premium is off for this account."},
         {"timeout", "Finding a playable stream took too long. Press Retry, or Back to choose another title."},
         {"internal", "Playback failed inside TVM. Retry, or check that core is running."},
         {"no-language", "No source in the chosen audio language was found for this title. Try another language or quality."},
@@ -450,8 +452,8 @@ std::string ErrorMessage(const std::string& reason) {
     return trimmed.empty() ? kMessages.at("internal") : trimmed;
 }
 
-Resolver::Resolver(realdebrid::Client& realDebrid, catalog::CatalogService& catalog, http::Transport transport)
-    : realDebrid_(realDebrid), catalog_(catalog), transport_(std::move(transport)) {}
+Resolver::Resolver(premium::Client& premium, catalog::CatalogService& catalog, http::Transport transport)
+    : premium_(premium), catalog_(catalog), transport_(std::move(transport)) {}
 
 std::optional<std::string> Resolver::ResolveTorrentioUrl(const std::string& url, int hops) const {
     if (!IsTorrentioHost(url)) return url;
@@ -480,10 +482,13 @@ std::optional<std::string> Resolver::ResolveTorrentioUrl(const std::string& url,
     return IsTorrentioHost(target) ? ResolveTorrentioUrl(target, hops + 1) : std::optional<std::string>(target);
 }
 
-std::vector<DebridStream> Resolver::FetchTorrentioStreams(const std::string& token, const PlayId& id) const {
-    const std::string base = std::string(kTorrentioBase) + "/realdebrid=" + util::FormEncode(token);
+std::vector<PremiumStream> Resolver::FetchTorrentioStreams(const std::string& token, const PlayId& id) const {
+    const std::optional<premium::Config> config = premium_.GetConfig();
+    if (!config || !config->valid()) return {};
+    const std::string base =
+        std::string(kTorrentioBase) + "/" + util::FormEncode(config->torrentio) + "=" + util::FormEncode(token);
     std::set<std::string> seen;
-    std::vector<DebridStream> streams;
+    std::vector<PremiumStream> streams;
     for (const std::string& path : TorrentioStreamPaths(id.imdb, id.season, id.episode)) {
         http::Options options;
         options.userAgent = kTorrentioAgent;
@@ -494,7 +499,7 @@ std::vector<DebridStream> Resolver::FetchTorrentioStreams(const std::string& tok
         const nlohmann::json body = nlohmann::json::parse(response->body, nullptr, false);
         if (!body.is_object() || !body.contains("streams") || !body["streams"].is_array()) continue;
         for (const nlohmann::json& raw : body["streams"]) {
-            std::optional<DebridStream> stream = ParseDebridStream(raw);
+            std::optional<PremiumStream> stream = ParsePremiumStream(raw);
             if (!stream.has_value() || !seen.insert(stream->url).second) continue;
             streams.push_back(std::move(*stream));
         }
@@ -509,33 +514,28 @@ Resolution Resolver::PlayFromLink(const std::string& link, const std::string& fa
         result.reason = "unsupported";
         return result;
     }
-    if (IsLikelyDirectPlayUrl(link)) {
+    const std::optional<premium::Config> config = premium_.GetConfig();
+    const std::vector<std::string> hosts = config ? config->linkHosts : std::vector<std::string>{};
+    if (IsLikelyDirectPlayUrl(link, hosts)) {
         result.url = link;
         result.title = StreamTitle(FileNameOf(link), fallbackTitle);
         return result;
     }
-    try {
-        const realdebrid::Unrestricted unrestricted = realDebrid_.Unrestrict(link);
-        if (unrestricted.download.empty()) {
-            result.reason = "unsupported";
-            return result;
-        }
-        result.url = unrestricted.download;
-        result.title = StreamTitle(unrestricted.filename, fallbackTitle);
-    } catch (const realdebrid::RequestError& error) {
-        result.reason = error.failure() == realdebrid::Failure::NeedsAuth ? "needs-auth" : "unsupported";
-    } catch (const std::exception&) {
-        result.reason = "unsupported";
-    }
+    result.reason = "unsupported";
     return result;
 }
 
 Resolution Resolver::PlayFromTorrentio(PlayId id, const ResolveInput& input) const {
     Resolution last;
     last.reason = "empty";
-    const std::optional<std::string> token = realDebrid_.Token();
+    const std::optional<std::string> token = premium_.Token();
     if (!token.has_value() || token->empty()) {
         last.reason = "not-configured";
+        return last;
+    }
+    const std::optional<premium::Config> config = premium_.GetConfig();
+    if (!config || !config->valid()) {
+        last.reason = "not-ready";
         return last;
     }
     // A series opened without an episode plays its first one, as the Node core does.
@@ -552,10 +552,10 @@ Resolution Resolver::PlayFromTorrentio(PlayId id, const ResolveInput& input) con
         }
     }
 
-    const std::vector<DebridStream> streams = FetchTorrentioStreams(*token, id);
-    const std::vector<DebridStream> capped = CapStreamsToHeight(RankDebridStreams(streams), input.maxHeight);
+    const std::vector<PremiumStream> streams = FetchTorrentioStreams(*token, id);
+    const std::vector<PremiumStream> capped = CapStreamsToHeight(RankPremiumStreams(streams), input.maxHeight);
     // A language asked for is a must: a stream in another language is never played or saved instead.
-    const std::vector<DebridStream> ranked = KeepLanguage(capped, input.language);
+    const std::vector<PremiumStream> ranked = KeepLanguage(capped, input.language);
     if (!input.language.empty() && ranked.empty() && !capped.empty()) {
         last.reason = "no-language";
         return last;
@@ -566,7 +566,7 @@ Resolution Resolver::PlayFromTorrentio(PlayId id, const ResolveInput& input) con
     std::vector<StreamChoice> choices;
     std::vector<std::size_t> choiceOf(ranked.size(), 0);
     for (std::size_t i = 0; i < ranked.size() && i < kChoiceLimit; ++i) {
-        const DebridStream& stream = ranked[i];
+        const PremiumStream& stream = ranked[i];
         const int height = StreamHeight(stream.description.empty() ? stream.title : stream.description);
         StreamChoice choice;
         choice.height = height;
@@ -607,24 +607,36 @@ Resolution Resolver::ResolveChoice(const StreamChoice& choice, const std::string
     return failed;
 }
 
-std::optional<std::string> Resolver::OwnedLink(const std::string& id) const {
-    // rd:t:<torrent>:<index> is a file of a torrent, rd:d:<download> a download, as the library names them.
+std::optional<std::string> Resolver::OwnedLink(const std::string& id, std::string& failureReason) const {
+    // pm:t:<torrent>:<fileId> is a file of a torrent in the viewer's library.
     try {
-        if (id.rfind("rd:t:", 0) == 0) {
+        if (id.rfind("pm:t:", 0) == 0) {
             const std::string rest = id.substr(5);
             const std::size_t colon = rest.find_last_of(':');
             const std::string torrentId = colon == std::string::npos ? rest : rest.substr(0, colon);
-            const std::size_t index = colon == std::string::npos ? 0 : std::stoul(rest.substr(colon + 1));
-            const realdebrid::TorrentInfo info = realDebrid_.GetTorrentInfo(torrentId);
-            if (index < info.links.size() && !info.links[index].empty()) return info.links[index];
-            return std::nullopt;
+            int fileId = colon == std::string::npos ? 0 : std::stoi(rest.substr(colon + 1));
+            if (fileId <= 0) {
+                const premium::Torrent info = premium_.GetTorrentInfo(torrentId);
+                for (const premium::TorrentFile& file : info.files) {
+                    const std::string& name = !file.shortName.empty() ? file.shortName : file.name;
+                    if (catalog::title::IsPlayableFile(name, std::nullopt)) {
+                        fileId = file.id;
+                        break;
+                    }
+                }
+            }
+            const std::string url = premium_.RequestDownload(torrentId, fileId);
+            if (!url.empty()) return url;
         }
-        const std::string downloadId = id.rfind("rd:d:", 0) == 0 ? id.substr(5) : id.substr(3);
-        for (const realdebrid::Download& download : realDebrid_.Downloads()) {
-            if (download.id == downloadId && !download.link.empty()) return download.link;
+    } catch (const premium::RequestError& error) {
+        switch (error.failure()) {
+            case premium::Failure::NotReady: failureReason = "not-ready"; break;
+            case premium::Failure::NeedsAuth: failureReason = "needs-auth"; break;
+            case premium::Failure::RateLimited: failureReason = "rate-limited"; break;
+            default: failureReason = "not-in-library"; break;
         }
     } catch (const std::exception&) {
-        // Real-Debrid did not answer, so the file cannot be found.
+        failureReason = "not-in-library";
     }
     return std::nullopt;
 }
@@ -632,13 +644,16 @@ std::optional<std::string> Resolver::OwnedLink(const std::string& id) const {
 Resolution Resolver::Resolve(const ResolveInput& input) const {
     Resolution result;
     try {
-        if (input.id.rfind("rd:", 0) == 0) {
-            if (!realDebrid_.Token().has_value()) {
+        if (input.id.rfind("pm:", 0) == 0) {
+            if (!premium_.Token().has_value()) {
                 result.reason = "not-configured";
                 return result;
             }
-            if (const std::optional<std::string> owned = OwnedLink(input.id)) return PlayFromLink(*owned, input.title);
-            result.reason = "not-in-library";
+            std::string failureReason = "not-in-library";
+            if (const std::optional<std::string> owned = OwnedLink(input.id, failureReason)) {
+                return PlayFromLink(*owned, input.title);
+            }
+            result.reason = failureReason;
             return result;
         }
         if (const std::optional<PlayId> id = ParsePlayId(input.id)) return PlayFromTorrentio(*id, input);

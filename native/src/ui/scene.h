@@ -114,7 +114,7 @@ struct HeroData {
     // The metadata line under the 72px hero title, e.g. "Movie · Drama · 2h 6m · 4K".
     std::string meta;
     // A paragraph under the title. When there is one the hero is a notice, such as TVM Stream's
-    // "Connect Real-Debrid to watch", and its first button is a primary pill.
+    // "Connect TVM Premium to watch", and its first button is a primary pill.
     std::string body;
     // The buttons' labels and what they open. Empty labels and missing commands take the style's own.
     std::string playLabel;
@@ -257,7 +257,7 @@ public:
     // The focus highlight's sweep across a focused button, 0 to 1, or -1 when none is running.
     double SweepOf(const std::string& key) const;
     // Where the selected tab's glass is drawn now: on the selected tab, or between two tabs while it slides.
-    std::optional<Box> TabIndicatorBox() const;
+    std::optional<Box> TabIndicatorRect() const;
 
     std::vector<std::string> RailsNearEnd() const;
     double RailScroll(std::size_t rail) const { return rails_.at(rail)->scroll(); }

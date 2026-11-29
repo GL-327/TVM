@@ -34,14 +34,22 @@ export interface MediaItem extends QualityInfo {
   aired?: string;
 }
 
-export interface RdStatus {
+export interface PremiumStatus {
   configured: boolean;
   username: string | null;
   premium: boolean;
+  expiresAt?: string | null;
+  plan?: number | null;
   error: string | null;
-  /** Whose key is in use: the account's own, or the one saved on this machine. */
-  source?: 'account' | 'device' | null;
+  /** Whose key is in use: the account's own, the owner's shared key, or the one saved on this device. */
+  source?: 'account' | 'shared' | 'universal' | 'device' | null;
 }
+
+export function isSharedPremiumKey(status: Pick<PremiumStatus, 'source'> | null | undefined): boolean {
+  return status?.source === 'shared' || status?.source === 'universal';
+}
+
+export type RdStatus = PremiumStatus;
 
 export interface CatalogRail {
   id: string;
@@ -266,7 +274,7 @@ export function apiFetch(input: string, init: RequestInit = {}): Promise<Respons
   const headers = new Headers(init.headers);
   if (activeProfileId !== '') headers.set('X-TVM-Profile', activeProfileId);
   // Core needs to know whose request this is, for one: an account can have
-  // its own Real-Debrid key.
+  // its own TVM Premium key.
   const token = readToken();
   if (token !== null && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
   return fetch(input, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(20_000) });
@@ -319,33 +327,44 @@ export function sortEpisodes(items: readonly MediaItem[]): MediaItem[] {
   });
 }
 
-export async function fetchRdStatus(): Promise<RdStatus | null> {
+const PREMIUM_DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export function formatPremiumExpiry(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  return PREMIUM_DATE_FORMAT.format(new Date(ms));
+}
+
+export function premiumErrorMessage(error: string): string {
+  switch (error) {
+    case 'needs-auth':
+      return "Your TVM Premium key isn't working.";
+    case 'expired':
+      return 'TVM Premium has run out.';
+    case 'rate-limited':
+      return 'TVM Premium is busy. Try again in a minute.';
+    case 'no-config':
+      return "Can't reach TVM to set up TVM Premium.";
+    case 'unreachable':
+    case 'network':
+      return 'Could not reach TVM Premium. Check your connection.';
+    default:
+      return error;
+  }
+}
+
+export async function fetchPremiumStatus(): Promise<PremiumStatus | null> {
   try {
-    const response = await apiFetch('/api/rd/status', { signal: AbortSignal.timeout(10_000) });
+    const response = await apiFetch('/api/premium/status', { signal: AbortSignal.timeout(10_000) });
     if (!response.ok) return null;
-    return (await response.json()) as RdStatus;
+    return (await response.json()) as PremiumStatus;
   } catch {
     return null;
   }
 }
 
-export async function saveRdToken(token: string): Promise<RdStatus> {
-  const response = await apiFetch('/api/rd/token', {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ token }),
-  });
-  const body = (await response.json()) as RdStatus & { error?: string };
-  if (!response.ok) {
-    throw new Error(body.error ?? 'The token was not stored.');
-  }
-  invalidateHome();
-  return body;
-}
-
-export async function clearRdToken(): Promise<RdStatus> {
-  return saveRdToken('');
-}
+export const fetchRdStatus = fetchPremiumStatus;
 
 export async function fetchHome(): Promise<HomePayload | null> {
   const generation = homeGeneration;

@@ -16,7 +16,7 @@ const handler = (file, name) => functions(`components/${file}.brs`, ['onKeyEvent
 
 test('Roku settings expose supported categories and extras with descriptions', () => {
   const source = read('components/SettingsScreen.brs');
-  for (const category of ['Playback', 'Audio & subtitles', 'Appearance', 'Home screen', 'Extras', 'Live TV', 'Real-Debrid', 'Updates', 'About', 'Developer']) {
+  for (const category of ['Playback', 'Audio & subtitles', 'Appearance', 'Home screen', 'Extras', 'Live TV', 'TVM Premium', 'Updates', 'About', 'Developer']) {
     assert.ok(source.includes(`name: "${category}"`), category);
   }
   for (const id of ['onlineSubtitles', 'collections', 'comingUp', 'watchStats', 'animeTitles', 'ratings', 'qualityBadges', 'versionPicker', 'spoilerBlur', 'surpriseMe', 'autoCollections', 'sleepTimer', 'announcements']) {
@@ -61,13 +61,13 @@ test('glass uses the shared rim, a small art decode, and an opaque accessibility
   assert.doesNotMatch(read('components/GlassOverlay.xml'), /cornerRadius/);
 });
 
-test('production Roku key paths, release queue, pagination, ranking and RD key refresh', { timeout: 120000 }, () => {
+test('production Roku key paths, release queue, pagination, ranking and Premium key refresh', { timeout: 120000 }, () => {
   const parent = realpathSync(join(root, 'scripts'));
   const directory = mkdtempSync(join(parent, '.roku143-test-'));
   try {
     const source = [
       read('source/media.brs'), read('source/uisound.brs'), read('source/intents.brs'), read('source/textPages.brs'),
-      functions('source/localCore.brs', ['lcAaGet', 'lcAaText', 'lcAaInt', 'lcAaBool', 'lcRdTokenInfo']),
+      functions('source/localCore.brs', ['lcAaGet', 'lcAaText', 'lcAaInt', 'lcAaBool', 'lcPremiumKeyInfo']),
       functions('source/accountsCore.brs', ['lcResolveAccount']),
       functions('source/contentCore.brs', ['lcIncludes']),
       read('source/playbackCore.brs').replaceAll('CreateObject("roDeviceInfo")', 'fakeDeviceInfo()'),

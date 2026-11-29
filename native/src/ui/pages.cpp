@@ -1034,7 +1034,7 @@ void PlansScreen::PaintContent(Painter& painter, double scroll) const {
             {"Movies & TV shows", "Yes", "Yes"},
             {"Household profiles", "Up to 10", "Up to 10"},
             {"Offline downloads", "Yes", "Yes"},
-            {"Real-Debrid support", "Yes", "Yes"},
+            {"TVM Premium support", "Yes", "Yes"},
             {"Live UK channels", "\xE2\x80\x94", "Yes"},
             {"Price (" + std::string(yearly ? "yearly" : "monthly") + ")", FormatPounds(streamPence), FormatPounds(livePence)},
         };
@@ -2094,16 +2094,26 @@ void AccountScreen::Arrange() {
         const double titleY = std::max(Rem(kSafeYRem), scale * 1.3);
         const double cardTop = titleY + scale * 3.4;
 
-        const std::string rdValue =
-            !view_.realDebrid.error.empty()
-                ? "Key rejected \xC2\xB7 Connect"
-                : (view_.realDebrid.configured
-                       ? (view_.realDebrid.username ? ("Connected \xC2\xB7 " + *view_.realDebrid.username) : "Connected")
-                       : "Connect");
+        const std::string premiumValue =
+            view_.premium.error == "needs-auth"
+                ? "Your TVM Premium key isn't working."
+                : view_.premium.error == "expired"
+                      ? "TVM Premium has run out."
+                      : view_.premium.error == "rate-limited"
+                            ? "TVM Premium is busy. Try again in a minute."
+                            : view_.premium.error == "not-ready"
+                                  ? "Can't reach TVM to set up TVM Premium."
+                                  : !view_.premium.error.empty()
+                                        ? "Unavailable"
+                                        : !view_.premium.configured
+                                              ? "TVM Premium is off for this account."
+                                              : view_.premium.premium
+                                                    ? "TVM Premium is on"
+                                                    : "TVM Premium has run out.";
         signedInRows_ = {
             {"account:plans", "Plan", coreapi::FriendlyPlanName(view_.account.tier) + " \xC2\xB7 Change", true, true, false, false},
-            {"account:realdebrid", "Real-Debrid", rdValue, true, view_.realDebrid.configured && view_.realDebrid.error.empty(),
-             !view_.realDebrid.error.empty(), false},
+            {"account:premium", "TVM Premium", premiumValue, true, view_.premium.configured && view_.premium.premium && view_.premium.error.empty(),
+             !view_.premium.error.empty(), false},
             {"account:live-tv", "Live TV", view_.account.liveTv ? "On" : "Off", true, false, false, view_.account.liveTv},
             {"", "Status", coreapi::AccountStatusLabel(view_.account), false, false, false, view_.account.usable},
         };
@@ -2914,7 +2924,7 @@ std::optional<Command> AccountScreen::Activate(const std::string& key) {
 
     Command command;
     if (key == "account:plans") { command.name = "plans"; return command; }
-    if (key == "account:realdebrid") { command.name = "realdebrid"; return command; }
+    if (key == "account:premium") { command.name = "premium"; return command; }
     if (key == "account:live-tv") { command.name = "live"; return command; }
     if (key == "account:profiles") { command.name = "profiles"; return command; }
     if (key == "account:accounts") { command.name = "accounts"; return command; }

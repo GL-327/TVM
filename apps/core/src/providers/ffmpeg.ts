@@ -7,7 +7,7 @@ import { delimiter, join } from 'node:path';
 /**
  * Local ffmpeg/ffprobe toolkit.
  *
- * Playback correctness starts here: Real-Debrid reports `video/mp4` for
+ * Playback correctness starts here: CDNs often report `video/mp4` for
  * almost everything, so the only trustworthy source of container and codec
  * facts is an ffprobe of the actual bytes. The probe feeds a deterministic
  * decision — direct-play, remux, or transcode — instead of the old

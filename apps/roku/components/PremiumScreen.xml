@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PremiumScreen" extends="Group">
+  <interface>
+    <field id="status" type="assocarray" onChange="onStatus" />
+    <field id="firstLoad" type="boolean" value="false" onChange="onFirstLoad" />
+    <field id="action" type="assocarray" alwaysNotify="true" />
+    <field id="remoteIntent" type="string" alwaysNotify="true" onChange="onRemoteIntent" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/uisound.brs" />
+  <script type="text/brightscript" uri="pkg:/source/intents.brs" />
+  <script type="text/brightscript" uri="pkg:/source/media.brs" />
+  <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
+  <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="PremiumScreen.brs" />
+  <children>
+    <Poster id="backdrop" width="3840" height="2160" uri="pkg:/images/lighthouse.jpg" loadWidth="96" loadHeight="54" opacity="0.22" />
+    <Rectangle width="3840" height="2160" color="0x081018BA" />
+    <GlassPanel id="card" shape="panel" width="1840" height="960" translation="[1000, 600]" />
+    <Label id="kicker" translation="[1120, 680]" width="1600" color="0x9FE7FFFF" text="TVM" />
+    <Label id="heading" translation="[1120, 756]" width="1600" color="0xF5F5F5FF" text="TVM Premium" />
+    <Label id="lede" translation="[1120, 888]" width="1600" wrap="true" maxLines="4" color="0xC4C4C4FF" text="TVM Premium access is managed on your TVM account." />
+    <Label id="account" translation="[1120, 1080]" width="1600" color="0xF5F5F5FF" />
+    <Label id="premium" translation="[1120, 1160]" width="1600" color="0xC4C4C4FF" />
+    <FocusButton id="back" translation="[1120, 1300]" />
+  </children>
+</component>

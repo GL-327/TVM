@@ -155,19 +155,20 @@ final class StandaloneTests: XCTestCase {
         throw XCTSkip("VLCKit decode is a device check; simulator playback deadlocks XCTest and blocks the IPA")
     }
 
-    func testTranscodePrefersCompatibleHLSWithinPlanCap() {
-        let choices: [String: Any] = ["apple": ["2160": "https://cdn.example/4k.m3u8", "1080p": "https://cdn.example/hd.m3u8", "720": "https://cdn.example/low.m3u8"], "h264WebM": ["1080": "https://cdn.example/file.webm"]]
-        XCTAssertEqual(TVMPlayback.appleTranscode(choices, maxHeight: 1080)?.url, "https://cdn.example/hd.m3u8")
-        XCTAssertEqual(TVMPlayback.appleTranscode(choices, maxHeight: 2160)?.url, "https://cdn.example/4k.m3u8")
-        XCTAssertNil(TVMPlayback.appleTranscode(["h264WebM": ["1080": "https://cdn.example/file.webm"]], maxHeight: 1080))
-        XCTAssertFalse(TVMPlayback.phoneCanPlay(filename: "wrong.mkv", mimeType: "video/mp4", url: "https://cdn.example/wrong.mkv"))
+    private static let testPremiumConfig = PremiumConfig(
+        api: "https://api.premium.test/v1/api",
+        torrentio: "premiumprov",
+        linkHosts: ["cdn.premium.test"]
+    )
+
+    func testPhonePlaybackRefusesMkvLabeledAsMp4() {
+        XCTAssertFalse(TVMPlayback.phoneCanPlay(filename: "wrong.mkv", mimeType: "video/mp4", url: "https://cdn.premium.test/wrong.mkv"))
     }
 
     func testMobilePlanAndLiveHLSWithoutDebrid() async throws {
         let core = testCore()
         _ = core.plans.cancel()
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
         let play = JSONValue.data(["id": "live:1"])
         let blocked = await core.handle(method: "POST", path: "/api/playback", query: [:], headers: [:], body: play)
         XCTAssertEqual(blocked.status, 403)
@@ -269,8 +270,8 @@ final class StandaloneTests: XCTestCase {
         let core = testCore(session: URLSession(configuration: configuration))
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = "fixture-token"
+        core.premium.testToken = "fixture-token"
+        core.premium.testConfig = Self.testPremiumConfig
         let reply = await core.handle(method: "POST", path: "/api/playback", query: [:], headers: [:],
                                       body: JSONValue.data(["link": "https://cdn.example/movie.mkv", "title": "Movie"]))
         XCTAssertEqual(reply.status, 200)
@@ -303,8 +304,8 @@ final class StandaloneTests: XCTestCase {
         let core = testCore(session: session)
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = "fixture-token"
+        core.premium.testToken = "fixture-token"
+        core.premium.testConfig = Self.testPremiumConfig
         MockPlaybackProtocol.reset()
         let body = JSONValue.data(["id": "tt0137523", "title": "Fight Club"])
         let reply = await core.handle(
@@ -317,7 +318,7 @@ final class StandaloneTests: XCTestCase {
         XCTAssertEqual(reply.status, 200)
         let payload = JSONValue.object(reply.body)
         XCTAssertEqual(payload["kind"] as? String, "stream")
-        XCTAssertEqual(payload["url"] as? String, "https://cdn.example/fight-club.mp4")
+        XCTAssertEqual(payload["url"] as? String, "https://cdn.premium.test/fight-club.mp4")
         XCTAssertEqual(payload["engine"] as? String, "native")
         XCTAssertTrue(TVMPlayback.phoneCanPlay(
             filename: payload["filename"] as? String ?? "",
@@ -343,8 +344,8 @@ final class StandaloneTests: XCTestCase {
         let core = testCore(session: session)
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = "fixture-token"
+        core.premium.testToken = "fixture-token"
+        core.premium.testConfig = Self.testPremiumConfig
         MockPlaybackProtocol.reset()
         let reply = await core.handle(
             method: "POST",
@@ -356,18 +357,17 @@ final class StandaloneTests: XCTestCase {
         XCTAssertEqual(reply.status, 200)
         let payload = JSONValue.object(reply.body)
         XCTAssertEqual(payload["kind"] as? String, "stream")
-        XCTAssertEqual(payload["url"] as? String, "https://cdn.example/fight-club.mp4")
+        XCTAssertEqual(payload["url"] as? String, "https://cdn.premium.test/fight-club.mp4")
     }
 
-    func testPlaybackAsksForRealDebridWhenNoToken() async {
+    func testPlaybackAsksForPremiumWhenNoToken() async {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockPlaybackProtocol.self]
         let session = URLSession(configuration: configuration)
         let core = testCore(session: session)
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = nil
+        core.premium.testToken = nil
         let reply = await core.handle(
             method: "POST",
             path: "/api/playback",
@@ -381,15 +381,14 @@ final class StandaloneTests: XCTestCase {
         XCTAssertNotEqual(payload["reason"] as? String, "empty")
     }
 
-    func testCatalogSlugAsksForRealDebridWhenNoToken() async {
+    func testCatalogSlugAsksForPremiumWhenNoToken() async {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockPlaybackProtocol.self]
         let session = URLSession(configuration: configuration)
         let core = testCore(session: session)
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = nil
+        core.premium.testToken = nil
         let reply = await core.handle(
             method: "POST",
             path: "/api/playback",
@@ -411,8 +410,8 @@ final class StandaloneTests: XCTestCase {
         let core = testCore(session: session)
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = "fixture-token"
+        core.premium.testToken = "fixture-token"
+        core.premium.testConfig = Self.testPremiumConfig
         MockPlaybackProtocol.reset()
         let hits = await core.media.search("Fight Club")
         XCTAssertEqual(hits.first?.id, "tt0137523")
@@ -426,7 +425,7 @@ final class StandaloneTests: XCTestCase {
         XCTAssertEqual(reply.status, 200)
         let payload = JSONValue.object(reply.body)
         XCTAssertEqual(payload["kind"] as? String, "stream")
-        XCTAssertEqual(payload["url"] as? String, "https://cdn.example/fight-club.mp4")
+        XCTAssertEqual(payload["url"] as? String, "https://cdn.premium.test/fight-club.mp4")
         XCTAssertTrue((payload["url"] as? String ?? "").hasPrefix("https://"))
     }
 
@@ -438,8 +437,8 @@ final class StandaloneTests: XCTestCase {
         let core = testCore(session: session)
         _ = try? core.plans.setPlan("premium")
         defer { _ = core.plans.cancel() }
-        core.rd.ignoreKeychain = true
-        core.rd.testToken = "fixture-token"
+        core.premium.testToken = "fixture-token"
+        core.premium.testConfig = Self.testPremiumConfig
         MockPlaybackProtocol.reset()
         let parsed = MediaItem.parse([
             "id": "fight-club",
@@ -468,7 +467,7 @@ final class StandaloneTests: XCTestCase {
         XCTAssertEqual(reply.status, 200)
         let payload = JSONValue.object(reply.body)
         XCTAssertEqual(payload["kind"] as? String, "stream")
-        XCTAssertEqual(payload["url"] as? String, "https://cdn.example/fight-club.mp4")
+        XCTAssertEqual(payload["url"] as? String, "https://cdn.premium.test/fight-club.mp4")
     }
 
     func testOptionalLANStillValidatesWhenUsed() {
@@ -749,9 +748,13 @@ final class StandaloneTests: XCTestCase {
             ("POST", "/api/admin/accounts/note"),
             ("POST", "/api/admin/accounts/erase"),
             ("POST", "/api/admin/accounts/live-tv"),
-            ("POST", "/api/admin/accounts/rd"),
             ("POST", "/api/admin/accounts/verify"),
         ]
+        // Setting a key on a phone is gone: both names answer 410.
+        for path in ["/api/admin/accounts/rd", "/api/admin/accounts/premium"] {
+            let reply = try await send(core, "POST", path, body: ["id": "x"], token: owner)
+            XCTAssertEqual(reply.status, 410, path)
+        }
         // The admin-key mirror needs a signed-in developer.
         let mirrored = try await send(core, "GET", "/api/admin/accounts", body: [:], token: nil)
         XCTAssertEqual(mirrored.status, 401)
@@ -835,23 +838,28 @@ final class StandaloneTests: XCTestCase {
         XCTAssertEqual(unknown.status, 503)
     }
 
-    func testAMemberClearingTheirKeyGoesToTheServiceNotTheDevice() async throws {
+    func testOwnKeyRoutesReturn410ManagedByAccount() async throws {
         let service = FakeAccountsService()
         let member = service.join(status: "active")
-        member.rdToken = "RDKEY0000WXYZ"
+        member.premiumKey = "PMKEY0000WXYZ"
         let core = testCore(accounts: service)
         let token = try await signInThroughCore(core)
         let before = try await send(core, "GET", "/api/account", token: token)
-        XCTAssertEqual((before.json["account"] as? [String: Any])?["rdKey"] as? Bool, true)
+        XCTAssertEqual((before.json["account"] as? [String: Any])?["premiumKey"] as? Bool, true)
 
-        // Clearing needs no call to Real-Debrid, so this stays off the network.
-        let cleared = try await send(core, "PUT", "/api/rd/token", body: ["token": ""], token: token)
-        XCTAssertEqual(cleared.status, 200)
-        XCTAssertTrue(cleared.json["source"] is NSNull)
-        XCTAssertNil(member.rdToken)
-        XCTAssertEqual(service.count("PUT /v1/me/rd-token"), 1)
-        let after = try await send(core, "GET", "/api/account", token: token)
-        XCTAssertEqual((after.json["account"] as? [String: Any])?["rdKey"] as? Bool, false)
+        let putPremium = try await send(core, "PUT", "/api/premium/token", body: ["token": "NEWKEY"], token: token)
+        XCTAssertEqual(putPremium.status, 410)
+        XCTAssertEqual(putPremium.json["error"] as? String, "managed_by_account")
+
+        let postPremium = try await send(core, "POST", "/api/premium/token", body: ["token": ""], token: token)
+        XCTAssertEqual(postPremium.status, 410)
+
+        let putLegacy = try await send(core, "PUT", "/api/rd/token", body: ["token": ""], token: token)
+        XCTAssertEqual(putLegacy.status, 410)
+
+        let adminSet = try await send(core, "POST", "/api/admin/accounts/premium", body: ["token": "NEWKEY"], token: token)
+        XCTAssertEqual(adminSet.status, 410)
+        XCTAssertEqual(member.premiumKey, "PMKEY0000WXYZ")
     }
 
     func testFactoryResetSignsThePhoneOutOfTheService() async throws {
@@ -910,18 +918,16 @@ final class MockPlaybackProtocol: URLProtocol {
         var status = 200
         var payload: Data = Data("{}".utf8)
         var type = "application/json"
-        if url.contains("/user") {
-            payload = Data(#"{"username":"fixture","premium":1}"#.utf8)
+        if url.contains("/user/me") {
+            payload = Data(#"{"success":true,"data":{"email":"fixture@premium.test","plan":2,"premium_expires_at":"2099-01-12T00:00:00Z","is_subscribed":true}}"#.utf8)
         } else if url.contains("torrentio") && url.contains("tt0137523") {
-            payload = Data(#"{"streams":[{"name":"Torrentio\n720p ⚡","title":"Fight Club 720p mp4","url":"https://real-debrid.com/d/FIGHT"}]}"#.utf8)
-        } else if url.contains("/unrestrict/link") {
-            payload = Data(#"{"id":"u1","filename":"Fight.Club.1999.720p.mp4","mimeType":"video/mp4","download":"https://cdn.example/fight-club.mp4"}"#.utf8)
+            payload = Data(#"{"streams":[{"name":"Torrentio\n720p ⚡","title":"Fight Club 720p mp4","url":"https://cdn.premium.test/fight-club.mp4"}]}"#.utf8)
         } else if url.contains("/meta/movie/") {
             payload = Data(#"{"meta":{"id":"tt0137523","name":"Fight Club","type":"movie"}}"#.utf8)
         } else if url.contains("cinemeta") && url.contains("/catalog/") {
             payload = Data(#"{"metas":[{"id":"tt0137523","name":"Fight Club","type":"movie"}]}"#.utf8)
-        } else if url.contains("/downloads") || url.contains("/torrents") {
-            payload = Data("[]".utf8)
+        } else if url.contains("/torrents/mylist") {
+            payload = Data(#"{"success":true,"data":[]}"#.utf8)
         } else {
             status = 404
             payload = Data(#"{"error":"no"}"#.utf8)
@@ -948,7 +954,7 @@ final class FakeAccountsService: TVMAccountsTransport {
         var role: String
         var liveTv = false
         var termsVersion: String?
-        var rdToken: String?
+        var premiumKey: String?
 
         init(id: String, email: String, password: String, status: String = "waiting", role: String = "member") {
             self.id = id
@@ -986,7 +992,7 @@ final class FakeAccountsService: TVMAccountsTransport {
             "role": member.role, "status": member.status, "tier": "stream", "liveTv": member.liveTv,
             "emailVerified": false,
             "termsVersion": JSONValue.orNull(member.termsVersion),
-            "hasRdToken": member.rdToken != nil,
+            "hasPremiumKey": member.premiumKey != nil,
             "createdAt": "2026-11-01T10:00:00.000Z",
         ]
     }
@@ -1050,15 +1056,10 @@ final class FakeAccountsService: TVMAccountsTransport {
             guard let member = session else { return unauthorized }
             member.termsVersion = json["version"] as? String
             return reply(200, ["account": account(member)])
-        case ("PUT", "/v1/me/rd-token"):
-            guard let member = session else { return unauthorized }
-            let token = json["token"] as? String ?? ""
-            member.rdToken = token.isEmpty ? nil : token
-            return reply(200, ["account": account(member)])
-        case ("GET", "/v1/me/rd-token"):
+        case ("GET", "/v1/me/premium-key"):
             guard let member = session else { return unauthorized }
             guard member.status == "active" else { return reply(403, ["error": "forbidden"]) }
-            return reply(200, ["token": JSONValue.orNull(member.rdToken)])
+            return reply(200, ["token": JSONValue.orNull(member.premiumKey)])
         default:
             return reply(404, ["error": "not_found"])
         }
@@ -1271,69 +1272,47 @@ final class TVMAccountsTests: XCTestCase {
         XCTAssertEqual(service.count("GET /v1/me"), 1)
     }
 
-    // MARK: The Real-Debrid key
+    // MARK: The TVM Premium key
 
-    func testTheRealDebridKeyIsFetchedWhenNeededAndHeldInMemoryForAWhile() async throws {
-        service.join(status: "active").rdToken = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"
+    func testThePremiumKeyIsFetchedWhenNeededAndHeldInMemoryForAWhile() async throws {
+        service.join(status: "active").premiumKey = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"
         let accounts = makeAccounts()
         let live = try await token(accounts)
-        let first = await accounts.rdTokenFor(token: live)
-        let second = await accounts.rdTokenFor(token: live)
+        let first = await accounts.premiumKeyFor(token: live)
+        let second = await accounts.premiumKeyFor(token: live)
         XCTAssertEqual(first, "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234")
         XCTAssertEqual(second, "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234")
-        XCTAssertEqual(service.count("GET /v1/me/rd-token"), 1)
+        XCTAssertEqual(service.count("GET /v1/me/premium-key"), 1)
 
-        clock = clock.addingTimeInterval(TVMAccounts.rdTTL + 1)
-        let third = await accounts.rdTokenFor(token: live)
+        clock = clock.addingTimeInterval(TVMAccounts.premiumKeyTTL + 1)
+        let third = await accounts.premiumKeyFor(token: live)
         XCTAssertEqual(third, "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234")
-        XCTAssertEqual(service.count("GET /v1/me/rd-token"), 2)
+        XCTAssertEqual(service.count("GET /v1/me/premium-key"), 2)
     }
 
     func testNoKeyIsFetchedForAnAccountThatIsNotOnOrHasNone() async throws {
-        service.join(email: "waiting@example.com").rdToken = "KEYKEYKEYKEY"
+        service.join(email: "waiting@example.com").premiumKey = "KEYKEYKEYKEY"
         service.join(email: "empty@example.com", status: "active")
         let accounts = makeAccounts()
-        let waiting = await accounts.rdTokenFor(token: try await token(accounts, email: "waiting@example.com"))
-        let empty = await accounts.rdTokenFor(token: try await token(accounts, email: "empty@example.com"))
-        let none = await accounts.rdTokenFor(token: nil)
+        let waiting = await accounts.premiumKeyFor(token: try await token(accounts, email: "waiting@example.com"))
+        let empty = await accounts.premiumKeyFor(token: try await token(accounts, email: "empty@example.com"))
+        let none = await accounts.premiumKeyFor(token: nil)
         XCTAssertNil(waiting)
         XCTAssertNil(empty)
         XCTAssertNil(none)
-        XCTAssertEqual(service.count("GET /v1/me/rd-token"), 0)
-    }
-
-    func testSavingAndClearingAKeyGoesToTheServiceAndNeverOntoThePhone() async throws {
-        let member = service.join(status: "active")
-        let accounts = makeAccounts()
-        let live = try await token(accounts)
-
-        let saved = try await accounts.setRdToken(token: live, key: "  RDKEY0000WXYZ  ").get()
-        XCTAssertEqual(saved["rdKey"] as? Bool, true)
-        XCTAssertFalse("\(saved)".contains("RDKEY"))
-        XCTAssertEqual(member.rdToken, "RDKEY0000WXYZ")
-        let fetched = await accounts.rdTokenFor(token: live)
-        XCTAssertEqual(fetched, "RDKEY0000WXYZ")
-
-        let cleared = try await accounts.setRdToken(token: live, key: "").get()
-        XCTAssertEqual(cleared["rdKey"] as? Bool, false)
-        XCTAssertNil(member.rdToken)
-        let gone = await accounts.rdTokenFor(token: live)
-        XCTAssertNil(gone)
-        if case .success = await accounts.setRdToken(token: live, key: "has a space") {
-            XCTFail("a Real-Debrid key has no spaces")
-        }
+        XCTAssertEqual(service.count("GET /v1/me/premium-key"), 0)
     }
 
     func testASwitchedOffAccountDropsItsKeyFromMemory() async throws {
         let member = service.join(status: "active")
-        member.rdToken = "KEYKEYKEYKEY"
+        member.premiumKey = "KEYKEYKEYKEY"
         let accounts = makeAccounts()
         let live = try await token(accounts)
-        let held = await accounts.rdTokenFor(token: live)
+        let held = await accounts.premiumKeyFor(token: live)
         XCTAssertEqual(held, "KEYKEYKEYKEY")
         member.status = "waiting"
         clock = clock.addingTimeInterval(TVMAccounts.accountTTL + 1)
-        let dropped = await accounts.rdTokenFor(token: live)
+        let dropped = await accounts.premiumKeyFor(token: live)
         XCTAssertNil(dropped)
     }
 

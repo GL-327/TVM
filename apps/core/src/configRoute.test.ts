@@ -41,6 +41,7 @@ describe('GET /api/config', () => {
     expect(await get(api)).toEqual({
       announcement: null, minVersion: null, flags: {}, openSignups: false, mail: false,
       maintenance: { on: false, message: '' },
+      premium: null,
     });
   });
 });

@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 /**
- * The download pipeline end to end, except Real-Debrid and the system's own
+ * The download pipeline end to end, except TVM Premium and the system's own
  * picker screen: a folder chosen through the Storage Access Framework (a
  * documents provider standing in for the phone's storage), a real HTTP
  * transfer that drops mid-file and resumes with a Range request, progress,

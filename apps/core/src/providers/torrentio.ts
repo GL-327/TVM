@@ -9,7 +9,7 @@ function torrentioHeaders(extra?: Record<string, string>): Headers {
 
 const CINEMA_RECORDING = /(?:^|[^a-z0-9])(?:hd[ ._-]?)?(?:cam(?:rip)?|ts(?:rip)?|tc(?:rip)?|tele[ ._-]?(?:sync|cine))(?=$|[^a-z0-9])/i;
 const PRE_RELEASE = /(?:^|[^a-z0-9])(?:screener|dvdscr(?:eener)?|scr|workprint)(?=$|[^a-z0-9])/i;
-const CACHED_PATTERN = /\u26a1|\bcached\b|\brd\+|\bdownloaded\b/i;
+const CACHED_PATTERN = /\u26a1|\bcached\b|\[[a-z]{2,4}\+\]|\b[a-z]{2}\+|\bdownloaded\b/i;
 
 export interface TorrentioRelease {
   title: string;
@@ -41,8 +41,8 @@ export function withCinemaFallback<T extends TorrentioRelease>(releases: readonl
   return retail.length ? retail : releases.filter(release => releaseTier(release) === 'cinema');
 }
 
-export function torrentioBaseUrl(token: string): string {
-  return `${TORRENTIO_BASE}/realdebrid=${encodeURIComponent(token)}`;
+export function torrentioBaseUrl(token: string, configKey: string): string {
+  return `${TORRENTIO_BASE}/${encodeURIComponent(configKey)}=${encodeURIComponent(token)}`;
 }
 
 export function parsePlayId(id: string): { imdb: string; season?: number; episode?: number } | null {
@@ -199,15 +199,27 @@ export async function resolveTorrentioUrl(url: string, fetchImpl: typeof fetch, 
   }
 }
 
-export function isLikelyDirectPlayUrl(url: string): boolean {
+export function isLinkHost(url: string, linkHosts: readonly string[]): boolean {
+  if (linkHosts.length === 0) return false;
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return linkHosts.some((suffix) => {
+      const clean = suffix.trim().toLowerCase().replace(/^\.+/, '');
+      return clean !== '' && (hostname === clean || hostname.endsWith(`.${clean}`));
+    });
+  } catch {
+    return false;
+  }
+}
+
+export function isLikelyDirectPlayUrl(url: string, linkHosts: readonly string[] = []): boolean {
   if (!/^https?:\/\//i.test(url)) return false;
-  if (/download\.real-debrid\.com/i.test(url)) return true;
-  if (/real-debrid\.com\/d\//i.test(url)) return false;
+  if (isLinkHost(url, linkHosts)) return true;
   return /\.(m3u8|mp4|m4v|mkv|webm|mov)(\?|$)/i.test(url);
 }
 
-export function needsUnrestrict(url: string): boolean {
-  return !isLikelyDirectPlayUrl(url);
+export function needsUnrestrict(url: string, linkHosts: readonly string[] = []): boolean {
+  return !isLikelyDirectPlayUrl(url, linkHosts);
 }
 
 async function fetchReleases<T extends TorrentioRelease>(
@@ -249,12 +261,18 @@ async function fetchReleases<T extends TorrentioRelease>(
   return streams;
 }
 
-export function fetchTorrentioStreams(token: string, imdb: string, season: number | undefined,
-  episode: number | undefined, fetchImpl: typeof fetch): Promise<DebridStream[]> {
-  return fetchReleases(torrentioBaseUrl(token), imdb, season, episode, fetchImpl, parseDebridStream, stream => stream.url);
+export function fetchTorrentioStreams(
+  token: string,
+  configKey: string,
+  imdb: string,
+  season: number | undefined,
+  episode: number | undefined,
+  fetchImpl: typeof fetch,
+): Promise<DebridStream[]> {
+  return fetchReleases(torrentioBaseUrl(token, configKey), imdb, season, episode, fetchImpl, parseDebridStream, stream => stream.url);
 }
 
-/** Public listings contain release metadata only. Playback still requires a resolved Debrid link. */
+/** Public listings contain release metadata only. Playback still requires a resolved premium link. */
 export function fetchTorrentioReleases(imdb: string, season: number | undefined,
   episode: number | undefined, fetchImpl: typeof fetch): Promise<TorrentioRelease[]> {
   return fetchReleases(TORRENTIO_BASE, imdb, season, episode, fetchImpl,

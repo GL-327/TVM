@@ -349,10 +349,10 @@ std::string Shell::ActiveScreenName() const {
     return nav::ActiveEntry(stack_).name;
 }
 
-void Shell::SetRealDebridView(const RealDebridView& view) {
+void Shell::SetPremiumView(const PremiumView& view) {
     for (auto& [key, screen] : screens_) {
-        auto* realDebrid = dynamic_cast<RealDebridScreen*>(screen.get());
-        if (realDebrid != nullptr) realDebrid->SetView(view);
+        auto* premium = dynamic_cast<PremiumScreen*>(screen.get());
+        if (premium != nullptr) premium->SetView(view);
     }
 }
 
@@ -571,8 +571,8 @@ std::unique_ptr<Screen> Shell::MakeScreen(const nav::ViewEntry& entry) {
         settings->SetPrefsSink(prefsSink_);
         return settings;
     }
-    if (entry.name == "realdebrid") {
-        return std::make_unique<RealDebridScreen>();
+    if (entry.name == "premium") {
+        return std::make_unique<PremiumScreen>();
     }
     if (entry.name == "live-xtream") {
         return std::make_unique<XtreamScreen>();

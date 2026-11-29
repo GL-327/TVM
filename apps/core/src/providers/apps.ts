@@ -530,7 +530,7 @@ export function createAppsService(options: AppsServiceOptions = {}) {
         layout: spec.layout,
         wordmark: spec.wordmark,
         logo: spec.icon,
-        disclaimer: `Not the licensed ${spec.name} app. Playback uses TVM Stream / Real-Debrid.`,
+        disclaimer: `Not the licensed ${spec.name} app. Playback uses TVM Stream / TVM Premium.`,
         hero,
         continueWatching,
         rails,

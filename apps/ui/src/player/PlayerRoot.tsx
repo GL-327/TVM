@@ -31,7 +31,7 @@ export type PlayerOverlay = 'queue' | 'ad' | null;
 
 /**
  * Playback session the desktop player already owns. Feature modules read this
- * (props or context) instead of talking to Real-Debrid / the stream URL themselves.
+ * (props or context) instead of talking to TVM Premium / the stream URL themselves.
  */
 export interface PlayerSession {
   videoRef: RefObject<HTMLVideoElement | null>;

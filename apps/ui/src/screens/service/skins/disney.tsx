@@ -226,7 +226,7 @@ export function disneyFallbackHub(): AppHubPayload {
     layout: 'disney',
     wordmark: 'disney+',
     logo: '',
-    disclaimer: 'Not the licensed Disney+ app. Playback uses TVM Stream / Real-Debrid.',
+    disclaimer: 'Not the licensed Disney+ app. Playback uses TVM Stream / TVM Premium.',
     hero: lead === undefined ? null : toMediaItem(lead),
     continueWatching: [],
     rails: [

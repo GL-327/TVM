@@ -22,6 +22,7 @@ struct Response {
     // The Location header, when redirects are not followed. Empty otherwise.
     std::string location;
     std::string contentType;
+    std::string retryAfter;
 };
 
 struct Options {

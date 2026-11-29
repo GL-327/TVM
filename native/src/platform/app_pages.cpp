@@ -452,67 +452,9 @@ void App::ApplyInfoAction(const ui::Command& command) {
     }
     // ---- Setup
     else if (verb == "setup-skip") {
-        rdOnboardingDismissed_ = true;
         shell_->PopToRoot(NowMs());
         RebuildHome();
         return;
-    } else if (verb == "setup-paste") {
-        std::string clip;
-        if (OpenClipboard(window_)) {
-            if (HANDLE handle = GetClipboardData(CF_UNICODETEXT)) {
-                if (const auto* wide = static_cast<const wchar_t*>(GlobalLock(handle))) {
-                    const std::wstring w(wide);
-                    GlobalUnlock(handle);
-                    if (w.size() <= 4096) clip = util::Trim(util::ToUtf8(w));
-                }
-            }
-            CloseClipboard();
-        }
-        if (clip.empty()) {
-            say("Clipboard is empty. Copy your API key from real-debrid.com/apitoken.", true);
-        } else {
-            fieldValues_["setup.code"] = clip;
-            pageMessage_.clear();
-            pageMessageBad_ = false;
-            ShowInfoPage();
-            if (ui::InfoScreen* screen = TypingPage()) screen->SetFieldText(clip);
-            return;
-        }
-    } else if (verb == "setup-save") {
-        const std::string token = util::Trim(value("code"));
-        if (token.empty() || token.find_first_of("\r\n") != std::string::npos) {
-            say("Paste or type your Real-Debrid API key, then choose Connect Real-Debrid.", true);
-        } else if (!pageBusy_) {
-            pageBusy_ = true;
-            pageMessage_.clear();
-            background_->Run([this, token] {
-                bool stored = true;
-                try {
-                    core_->Call("/api/rd/token", "PUT", {{"token", token}});
-                } catch (const std::exception&) {
-                    stored = false;
-                }
-                const coreapi::RealDebridStatus status = CoreRealDebrid();
-                background_->PostToUi([this, status, stored] {
-                    pageBusy_ = false;
-                    fieldValues_.erase("setup.code");
-                    pageMessageBad_ = true;
-                    if (!stored || !status.configured) {
-                        pageMessage_ = "The token was not stored.";
-                    } else if (status.error == "needs-auth") {
-                        pageMessage_ = "Real-Debrid rejected that token.";
-                    } else {
-                        rdOnboardingDismissed_ = true;
-                        FinishRealDebrid(status, "Token saved on this machine.");
-                        shell_->PopToRoot(NowMs());
-                        RebuildHome();
-                        RebuildStream();
-                        return;
-                    }
-                    if (pageName_ == "setup") ShowInfoPage();
-                });
-            });
-        }
     }
     // ---- Recovery
     else if (verb == "recovery-shutdown") {
@@ -584,7 +526,7 @@ void App::ApplyInfoAction(const ui::Command& command) {
         fieldMode_ = "note";
         const auto open = std::find_if(accounts_.begin(), accounts_.end(), [&](const admin::Account& a) { return a.id == accountOpen_; });
         fieldValues_["accounts.note"] = open == accounts_.end() ? "" : open->note;
-        fieldValues_.erase("accounts.rd");
+        fieldValues_.erase("accounts.premium");
         ShowInfoPage();
         if (ui::InfoScreen* screen = TypingPage()) screen->SetFieldText(value("note"));
         return;
@@ -607,13 +549,6 @@ void App::ApplyInfoAction(const ui::Command& command) {
             if (verb == "acct-verify") core_->Call("/api/admin/accounts/verify", "POST", {{"id", id}, {"verified", open->emailVerifiedAt.empty()}});
             if (verb == "acct-suspend") core_->Call("/api/admin/accounts/suspend", "POST", {{"id", id}, {"suspended", !open->suspended}});
             if (verb == "acct-note") core_->Call("/api/admin/accounts/note", "POST", {{"id", id}, {"note", util::Trim(value("note"))}});
-            if (verb == "acct-rd-save" || verb == "acct-rd-remove") {
-                core_->Call("/api/admin/accounts/rd", "POST", {{"id", id}, {"token", verb == "acct-rd-save" ? util::Trim(value("rd")) : ""}});
-                fieldValues_.erase("accounts.rd");
-                if (fieldMode_ == "rd") {
-                    if (ui::InfoScreen* screen = TypingPage()) screen->ClearField();
-                }
-            }
             if (verb == "acct-erase") {
                 if (!pageConfirm_) {
                     pageConfirm_ = true;
@@ -692,8 +627,8 @@ ui::InfoView App::LegalView() const {
                   "encrypted. Use device encryption and a private account on shared machines. TVM does not run an analytics tracker in this build."),
         Heading("Connections to other services"),
         Paragraph("Metadata and images are requested from catalogue and artwork services, including Cinemeta and configured TMDB services. "
-                  "They and media hosts receive network information such as your IP address. Real-Debrid receives your token and requested "
-                  "links. The existing Torrentio resolver also receives the Real-Debrid token in its request URL when resolving catalogue "
+                  "They and media hosts receive network information such as your IP address. TVM Premium receives your key and requested "
+                  "links. The Torrentio resolver also receives the TVM Premium key in its request URL when resolving catalogue "
                   "playback. Connect only if you accept those providers\xE2\x80\x99 terms and credential handling. IPTV servers receive your "
                   "provider login or playlist URL. HTTP-only sources are not encrypted in transit; use HTTPS where your provider supports it."),
         Paragraph("Third-party websites use their own accounts, cookies, privacy policies and retention rules. Removing TVM data does not "
@@ -1203,18 +1138,18 @@ ui::InfoView App::SetupView() const {
     ui::InfoView view;
     view.centeredCard = true;
     view.backdropUrl = "asset:lighthouse.jpg";
-    view.kicker = "Real-Debrid";
-    view.heading = "Connect Real-Debrid";
-    view.lede = "Paste your API key from real-debrid.com/apitoken to stream 4K & HD titles. Saved securely on this device.";
+    view.kicker = "TVM Premium";
+    view.heading = "TVM Premium";
+    if (!premiumStatus_.error.empty()) {
+        view.lede = playback::ErrorMessage(premiumStatus_.error);
+    } else if (premiumStatus_.configured && premiumStatus_.premium) {
+        view.lede = "TVM Premium is on";
+    } else {
+        view.lede = "TVM Premium is off for this account.";
+    }
     view.message = pageMessage_;
     view.messageBad = pageMessageBad_;
-    view.field = true;
-    view.fieldLabel = "Real-Debrid API key";
-    view.fieldPlaceholder = "Paste or type your API key";
-    view.fieldSecret = true;
-    view.actions = {{Button("info:setup-save", pageBusy_ ? "Connecting\xE2\x80\xA6" : "Connect Real-Debrid", true),
-                     Button("info:setup-paste", "Paste from clipboard")},
-                    {Button("info:setup-skip", "Skip for now"), Button("open:legal", "Privacy & terms")}};
+    view.actions = {{Button("info:setup-skip", "Continue", true), Button("open:legal", "Privacy & terms")}};
     return view;
 }
 
@@ -1552,21 +1487,11 @@ ui::InfoView App::AccountsView() const {
     }
     switches.push_back(Button("info:acct-verify", account.emailVerifiedAt.empty() ? "Mark email verified" : "Mark email unverified"));
     switches.push_back(Button("info:acct-suspend", account.suspended ? "Restore" : "Suspend"));
-    view.filters = {switches, {Button("info:field-note", "Your note", fieldMode_ == "note"),
-                               Button("info:field-rd", "Real-Debrid key", fieldMode_ == "rd")}};
+    view.filters = {switches, {Button("info:field-note", "Your note", true)}};
     view.field = true;
-    if (fieldMode_ == "rd") {
-        view.fieldLabel = "Real-Debrid key for this account";
-        view.fieldPlaceholder = account.hasRdKey ? "Paste a new key to replace it" : "Empty uses this machine's key";
-        view.fieldSecret = true;
-        std::vector<ui::InfoAction> keys = {Button("info:acct-rd-save", "Save key", true)};
-        if (account.hasRdKey) keys.push_back(Button("info:acct-rd-remove", "Remove key"));
-        view.filters.push_back(keys);
-    } else {
-        view.fieldLabel = "Your note (private)";
-        view.fieldPlaceholder = "How you know them, what they paid";
-        view.filters.push_back({Button("info:acct-note", "Save note", true)});
-    }
+    view.fieldLabel = "Your note (private)";
+    view.fieldPlaceholder = "How you know them, what they paid";
+    view.filters.push_back({Button("info:acct-note", "Save note", true)});
     const std::string email = !account.emailVerifiedAt.empty() ? "Verified " + ShortDate(account.emailVerifiedAt)
                               : account.emailCodeSent         ? "Code sent"
                                                               : "Not verified";
@@ -1577,7 +1502,7 @@ ui::InfoView App::AccountsView() const {
                    Row("Open sessions", std::to_string(account.sessions)),
                    Row("Terms", account.termsAcceptedAt.empty() ? "Not agreed" : "v" + (account.termsVersion.empty() ? "?" : account.termsVersion)),
                    Row("Email", email, !account.emailVerifiedAt.empty()),
-                   Row("Real-Debrid", account.hasRdKey ? "Its own key" : "This machine's key"),
+                   Row("TVM Premium", account.hasPremiumKey ? "On" : "Off"),
                    Row("Last device", account.lastClient.empty() ? "\xE2\x80\x94" : account.lastClient)};
     // Erasure cannot be undone, so it asks once rather than sitting one stray press away from a real person's data.
     if (pageConfirm_) {
@@ -1597,7 +1522,7 @@ void App::CopyDiagnosticsText() {
     GetClientRect(window_, &client);
     const std::string text = "TVM " + config::FormatWindowVersion() + "\nCore " + std::string(config::kCoreVersion) +
                              "\nViewport " + std::to_string(client.right - client.left) + "x" + std::to_string(client.bottom - client.top) +
-                             "\nRD source " + rdStatus_.source + "\nGlass " + (store_->ReduceTransparency() ? "Solid" : "Liquid Glass");
+                             "\nPremium source " + premiumStatus_.source + "\nGlass " + (store_->ReduceTransparency() ? "Solid" : "Liquid Glass");
     const std::wstring wide = util::ToWide(text);
     if (OpenClipboard(window_)) {
         EmptyClipboard();
@@ -1623,7 +1548,7 @@ void App::ClearAllLocalCaches() {
         try { core_->Call("/api/maintenance/clear-cache", "POST"); } catch (...) {}
         background_->PostToUi([this] {
             LoadCatalog();
-            if (account_.usable) RefreshRdStatus();
+            if (account_.usable) RefreshPremiumStatus();
             RebuildHome();
             dirty_ = true;
         });

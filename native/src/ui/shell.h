@@ -23,7 +23,7 @@
 #include "ui/painter.h"
 #include "ui/player_screen.h"
 #include "ui/preferences_store.h"
-#include "ui/realdebrid_screen.h"
+#include "ui/premium_screen.h"
 #include "ui/screen.h"
 #include "ui/settings_screen.h"
 #include "ui/stage.h"
@@ -105,8 +105,8 @@ public:
     std::optional<std::string> TopDetailsId() const;
     // The name of the screen the user is on, a modal included.
     std::string ActiveScreenName() const;
-    // Gives every Real-Debrid screen the app's latest answer.
-    void SetRealDebridView(const RealDebridView& view);
+    // Gives every TVM Premium screen the app's latest answer.
+    void SetPremiumView(const PremiumView& view);
     // Gives every Live TV login screen the app's latest answer.
     void SetXtreamView(const XtreamView& view);
     // Gives every Live TV playlist screen the app's latest answer.

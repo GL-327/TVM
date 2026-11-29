@@ -1325,7 +1325,6 @@ const BROWSER_UA =
  * built and tested against, so it is the default for live upstreams.
  *
  * TVM_LIVE_USER_AGENT overrides it for a provider that wants something else.
- * Real-Debrid is a normal HTTP host and keeps the browser identity below.
  */
 const LIVE_UA = 'VLC/3.0.20 LibVLC/3.0.20';
 
@@ -1334,17 +1333,13 @@ function liveUserAgent(): string {
   return configured !== undefined && configured.trim() !== '' ? configured.trim() : LIVE_UA;
 }
 
-function isRealDebrid(url: string): boolean {
-  return /real-debrid\.com|rdbx\.to|download\d*\.real-debrid/i.test(url);
-}
-
 function upstreamHeaders(
-  url: string,
+  _url: string,
   incoming?: Record<string, string>,
   playlist = false,
   profile?: HeaderProfile,
 ): Headers {
-  if (profile !== undefined && !isRealDebrid(url)) {
+  if (profile !== undefined) {
     // The playlist said what this panel wants; it wins field by field over
     // the defaults, exactly as Server Side Live applies it.
     return buildUpstreamHeaders({ profile: mergeProfiles(globalProfile(process.env), profile), incoming, playlist });
@@ -1355,14 +1350,8 @@ function upstreamHeaders(
   if (!playlist && range !== null && range !== '') headers.set('Range', range);
   const accept = from.get('accept');
   headers.set('Accept', accept !== null && accept !== '' ? accept : '*/*');
-  if (isRealDebrid(url)) {
-    const ua = from.get('user-agent');
-    headers.set('User-Agent', ua !== null && ua !== '' ? ua : BROWSER_UA);
-    headers.set('Referer', 'https://real-debrid.com/');
-  } else {
-    // Deliberately not the viewer's browser UA: see LIVE_UA.
-    headers.set('User-Agent', liveUserAgent());
-  }
+  // Deliberately not the viewer's browser UA: see LIVE_UA.
+  headers.set('User-Agent', liveUserAgent());
   return headers;
 }
 

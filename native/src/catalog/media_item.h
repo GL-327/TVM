@@ -30,7 +30,7 @@ struct MediaItem {
     std::optional<std::string> episodeName;
     std::optional<std::string> showTitle;
     std::optional<std::string> aired;
-    // Library files only: the file's name and MIME type, as Real-Debrid reports them.
+    // Library files only: the file's name and MIME type, as TVM Premium reports them.
     std::optional<std::string> filename;
     std::optional<std::string> mimeType;
 

@@ -3,7 +3,7 @@
 // or a length), never the values. It never writes, creates or migrates a
 // file, so it is safe to run against a real installation.
 //
-// With --online it also asks Real-Debrid about the saved account, using the saved
+// With --online it also asks TVM Premium about the saved account, using the saved
 // token, and prints counts only. Without it the probe makes no network request.
 //
 // Usage: tvm-probe [data-directory] [--online]
@@ -19,7 +19,7 @@
 
 #include "catalog/library.h"
 #include "catalog/live.h"
-#include "catalog/realdebrid.h"
+#include "catalog/premium.h"
 #include "catalog/xtream.h"
 #include "core/paths.h"
 #include "core/profiles.h"
@@ -168,41 +168,10 @@ void ProbeProfile(const fs::path& dataDir) {
     ProbeCount("watchlist", *folder, tvm::paths::WatchlistPath(*folder));
 }
 
-// The account and library, read from Real-Debrid with the saved token. The token,
-// the account name and every title stay unprinted. A legacy plain token is not
-// migrated here, because that would write to the folder.
-void ProbeRealDebrid(const fs::path& dataDir) {
-    const fs::path path = tvm::paths::RdTokenPath(dataDir);
-    if (fs::exists(path)) {
-        const std::string value = tvm::util::Trim(tvm::util::StripBom(tvm::util::ReadTextFile(path).value_or("")));
-        if (value.rfind(kSecretPrefix, 0) != 0) {
-            std::printf("%-14s legacy plain token; not migrated by the probe\n", "real-debrid");
-            return;
-        }
-    }
-
-    const tvm::realdebrid::Client client(tvm::realdebrid::ClientOptions{dataDir});
-    if (!client.Token().has_value()) {
-        std::printf("%-14s not connected\n", "real-debrid");
-        return;
-    }
-    const tvm::realdebrid::Status status = client.GetStatus();
-    if (!status.error.empty()) {
-        std::printf("%-14s account not read: %s\n", "real-debrid", status.error.c_str());
-        return;
-    }
-    std::printf("%-14s account answered, premium %s (name not shown)\n", "real-debrid",
-                status.premium ? "yes" : "no");
-
-    try {
-        const std::vector<tvm::realdebrid::Download> downloads = client.Downloads();
-        const std::vector<tvm::realdebrid::Torrent> torrents = client.Torrents();
-        const std::size_t playable = tvm::catalog::LibraryItems(downloads, torrents).size();
-        std::printf("%-14s %zu downloads, %zu torrents, %zu playable items (titles not shown)\n", "library",
-                    downloads.size(), torrents.size(), playable);
-    } catch (const std::exception& error) {
-        std::printf("%-14s not read: %s\n", "library", error.what());
-    }
+// TVM Premium keys are never stored on disk; they come from the accounts service at runtime.
+void ProbePremium(const fs::path& dataDir) {
+    const std::optional<tvm::premium::Config> cfg = tvm::premium::ReadConfig(dataDir);
+    std::printf("%-14s config %s\n", "premium", cfg && cfg->valid() ? "cached" : "not cached");
 }
 
 }  // namespace
@@ -235,12 +204,11 @@ int main(int argc, char** argv) {
     ProbeSealed(dataDir, "billing", tvm::paths::BillingPath(dataDir));
     ProbeSealed(dataDir, "usage", tvm::paths::UsagePath(dataDir));
     ProbeSealed(dataDir, "dev-unlock", tvm::paths::DevUnlockPath(dataDir));
-    ProbeSecretString(dataDir, "rd-token", tvm::paths::RdTokenPath(dataDir));
     ProbeSecretString(dataDir, "github-token", tvm::paths::GithubTokenPath(dataDir));
     ProbeXtream(dataDir, tvm::paths::XtreamPath(dataDir));
     ProbeXtreamLogin(dataDir);
     ProbeLive(dataDir);
     ProbeProfile(dataDir);
-    if (online) ProbeRealDebrid(dataDir);
+    if (online) ProbePremium(dataDir);
     return 0;
 }

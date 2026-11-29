@@ -1,6 +1,6 @@
 /**
  * Fallback browse catalog used when live Cinemeta rails have not loaded yet.
- * TVM Stream play goes through Cinemeta + Torrentio + Real-Debrid.
+ * TVM Stream play goes through Cinemeta + Torrentio + TVM Premium.
  */
 import type { QualityInfo } from './playbackVersions';
 

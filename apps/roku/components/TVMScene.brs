@@ -87,7 +87,7 @@ sub init()
   m.mutateTask = invalid
   m.childrenTask = invalid
   m.updateTask = invalid
-  m.rdTask = invalid
+  m.premiumTask = invalid
   m.watchlistTask = invalid
   m.detailsTask = invalid
   m.searchTask = invalid
@@ -111,7 +111,7 @@ sub init()
   m.detailsNode = invalid
   m.libraryNode = invalid
   m.serviceNode = invalid
-  m.rdNode = invalid
+  m.premiumNode = invalid
   m.hubNode = invalid
   m.device = invalid
   m.deviceStartTask = invalid
@@ -126,9 +126,9 @@ sub init()
   m.deviceCredential = ""
   m.hubPlayCmd = ""
   m.health = {}
-  m.rd = {}
-  m.rdPromptedOnce = false
-  m.rdBootCheck = false
+  m.premium = {}
+  m.premiumPromptedOnce = false
+  m.premiumBootCheck = false
   m.detailsSaved = false
   m.profilesNext = ""
   m.pendingPlayItem = invalid
@@ -248,7 +248,7 @@ function screenNode(name as String) as Object
   if name = "details" then return m.detailsNode
   if name = "library" then return m.libraryNode
   if name = "service" then return m.serviceNode
-  if name = "realdebrid" then return m.rdNode
+  if name = "premium" then return m.premiumNode
   if name = "hub" then return m.hubNode
   if name = "start" then return m.startNode
   return invalid
@@ -293,9 +293,9 @@ sub navigate(kind as String, name as String, params as Object)
     if restored.name = "profile" and activeEntry(m.stack).kind <> "modal"
       if m.profileNode <> invalid
         m.profileNode.accountState = m.accountState
-        m.profileNode.rd = m.rd
+        m.profileNode.premium = m.premium
       end if
-      loadRdStatus()
+      loadPremiumStatus()
       loadAccountSilent()
     end if
     if restored.name = "plans" and activeEntry(m.stack).kind <> "modal"
@@ -328,7 +328,7 @@ sub navigate(kind as String, name as String, params as Object)
       loadProfiles(true)
     end if
     if name = "profile"
-      loadRdStatus()
+      loadPremiumStatus()
       loadAccountSilent()
     end if
     if name = "plans"
@@ -339,7 +339,7 @@ sub navigate(kind as String, name as String, params as Object)
     if name = "privacy"
       if m.termsDoc.Count() = 0 then loadTerms()
     end if
-    if name = "realdebrid" then loadRdStatus()
+    if name = "premium" then loadPremiumStatus()
     if name = "service" then loadService(params)
     if name = "details" then loadDetails(params)
     if name = "hub" then m.hubNode.reset = true
@@ -412,9 +412,9 @@ sub renderStack()
   else if screen.name = "profile"
     ensureProfile()
     m.profileNode.accountState = m.accountState
-    m.profileNode.rd = m.rd
+    m.profileNode.premium = m.premium
     m.profileNode.visible = true
-    loadRdStatus()
+    loadPremiumStatus()
     if top.kind <> "modal" then m.profileNode.setFocus(true)
   else if screen.name = "plans"
     ensurePlans()
@@ -446,13 +446,13 @@ sub renderStack()
     m.serviceNode.appId = aaGet(screen.params, "id", "")
     m.serviceNode.visible = true
     if top.kind <> "modal" then m.serviceNode.setFocus(true)
-  else if screen.name = "realdebrid"
-    ensureRealDebrid()
-    m.rdNode.firstLoad = (aaGet(screen.params, "firstLoad", false) = true)
-    m.rdNode.status = m.rd
-    m.rdNode.visible = true
-    loadRdStatus()
-    if top.kind <> "modal" then m.rdNode.setFocus(true)
+  else if screen.name = "premium"
+    ensurePremium()
+    m.premiumNode.firstLoad = (aaGet(screen.params, "firstLoad", false) = true)
+    m.premiumNode.status = m.premium
+    m.premiumNode.visible = true
+    loadPremiumStatus()
+    if top.kind <> "modal" then m.premiumNode.setFocus(true)
   else if screen.name = "start"
     ensureStart()
     m.startNode.profileName = m.profileName
@@ -511,7 +511,7 @@ sub hideScreens()
   if m.detailsNode <> invalid then m.detailsNode.visible = false
   if m.libraryNode <> invalid then m.libraryNode.visible = false
   if m.serviceNode <> invalid then m.serviceNode.visible = false
-  if m.rdNode <> invalid then m.rdNode.visible = false
+  if m.premiumNode <> invalid then m.premiumNode.visible = false
   if m.hubNode <> invalid then m.hubNode.visible = false
   if m.startNode <> invalid then m.startNode.visible = false
 end sub
@@ -666,13 +666,13 @@ sub ensureService()
   m.serviceNode = node
 end sub
 
-sub ensureRealDebrid()
-  if m.rdNode <> invalid then return
-  node = CreateObject("roSGNode", "RealDebridScreen")
+sub ensurePremium()
+  if m.premiumNode <> invalid then return
+  node = CreateObject("roSGNode", "PremiumScreen")
   node.visible = false
-  node.observeField("action", "onRdScreenAction")
+  node.observeField("action", "onPremiumScreenAction")
   m.screenHost.appendChild(node)
-  m.rdNode = node
+  m.premiumNode = node
 end sub
 
 sub ensureStart()
@@ -980,8 +980,8 @@ sub onYouAction()
     navigate("push", "profile", {})
   else if id = "apps"
     navigate("push", "apps", {})
-  else if id = "realdebrid"
-    navigate("push", "realdebrid", {})
+  else if id = "premium"
+    navigate("push", "premium", {})
   else if id = "live-picks"
     navigate("push", "live-picks", {})
   else if id = "live-playlist"
@@ -1056,7 +1056,7 @@ sub onSettingsAction()
     navigate("modal", "notice", { title: "Manage on your computer", body: "Open TVM on the computer for billing, updates, diagnostics, clearing caches and deleting data. These controls are restricted to that computer." })
   end if
   if kind = "channelInfo" then showChannelInfo()
-  if kind = "realdebrid" then navigate("push", "realdebrid", {})
+  if kind = "premium" then navigate("push", "premium", {})
   if kind = "livePlaylist" then showLiveKeyboard()
   if kind = "profiles" then navigate("push", "profiles", {})
   if kind = "updates" then loadUpdates()
@@ -1089,7 +1089,7 @@ sub onSettingsAction()
   if kind = "cache"
     navigate("modal", "confirm", {
       title: "Clear cache?"
-      body: "Artwork and catalog caches are deleted. Your Real-Debrid token, profiles and watch history stay."
+      body: "Artwork and catalog caches are deleted. Your profiles and watch history stay."
       confirmLabel: "Clear cache"
       confirmId: "clear-cache"
     })
@@ -1097,7 +1097,7 @@ sub onSettingsAction()
   if kind = "reset"
     navigate("modal", "confirm", {
       title: "Fully reset TVM?"
-      body: "Profiles, watch history, My List, Live TV playlist, caches and the Real-Debrid token are removed. You will need to paste the token again."
+      body: "Profiles, watch history, My List, Live TV playlist and caches are removed."
       confirmLabel: "Fully reset"
       confirmId: "factory-reset"
     })
@@ -1304,7 +1304,7 @@ sub onProfileAction()
   if kind = "home" then navigate("home", "home", {})
   if kind = "back" then navigate("pop", "", {})
   if kind = "plans" then navigate("push", "plans", {})
-  if kind = "realdebrid" then navigate("push", "realdebrid", {})
+  if kind = "premium" then navigate("push", "premium", {})
   if kind = "live" then navigate("push", "live", {})
   if kind = "profiles" then navigate("push", "profiles", {})
   if kind = "privacy" then navigate("push", "privacy", {})
@@ -1486,10 +1486,6 @@ sub showSearchKeyboard()
   navigate("modal", "search", {})
 end sub
 
-sub showRdKeyboard()
-  showKeyboard("rdToken", "Real-Debrid token", "", "Save")
-end sub
-
 sub showLiveKeyboard()
   showKeyboard("liveUrl", "Live playlist URL", "https://", "Save")
 end sub
@@ -1504,7 +1500,7 @@ sub showKeyboard(mode as String, title as String, text as String, confirmLabel a
   dialog.title = title
   dialog.text = text
   dialog.buttons = [confirmLabel, "Cancel"]
-  if mode = "coreToken" or mode = "rdToken" or mode = "accountPassword"
+  if mode = "coreToken" or mode = "accountPassword"
     dialog.keyboardDomain = "password"
     dialog.textEditBox.secureMode = true
   end if
@@ -1573,10 +1569,6 @@ sub onKeyboardButton()
   end if
   if mode = "search"
     applySearchDialogText(text)
-    return
-  end if
-  if mode = "rdToken"
-    saveRdToken(text.Trim())
     return
   end if
   if mode = "liveUrl"
@@ -1847,9 +1839,9 @@ sub enterHome()
   loadExtrasSettings()
   loadRokuPublicConfig()
   account = aaGet(m.accountState, "account", {})
-  if aaGet(account, "rdKey", false) <> true and m.rdPromptedOnce <> true
-    m.rdBootCheck = true
-    loadRdStatus()
+  if aaGet(account, "premiumKey", false) <> true and m.premiumPromptedOnce <> true
+    m.premiumBootCheck = true
+    loadPremiumStatus()
   end if
   m.justRegistered = false
   stopResendCooldown()
@@ -2159,8 +2151,7 @@ end sub
 sub onAccountSignOutDone()
   stopSyncTimers()
   m.syncEpoch = m.syncEpoch + 1
-  saveRdOwnFlag(false)
-  m.rd = {}
+  m.premium = {}
   m.justRegistered = false
   stopResendCooldown()
   m.accountToken = ""
@@ -2465,7 +2456,7 @@ sub onHomePoll()
   m.homeSilent = true
   loadHome()
   loadRokuPublicConfig()
-  loadRdStatus()
+  loadPremiumStatus()
 end sub
 
 sub loadRokuPublicConfig()
@@ -2891,62 +2882,6 @@ sub onCreateProfileDone()
   scheduleSyncPush()
 end sub
 
-function rdOwnKeyPrefName() as String
-  acc = aaGet(m.accountState, "account", {})
-  id = asText(aaGet(acc, "id", ""))
-  if id = "" then id = "default"
-  return "rdOwnKey_" + id
-end function
-
-function loadRdOwnFlag() as Boolean
-  return registrySection().Read(rdOwnKeyPrefName()) = "1"
-end function
-
-sub saveRdOwnFlag(own as Boolean)
-  sec = registrySection()
-  if own
-    sec.Write(rdOwnKeyPrefName(), "1")
-  else
-    sec.Delete(rdOwnKeyPrefName())
-  end if
-  sec.Flush()
-end sub
-
-sub saveRdToken(token as String)
-  body = {}
-  body.token = token
-  m.pendingRdOwnToken = (token.Trim() <> "")
-  m.mutateTask = startApiRequest(joinCorePath(m.coreUrl, "/api/rd/token"), "PUT", FormatJson(body), "onRdTokenDone")
-end sub
-
-sub onRdTokenDone()
-  task = m.mutateTask
-  restoreScreenFocus()
-  if task = invalid then return
-  if not task.ok
-    navigate("modal", "notice", { title: "Token not stored", body: "Core rejected the token. Check it and try again." })
-    return
-  end if
-  saveRdOwnFlag(m.pendingRdOwnToken = true)
-  if task.json <> invalid
-    m.rd = task.json
-    m.rd.ownKey = loadRdOwnFlag()
-    if m.rdNode <> invalid then m.rdNode.status = m.rd
-    if m.profileNode <> invalid then m.profileNode.rd = m.rd
-  end if
-  loadHome()
-  if m.pendingRdOwnToken = true
-    if visibleScreen(m.stack).name = "realdebrid" and aaGet(m.rd, "configured", false) = true
-      navigate("pop", "", {})
-    end if
-    where = "on your TVM account"
-    if m.coreUrl <> "" then where = "on the computer"
-    navigate("modal", "notice", { title: "Real-Debrid", body: "Your key is stored securely " + where + ". Home will refresh with your account." })
-  else
-    navigate("modal", "notice", { title: "Real-Debrid", body: "Your personal key override was removed." })
-  end if
-end sub
-
 sub saveLiveUrl(url as String)
   body = {}
   body.url = url
@@ -2996,25 +2931,24 @@ sub onUpdatesDone()
   navigate("modal", "notice", { title: "Updates", body: body })
 end sub
 
-sub loadRdStatus()
-  m.rdTask = startApiGet(joinCorePath(m.coreUrl, "/api/rd/status"), "onRdStatusDone")
+sub loadPremiumStatus()
+  m.premiumTask = startApiGet(joinCorePath(m.coreUrl, "/api/premium/status"), "onPremiumStatusDone")
 end sub
 
-sub onRdStatusDone()
-  task = m.rdTask
+sub onPremiumStatusDone()
+  task = m.premiumTask
   if task = invalid or not task.ok
-    m.rdBootCheck = false
+    m.premiumBootCheck = false
     return
   end if
-  m.rd = task.json
-  if m.rd <> invalid then m.rd.ownKey = loadRdOwnFlag()
-  if m.profileNode <> invalid then m.profileNode.rd = m.rd
-  if m.rdNode <> invalid then m.rdNode.status = m.rd
-  if m.rdBootCheck = true
-    m.rdBootCheck = false
-    if aaGet(m.rd, "configured", false) <> true and m.rdPromptedOnce <> true
-      m.rdPromptedOnce = true
-      navigate("push", "realdebrid", { firstLoad: true })
+  m.premium = task.json
+  if m.profileNode <> invalid then m.profileNode.premium = m.premium
+  if m.premiumNode <> invalid then m.premiumNode.status = m.premium
+  if m.premiumBootCheck = true
+    m.premiumBootCheck = false
+    if aaGet(m.premium, "configured", false) <> true and m.premiumPromptedOnce <> true
+      m.premiumPromptedOnce = true
+      navigate("push", "premium", { firstLoad: true })
     end if
   end if
 end sub
@@ -3123,7 +3057,7 @@ end sub
 
 sub onCacheDone()
   restoreScreenFocus()
-  navigate("modal", "notice", { title: "Cache cleared", body: "Artwork and catalog caches were deleted. Your Real-Debrid token stayed." })
+  navigate("modal", "notice", { title: "Cache cleared", body: "Artwork and catalog caches were deleted. Your profiles and watch history stayed." })
 end sub
 
 sub onResetDone()
@@ -3132,7 +3066,7 @@ sub onResetDone()
   m.profileId = ""
   loadHome()
   navigate("home", "home", {})
-  navigate("modal", "notice", { title: "TVM reset", body: "Profiles, watch history, My List, Live TV playlist, caches and the Real-Debrid token were removed." })
+  navigate("modal", "notice", { title: "TVM reset", body: "Profiles, watch history, My List, Live TV playlist and caches were removed." })
 end sub
 
 sub toggleWatchlist(item as Object)
@@ -3542,7 +3476,7 @@ sub onLibraryAction()
   if kind = "home" then navigate("home", "home", {})
   if kind = "search" then navigate("modal", "search", {})
   if kind = "profiles" then navigate("push", "profiles", {})
-  if kind = "rdToken" then navigate("push", "realdebrid", {})
+  if kind = "premiumKey" then navigate("push", "premium", {})
   if kind = "details" then navigate("push", "details", { item: aaGet(action, "item", {}) })
 end sub
 
@@ -3556,14 +3490,12 @@ sub onServiceAction()
   if kind = "play" then startPlayback(aaGet(action, "item", {}))
 end sub
 
-sub onRdScreenAction()
-  action = m.rdNode.action
+sub onPremiumScreenAction()
+  action = m.premiumNode.action
   if action = invalid then return
   kind = aaGet(action, "type", "")
   if kind = "home" then navigate("home", "home", {})
   if kind = "back" then navigate("pop", "", {})
-  if kind = "paste" then showRdKeyboard()
-  if kind = "clearRd" then saveRdToken("")
 end sub
 
 sub loadLibrary()

@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 /// Where the private accounts service lives. The service holds accounts,
-/// sign-ins and Real-Debrid keys; this public app holds none of them. Must match
+/// sign-ins and TVM Premium keys; this public app holds none of them. Must match
 /// ACCOUNTS_URL in apps/core/src/config.ts.
 let tvmAccountsURL = "https://tvm-accounts.tvm-accounts.workers.dev"
 
@@ -74,7 +74,7 @@ final class TVMMemorySessionVault: TVMSessionVault {
 }
 
 /// The accounts session token, and nothing else about the account. Passwords
-/// and Real-Debrid keys live in the accounts service. Reads and writes never
+/// and TVM Premium keys live in the accounts service. Reads and writes never
 /// throw: a Keychain that is locked or unavailable just means signing in again.
 final class TVMKeychainSessionVault: TVMSessionVault {
     private let account: String
@@ -150,11 +150,11 @@ struct TVMAccount {
     var termsVersion: String?
     var termsAcceptedAt: String?
     var emailVerified: Bool
-    var hasRdToken: Bool
+    var hasPremiumKey: Bool
 
     var isDev: Bool { role == "dev" }
 
-    /// Never includes a password or a Real-Debrid key.
+    /// Never includes a password or a TVM Premium key.
     func publicJSON() -> [String: Any] {
         [
             "id": id, "email": email, "displayName": displayName,
@@ -166,7 +166,8 @@ struct TVMAccount {
             "emailVerified": emailVerified,
             // Phones never send a code.
             "emailCodeSent": false,
-            "rdKey": hasRdToken,
+            "premiumKey": hasPremiumKey,
+            "rdKey": hasPremiumKey,
         ]
     }
 
@@ -183,6 +184,7 @@ struct TVMAccount {
         } else {
             tier = (row["liveTv"] as? Bool ?? false) ? "stream-live" : "stream"
         }
+        let hasKey = (row["hasPremiumKey"] as? Bool) ?? (row["hasRdToken"] as? Bool) ?? false
         return TVMAccount(
             id: id, email: email,
             displayName: row["displayName"] as? String ?? email,
@@ -194,7 +196,7 @@ struct TVMAccount {
             termsVersion: version,
             termsAcceptedAt: version == nil ? nil : createdAt,
             emailVerified: row["emailVerified"] as? Bool ?? false,
-            hasRdToken: row["hasRdToken"] as? Bool ?? false
+            hasPremiumKey: hasKey
         )
     }
 }
@@ -203,7 +205,7 @@ struct TVMAccount {
  Accounts on the phone. The accounts live in TVM's private service
  (tvmAccountsURL); this class only talks to it. The phone keeps the session
  token, in the Keychain, and nothing else: no password, no ledger, no
- Real-Debrid key on disk. A member's Real-Debrid key is fetched from the
+ TVM Premium key on disk. A member's TVM Premium key is fetched from the
  service when it is needed and held in memory for a few minutes.
 
  The local /api/account routes keep the shape the interface already uses, so
@@ -216,11 +218,11 @@ struct TVMAccount {
 final class TVMAccounts {
     /// How long an answer about an account is trusted before the service is asked again.
     static let accountTTL: TimeInterval = 30
-    /// How long a fetched Real-Debrid key stays in memory (bounded under 1 minute for rotations).
-    static let rdTTL: TimeInterval = 45
+    /// How long a fetched TVM Premium key stays in memory (bounded under 1 minute for rotations).
+    static let premiumKeyTTL: TimeInterval = 45
     /// Empty or failed key fetches are retried promptly.
-    private static let rdNullTTL: TimeInterval = 5
-    private static let rdFailureTTL: TimeInterval = rdNullTTL
+    private static let premiumKeyNullTTL: TimeInterval = 5
+    private static let premiumKeyFailureTTL: TimeInterval = premiumKeyNullTTL
     /// Public config TTL (5 min on success, 15s on failure).
     static let configTTL: TimeInterval = 5 * 60
     private static let configErrorTTL: TimeInterval = 15
@@ -240,13 +242,15 @@ final class TVMAccounts {
     private var adminVault: TVMSessionVault
     private let origin: String
     private let now: () -> Date
+    private let premiumConfigURL: URL?
     private let lock = NSLock()
 
     var syncOrigin: String { origin }
     var currentSessionToken: String? { vault.read() }
     private var accountCache: [String: CachedAccount] = [:]
-    private var rdCache: [String: CachedKey] = [:]
-    private var configCache: [String: Any] = TVMAccounts.defaultConfig()
+    private var premiumKeyCache: [String: CachedKey] = [:]
+    private var cachedPremiumConfig: PremiumConfig?
+    private var configCache: [String: Any]
     private var configExpires: Date = .distantPast
 
     init(
@@ -254,13 +258,18 @@ final class TVMAccounts {
         vault: TVMSessionVault = TVMKeychainSessionVault(),
         origin: String = tvmAccountsURL,
         now: @escaping () -> Date = { Date() },
-        adminVault: TVMSessionVault = TVMMemorySessionVault()
+        adminVault: TVMSessionVault = TVMMemorySessionVault(),
+        premiumConfigURL: URL? = nil
     ) {
         self.transport = transport
         self.vault = vault
         self.adminVault = adminVault
         self.origin = origin
         self.now = now
+        self.premiumConfigURL = premiumConfigURL
+        let loaded = Self.readCachedPremiumConfig(from: premiumConfigURL)
+        self.cachedPremiumConfig = loaded
+        self.configCache = Self.defaultConfig(premium: loaded)
     }
 
     // MARK: Access resource
@@ -302,7 +311,29 @@ final class TVMAccounts {
         return (reply.status, JSONValue.object(reply.body))
     }
 
-    private static func defaultConfig() -> [String: Any] {
+    private static func readCachedPremiumConfig(from url: URL?) -> PremiumConfig? {
+        guard let url, let data = try? Data(contentsOf: url),
+              let parsed = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        return PremiumConfig.parse(parsed)
+    }
+
+    private func writeCachedPremiumConfig(_ config: PremiumConfig) {
+        guard let url = premiumConfigURL else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONValue.data(config.json()).write(to: url, options: .atomic)
+    }
+
+    func premiumConfig() -> PremiumConfig? {
+        locked { cachedPremiumConfig }
+    }
+
+    func ensurePremiumConfig() async -> PremiumConfig? {
+        if let existing = premiumConfig() { return existing }
+        _ = await config(force: true)
+        return premiumConfig()
+    }
+
+    private static func defaultConfig(premium: PremiumConfig? = nil) -> [String: Any] {
         [
             "announcement": NSNull(),
             "minVersion": NSNull(),
@@ -310,6 +341,7 @@ final class TVMAccounts {
             "openSignups": false,
             "mail": false,
             "maintenance": ["on": false, "message": ""] as [String: Any],
+            "premium": JSONValue.orNull(premium?.json()),
         ]
     }
 
@@ -320,7 +352,7 @@ final class TVMAccounts {
         return url.absoluteString
     }
 
-    private static func publicConfig(_ raw: [String: Any]) -> [String: Any] {
+    private func publicConfig(_ raw: [String: Any]) -> [String: Any] {
         var announcement: Any = NSNull()
         if let a = raw["announcement"] as? [String: Any],
            let id = JSONValue.string(a["id"]),
@@ -328,7 +360,7 @@ final class TVMAccounts {
            let level = JSONValue.string(a["level"]),
            ["info", "warning", "critical"].contains(level) {
             var item: [String: Any] = ["id": id, "text": text, "level": level]
-            if let link = safeHttpUrl(a["link"]) { item["link"] = link }
+            if let link = Self.safeHttpUrl(a["link"]) { item["link"] = link }
             announcement = item
         }
         var flagsOut: [String: Bool] = [:]
@@ -343,6 +375,15 @@ final class TVMAccounts {
             "on": (maint?["on"] as? Bool) == true,
             "message": JSONValue.string(maint?["message"]) ?? "",
         ]
+        let parsedPremium = PremiumConfig.parse(raw["premium"])
+        let effectivePremium: PremiumConfig? = locked {
+            if let parsedPremium {
+                cachedPremiumConfig = parsedPremium
+                writeCachedPremiumConfig(parsedPremium)
+                return parsedPremium
+            }
+            return cachedPremiumConfig
+        }
         return [
             "announcement": announcement,
             "minVersion": JSONValue.orNull(minVersion),
@@ -350,6 +391,7 @@ final class TVMAccounts {
             "openSignups": (raw["openSignups"] as? Bool) == true,
             "mail": (raw["mail"] as? Bool) == true,
             "maintenance": maintenance,
+            "premium": JSONValue.orNull(effectivePremium?.json()),
         ]
     }
 
@@ -361,7 +403,7 @@ final class TVMAccounts {
         do {
             let reply = try await call("GET", "/v1/config")
             if (200...299).contains(reply.status) {
-                let mapped = Self.publicConfig(reply.json)
+                let mapped = publicConfig(reply.json)
                 return locked { () -> [String: Any] in
                     configCache = mapped
                     configExpires = now().addingTimeInterval(Self.configTTL)
@@ -507,7 +549,9 @@ final class TVMAccounts {
         adminVault.write(nil)
         locked {
             accountCache.removeAll()
-            rdCache.removeAll()
+            premiumKeyCache.removeAll()
+            cachedPremiumConfig = nil
+            if let url = premiumConfigURL { try? FileManager.default.removeItem(at: url) }
             configCache = Self.defaultConfig()
             configExpires = .distantPast
         }
@@ -516,30 +560,30 @@ final class TVMAccounts {
     func invalidateCaches() {
         locked {
             accountCache.removeAll()
-            rdCache.removeAll()
+            premiumKeyCache.removeAll()
             configExpires = .distantPast
         }
     }
 
-    func cachedRdTokenFor(token: String?) -> String? {
+    func cachedPremiumKeyFor(token: String?) -> String? {
         guard let token, !token.isEmpty else { return nil }
         return locked { () -> String? in
-            guard let cached = rdCache[token] else { return nil }
+            guard let cached = premiumKeyCache[token] else { return nil }
             if cached.expires <= now() {
-                rdCache.removeValue(forKey: token)
+                premiumKeyCache.removeValue(forKey: token)
                 return nil
             }
             return cached.token
         }
     }
 
-    func forgetRdToken(token: String?, rejected: String? = nil) {
+    func forgetPremiumKey(token: String?, rejected: String? = nil) {
         guard let token, !token.isEmpty else { return }
         locked {
             if let rejected {
-                if rdCache[token]?.token == rejected { rdCache.removeValue(forKey: token) }
+                if premiumKeyCache[token]?.token == rejected { premiumKeyCache.removeValue(forKey: token) }
             } else {
-                rdCache.removeValue(forKey: token)
+                premiumKeyCache.removeValue(forKey: token)
             }
         }
     }
@@ -547,7 +591,7 @@ final class TVMAccounts {
     private func forget(_ token: String) {
         locked {
             accountCache.removeValue(forKey: token)
-            rdCache.removeValue(forKey: token)
+            premiumKeyCache.removeValue(forKey: token)
         }
     }
 
@@ -580,8 +624,8 @@ final class TVMAccounts {
         locked {
             accountCache[token] = CachedAccount(account: account, at: now())
             // A change on the service (switched off, key removed, or cached null) must not leave stale state.
-            if !account.activated || !account.hasRdToken || rdCache[token]?.token == nil {
-                rdCache.removeValue(forKey: token)
+            if !account.activated || !account.hasPremiumKey || premiumKeyCache[token]?.token == nil {
+                premiumKeyCache.removeValue(forKey: token)
             }
         }
         return .found(account)
@@ -592,29 +636,31 @@ final class TVMAccounts {
         return nil
     }
 
-    /// The account's own Real-Debrid key for this session, if it has one. Fetched on demand, held in memory only.
-    func rdTokenFor(token: String?, fresh: Bool = false) async -> String? {
+    /// The shared TVM Premium key for this session, if the account is allowed to use it. Held in memory only.
+    func premiumKeyFor(token: String?, fresh: Bool = false) async -> String? {
         guard let token, !token.isEmpty,
               let account = await resolve(token: token),
-              account.activated, account.hasRdToken else { return nil }
-        if fresh { locked { _ = rdCache.removeValue(forKey: token) } }
-        if let cached = locked({ rdCache[token] }), cached.expires > now() { return cached.token }
+              account.activated, account.hasPremiumKey else { return nil }
+        if fresh { locked { _ = premiumKeyCache.removeValue(forKey: token) } }
+        if let cached = locked({ premiumKeyCache[token] }), cached.expires > now() {
+            return cached.token
+        }
         do {
-            let reply = try await call("GET", "/v1/me/rd-token", bearer: token)
+            let reply = try await call("GET", "/v1/me/premium-key", bearer: token)
             if reply.status == 200 {
                 let key = (reply.json["token"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-                let ttl = key == nil ? TVMAccounts.rdNullTTL : TVMAccounts.rdTTL
-                locked { rdCache[token] = CachedKey(token: key, expires: now().addingTimeInterval(ttl)) }
+                let ttl = key == nil ? TVMAccounts.premiumKeyNullTTL : TVMAccounts.premiumKeyTTL
+                locked { premiumKeyCache[token] = CachedKey(token: key, expires: now().addingTimeInterval(ttl)) }
                 return key
             }
             if reply.status == 401 || reply.status == 403 {
-                locked { _ = rdCache.removeValue(forKey: token) }
+                locked { _ = premiumKeyCache.removeValue(forKey: token) }
                 return nil
             }
         } catch {
             // Fall through to the short failure cache.
         }
-        locked { rdCache[token] = CachedKey(token: nil, expires: now().addingTimeInterval(TVMAccounts.rdFailureTTL)) }
+        locked { premiumKeyCache[token] = CachedKey(token: nil, expires: now().addingTimeInterval(TVMAccounts.premiumKeyFailureTTL)) }
         return nil
     }
 
@@ -691,7 +737,7 @@ final class TVMAccounts {
             let reply = try await callRaw(method, "/v1/admin/\(cleanPath)", bearer: key, body: method == "GET" ? nil : body)
             if method != "GET" {
                 locked {
-                    rdCache.removeAll()
+                    premiumKeyCache.removeAll()
                     if cleanPath == "config" || cleanPath.hasPrefix("config?") { configExpires = .distantPast }
                 }
             }
@@ -712,32 +758,6 @@ final class TVMAccounts {
                 throw TVMAccountError("Sign in first.", status: 401)
             }
             guard reply.status == 200 else { throw TVMAccounts.failure(reply.status, "The terms could not be saved. Try again.") }
-            guard let account = TVMAccount.from(service: reply.json["account"]) else {
-                throw TVMAccountError(TVMAccounts.misunderstood, status: 503)
-            }
-            locked { accountCache[token] = CachedAccount(account: account, at: now()) }
-            return .success(account.publicJSON())
-        } catch let error as TVMAccountError {
-            return .failure(error)
-        } catch {
-            return .failure(TVMAccountError(TVMAccounts.unreachable, status: 503))
-        }
-    }
-
-    /// Saves or clears this account's own Real-Debrid key on the service.
-    func setRdToken(token: String, key: String) async -> Result<[String: Any], TVMAccountError> {
-        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.utf16.count <= 200, trimmed.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
-            return .failure(TVMAccountError("That does not look like a Real-Debrid key."))
-        }
-        locked { _ = rdCache.removeValue(forKey: token) }
-        do {
-            let reply = try await call("PUT", "/v1/me/rd-token", bearer: token, body: ["token": trimmed])
-            if reply.status == 401 {
-                forget(token)
-                throw TVMAccountError("Sign in first.", status: 401)
-            }
-            guard reply.status == 200 else { throw TVMAccounts.failure(reply.status, "That key could not be saved.") }
             guard let account = TVMAccount.from(service: reply.json["account"]) else {
                 throw TVMAccountError(TVMAccounts.misunderstood, status: 503)
             }
@@ -771,7 +791,7 @@ struct TVMTourTransport: TVMAccountsTransport {
         let account: [String: Any] = [
             "id": "acc_tour", "email": "tour@tvm.test", "displayName": "Tour", "role": "member",
             "status": "active", "tier": "stream", "liveTv": false, "emailVerified": false,
-            "termsVersion": TVMAccounts.termsVersion(), "hasRdToken": false,
+            "termsVersion": TVMAccounts.termsVersion(), "hasPremiumKey": false,
             "createdAt": "2026-01-01T00:00:00.000Z",
         ]
         var answer: [String: Any] = ["account": account]

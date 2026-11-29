@@ -77,10 +77,10 @@ TEST(screen_quality_uses_the_physical_display_ladder) {
     REQUIRE_EQ(tvm::playback::ScreenClass(1200), 1440);
     REQUIRE_EQ(tvm::playback::ScreenClass(1600), 2160);
     REQUIRE_EQ(tvm::playback::StreamHeight("Film.1440p.WEB"), 1440);
-    std::vector<tvm::playback::DebridStream> streams;
+    std::vector<tvm::playback::PremiumStream> streams;
     for (const auto& label : {"Film.720p", "Film.2160p", "Film.1080p", "Film.1440p"})
-        streams.push_back(*tvm::playback::ParseDebridStream({{"url", "https://example.com/file"}, {"title", label}}));
-    const auto ranked = tvm::playback::CapStreamsToHeight(tvm::playback::RankDebridStreams(streams), 1440);
+        streams.push_back(*tvm::playback::ParsePremiumStream({{"url", "https://example.com/file"}, {"title", label}}));
+    const auto ranked = tvm::playback::CapStreamsToHeight(tvm::playback::RankPremiumStreams(streams), 1440);
     REQUIRE_EQ(ranked.size(), std::size_t{3});
     REQUIRE_EQ(tvm::playback::StreamHeight(ranked.front().title), 1440);
 }

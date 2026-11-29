@@ -12,6 +12,7 @@ import { currentAppVersion } from '../data/changelog';
 import { buildCommit } from '../data/devTools';
 import { fetchCoreUpdateStatus, formatEngineLabel, runManualCoreUpdate, type CoreUpdateStatus } from '../data/manualUpdate';
 import { apiFetch, fetchRdStatus, peekHome } from '../data/media';
+import { premiumStatusLine } from './Premium';
 import { isExtraAllowed } from '../data/polishPrefs';
 import { PREFS_CHANGED_EVENT, readPrefs, savePrefs, type AppPrefs } from '../data/prefs';
 import { useReleaseConfig } from '../data/releaseConfig';
@@ -37,7 +38,7 @@ const CATEGORIES = [
   ['home', 'Home screen', 'Choose what appears on Home and in what order.', 'home'],
   ['extras', 'Extras', 'Choose which playback and discovery features to use.', 'extras'],
   ['live', 'Live TV', 'Manage your channel sources and favourites.', 'live'],
-  ['rd', 'Real-Debrid', 'Connect your Real-Debrid account for playback.', 'link'],
+  ['rd', 'TVM Premium', 'Check TVM Premium status for this account.', 'link'],
   ['downloads', 'Downloads', 'View and manage videos saved on this device.', 'download'],
   ['updates', 'Updates', 'Check for the latest version of TVM.', 'update'],
   ['stats', 'Your stats', 'See what you have watched and how much time you spent watching.', 'stats'],
@@ -97,7 +98,7 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
   const [performance, setPerformance] = useState(readPerformanceMode);
   const [admin, setAdmin] = useState(false);
   const [showFps, setShowFps] = useShowFps();
-  const [rd, setRd] = useState('Connect or manage your key');
+  const [rd, setRd] = useState('TVM Premium status');
   const [stats, setStats] = useState(true);
   const [coreStatus, setCoreStatus] = useState<CoreUpdateStatus | null>(null);
   const [updatingNow, setUpdatingNow] = useState(false);
@@ -106,7 +107,9 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
 
   useEffect(() => {
     void fetchAccount().then((state) => setAdmin(isDevAccount(state))).catch(() => undefined);
-    void fetchRdStatus().then((status) => setRd(status?.configured ? status.username ?? 'Connected' : 'Connect your account'));
+    void fetchRdStatus().then((status) => {
+      setRd(status ? premiumStatusLine(status) : 'TVM Premium is off for this account.');
+    });
     void apiFetch('/api/extras/stats').then((response) => setStats(response.status !== 404)).catch(() => undefined);
     void fetchCoreUpdateStatus().then((status) => setCoreStatus(status)).catch(() => undefined);
     const update = (): void => setPrefs(readPrefs());
@@ -238,7 +241,7 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
       action('livetv', 'Xtream login', 'Sign in with your Live TV provider.', jump('live-xtream')),
       action('live-picks', 'Choose channels', 'Manage the channels shown from your playlist.', jump('live-picks')),
     ],
-    rd: [action('realdebrid', 'Real-Debrid account', 'Manage the key for your own subscription.', jump('realdebrid'), rd)],
+    rd: [action('premium', 'TVM Premium', 'Check TVM Premium status for this account.', jump('premium'), rd)],
     downloads: [action('downloads', 'Saved videos', 'View download progress and manage offline videos.', () => navigate.pushModal('downloads'))],
     updates: [
       {
@@ -271,7 +274,7 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
         title: 'Restart TVM?', body: 'Reload the interface on this device.', confirmLabel: 'Restart', action: 'restart',
       } })),
       action('factory-reset', 'Fully reset', 'Remove local TVM data from this device.', () => navigate.pushModal('confirm', { params: {
-        title: 'Fully reset TVM?', body: 'This removes local profiles, progress, My List, playlists, caches and your saved Real-Debrid key.', confirmLabel: 'Fully reset', action: 'factory-reset',
+        title: 'Fully reset TVM?', body: 'This removes local profiles, progress, My List, playlists and caches.', confirmLabel: 'Fully reset', action: 'factory-reset',
       } })),
     ],
     developer: admin ? [

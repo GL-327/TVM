@@ -233,7 +233,7 @@ function lcReleaseDetails(stream as Object, runtime as Integer) as Object
   if bitrate <> invalid then labelBits.Push(bitrate.ToStr() + " Mb/s")
   label = labelBits.Join("  ·  ")
   if label = "" then label = title
-  cached = Instr(1, UCase(name), "RD+") > 0 or lcAaBool(stream, "cached")
+  cached = CreateObject("roRegex", "\+(?:\]|\s|$)", "").IsMatch(name) or lcAaBool(stream, "cached")
   return {
     version: { id: id, label: label, height: height, hdr: hdr, source: grades[source], codec: codec, sizeBytes: size, bitrateMbps: bitrate, audio: { codec: sound, channels: channels, atmos: Instr(1, text, "atmos") > 0 }, languages: lcStreamLanguage(stream, release + " " + title), upscaled: upscaled, cached: cached, recommended: false }
     stream: stream, container: container, grade: source, lowQuality: lowQuality, rawText: title + " " + desc

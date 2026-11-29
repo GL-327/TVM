@@ -163,8 +163,8 @@ TEST(secret_files_use_the_node_layout) {
     const fs::path root = L"C:\\data";
     REQUIRE_EQ(tvm::util::ToUtf8(tvm::paths::MasterKeyPath(root).wstring()),
                std::string("C:\\data\\secrets\\master.key"));
-    REQUIRE_EQ(tvm::util::ToUtf8(tvm::paths::RdTokenPath(root).wstring()),
-               std::string("C:\\data\\secrets\\rd-token"));
+    REQUIRE_EQ(tvm::util::ToUtf8(tvm::paths::GithubTokenPath(root).wstring()),
+               std::string("C:\\data\\secrets\\github-token"));
     REQUIRE_EQ(tvm::util::ToUtf8(tvm::paths::PrefsPath(root).wstring()), std::string("C:\\data\\prefs.json"));
 }
 
@@ -324,7 +324,7 @@ TEST(vault_never_creates_a_key_while_reading) {
 
 TEST(secret_is_sealed_on_disk_and_reads_back) {
     TempDir dir;
-    const fs::path path = tvm::paths::RdTokenPath(dir.path());
+    const fs::path path = tvm::paths::GithubTokenPath(dir.path());
     tvm::secrets::WriteSecret(path, "tok-123-abc");
 
     const std::string onDisk = tvm::util::ReadTextFile(path).value_or("");
@@ -336,8 +336,8 @@ TEST(secret_is_sealed_on_disk_and_reads_back) {
 TEST(secret_written_by_node_reads_here) {
     TempDir dir;
     WriteWrappedMasterKey(dir.path(), kNodeKey);
-    WriteTestFile(tvm::paths::RdTokenPath(dir.path()), std::string("tvm-secret-v1:") + kNodeSecretBlob);
-    REQUIRE_EQ(tvm::secrets::ReadSecret(tvm::paths::RdTokenPath(dir.path())).value_or("missing"),
+    WriteTestFile(tvm::paths::GithubTokenPath(dir.path()), std::string("tvm-secret-v1:") + kNodeSecretBlob);
+    REQUIRE_EQ(tvm::secrets::ReadSecret(tvm::paths::GithubTokenPath(dir.path())).value_or("missing"),
                std::string("rd-live-token"));
 }
 
@@ -353,14 +353,14 @@ TEST(legacy_plain_secret_is_migrated_in_place) {
 
 TEST(missing_and_blank_secrets_read_as_nothing) {
     TempDir dir;
-    REQUIRE(!tvm::secrets::ReadSecret(tvm::paths::RdTokenPath(dir.path())).has_value());
-    WriteTestFile(tvm::paths::RdTokenPath(dir.path()), "   \n");
-    REQUIRE(!tvm::secrets::ReadSecret(tvm::paths::RdTokenPath(dir.path())).has_value());
+    REQUIRE(!tvm::secrets::ReadSecret(tvm::paths::GithubTokenPath(dir.path())).has_value());
+    WriteTestFile(tvm::paths::GithubTokenPath(dir.path()), "   \n");
+    REQUIRE(!tvm::secrets::ReadSecret(tvm::paths::GithubTokenPath(dir.path())).has_value());
 }
 
 TEST(delete_secret_removes_the_file) {
     TempDir dir;
-    const fs::path path = tvm::paths::RdTokenPath(dir.path());
+    const fs::path path = tvm::paths::GithubTokenPath(dir.path());
     tvm::secrets::WriteSecret(path, "value");
     REQUIRE(tvm::secrets::HasSecretFile(path));
     tvm::secrets::DeleteSecret(path);

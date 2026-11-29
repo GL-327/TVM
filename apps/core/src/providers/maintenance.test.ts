@@ -11,7 +11,7 @@ describe('maintenance', () => {
     await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
   });
 
-  it('clears artwork and catalog caches without touching the Real-Debrid token', async () => {
+  it('clears artwork and catalog caches without touching the TVM Premium token', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-maint-'));
     dirs.push(dir);
     await mkdir(join(dir, 'cache'), { recursive: true });
@@ -23,7 +23,7 @@ describe('maintenance', () => {
     await expect(readFile(rdTokenPath(dir), 'utf8')).resolves.toBe('keep-me');
   });
 
-  it('deletes the Real-Debrid token on a full reset', async () => {
+  it('deletes the TVM Premium token on a full reset', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-reset-'));
     dirs.push(dir);
     await mkdir(join(dir, 'secrets'), { recursive: true });

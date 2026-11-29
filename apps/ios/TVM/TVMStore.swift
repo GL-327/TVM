@@ -80,6 +80,9 @@ final class TVMStore {
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         root = testRoot ?? base.appendingPathComponent("TVM", isDirectory: true)
         try? fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+        if testRoot == nil {
+            LegacyKeychainCleanup.clearAll()
+        }
     }
 
     func url(_ name: String) -> URL { root.appendingPathComponent(name) }
@@ -114,7 +117,7 @@ final class TVMStore {
             if let children = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {
                 for child in children { try? fileManager.removeItem(at: child) }
             }
-            RdKeychain.clear()
+            LegacyKeychainCleanup.clearAll()
             XtreamKeychain.clear()
             try? fileManager.createDirectory(at: root, withIntermediateDirectories: true)
         }
@@ -515,47 +518,17 @@ final class TVMStore {
     }
 }
 
-enum RdKeychain {
-    private static var query: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "TVM.Standalone.RealDebrid",
-            kSecAttrAccount as String: "token",
-        ]
-    }
-
-    static func read() -> String? {
-        var request = query
-        request[kSecReturnData as String] = true
-        request[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data,
-              let token = String(data: data, encoding: .utf8), !token.isEmpty else { return nil }
-        return token
-    }
-
-    static func save(_ token: String) throws {
-        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            clear()
-            return
+/// Deletes any legacy device-saved provider keys left in Keychain by older app versions.
+enum LegacyKeychainCleanup {
+    static func clearAll() {
+        for service in ["TVM.Standalone.RealDebrid", "TVM.Standalone.Premium"] {
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrAccount as String: "token",
+            ]
+            SecItemDelete(query as CFDictionary)
         }
-        let values: [String: Any] = [
-            kSecValueData as String: Data(trimmed.utf8),
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        ]
-        var status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
-        if status == errSecItemNotFound {
-            status = SecItemAdd(query.merging(values) { _, new in new } as CFDictionary, nil)
-        }
-        guard status == errSecSuccess else {
-            throw ClientError.message("Unable to save the Real-Debrid token. Unlock your device and retry.")
-        }
-    }
-
-    static func clear() {
-        SecItemDelete(query as CFDictionary)
     }
 }
 

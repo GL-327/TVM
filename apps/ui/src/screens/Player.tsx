@@ -380,13 +380,13 @@ export function Player({ params }: ScreenProps): React.JSX.Element {
         setOverlay(null);
         setLoading(false);
         setBuffering(false);
-        if (result.reason === 'not-configured' || result.reason === 'needs-auth') {
+        if (result.reason === 'not-configured' || result.reason === 'needs-auth' || result.reason === 'expired') {
           navigate.pop();
           navigate.pushModal('notice', {
             params: {
-              title: 'Real-Debrid',
+              title: 'TVM Premium',
               body: playbackErrorMessage(result.reason),
-                action: 'realdebrid',
+              action: 'premium',
             },
           });
           return;

@@ -29,7 +29,7 @@ ctest --test-dir native/build -C Release --output-on-failure
 The executable is native/build/tvm.exe (Ninja) or
 native/build/Release/tvm.exe (Visual Studio). Assets are copied beside it.
 Playback uses mpv.exe from an existing installation or PATH. When missing, the native client asks Core to install a portable Windows build after verifying its published checksum. Set `TVM_SKIP_MPV_INSTALL=1` to keep setup manual. Configure
-a Real-Debrid account or a Live TV source through Settings.
+a TVM Premium key or a Live TV source through Settings.
 
 The Native Windows GitHub workflow builds and tests with MSVC, captures
 screenshots at desktop and portrait sizes, and packages TVM-native-windows.zip.
@@ -89,7 +89,7 @@ and writes an adjacent `.setup.log`; it never operates on the real install.
 - mpv playback with resume, subtitles and audio tracks, quality and speed
   selection, seeking and preview thumbnails, next episode, recap/credits
   controls, fullscreen, mute and volume boost.
-- Real-Debrid token/account settings and Live TV login, playlists, channel
+- TVM Premium key/account settings and Live TV login, playlists, channel
   selection and connection checks.
 - Profiles, watchlist, Continue watching and recommendations, sharing the
   existing local data formats.

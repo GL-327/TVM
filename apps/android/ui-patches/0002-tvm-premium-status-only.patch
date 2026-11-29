@@ -1,0 +1,892 @@
+diff --git a/apps/ui/src/data/account.ts b/apps/ui/src/data/account.ts
+index f31a0ee..803e37c 100644
+--- a/apps/ui/src/data/account.ts
++++ b/apps/ui/src/data/account.ts
+@@ -18,7 +18,7 @@ export interface AccountView {
+   termsAcceptedAt: string | null;
+   emailVerified: boolean;
+   emailCodeSent: boolean;
+-  /** The account has its own Real-Debrid key. */
++  /** The account has its own TVM Premium key. */
+   rdKey: boolean;
+ }
+ 
+@@ -207,7 +207,7 @@ export interface AdminAccountView extends AccountView {
+   note: string | null;
+   activeSessions: number;
+   emailVerifiedAt: string | null;
+-  /** The last four characters of the account's Real-Debrid key, never the key. */
++  /** A short hint for the account's own TVM Premium key, never the key. */
+   rdKeyHint: string | null;
+ }
+ 
+@@ -269,11 +269,6 @@ export function setAccountLiveTv(id: string, enabled: boolean): Promise<AdminAcc
+   return postAdmin('/api/admin/accounts/live-tv', { id, enabled });
+ }
+ 
+-/** An empty key removes it, and the account goes back to the machine's key. */
+-export function setAccountRdKey(id: string, token: string): Promise<AdminAccountView> {
+-  return postAdmin('/api/admin/accounts/rd', { id, token });
+-}
+-
+ export function setAccountVerified(id: string, verified: boolean): Promise<AdminAccountView> {
+   return postAdmin('/api/admin/accounts/verify', { id, verified });
+ }
+diff --git a/apps/ui/src/data/catalog.ts b/apps/ui/src/data/catalog.ts
+index 5c34853..e8dc233 100644
+--- a/apps/ui/src/data/catalog.ts
++++ b/apps/ui/src/data/catalog.ts
+@@ -1,6 +1,6 @@
+ /**
+  * Fallback browse catalog used when live Cinemeta rails have not loaded yet.
+- * TVM Stream play goes through Cinemeta + Torrentio + Real-Debrid.
++ * TVM Stream play goes through Cinemeta + Torrentio + TVM Premium.
+  */
+ const TMDB = 'https://image.tmdb.org/t/p';
+ 
+diff --git a/apps/ui/src/data/launchTitle.test.ts b/apps/ui/src/data/launchTitle.test.ts
+index 4c1a411..414cdca 100644
+--- a/apps/ui/src/data/launchTitle.test.ts
++++ b/apps/ui/src/data/launchTitle.test.ts
+@@ -120,7 +120,7 @@ describe('launchTitle', () => {
+     expect(calls.some((call) => call.name === 'player')).toBe(false);
+   });
+ 
+-  it('opens the title on details when profile and Real-Debrid are ready', async () => {
++  it('opens the title on details when profile and TVM Premium are ready', async () => {
+     const { navigate, calls } = fakeNavigate();
+     await launchTitle(navigate, movie);
+     expect(calls).toEqual([
+@@ -134,7 +134,7 @@ describe('launchTitle', () => {
+     expect(calls.some((call) => call.name === 'player' || call.op === 'pushModal')).toBe(false);
+   });
+ 
+-  it('still lands on details when Real-Debrid is missing, with a notice on top', async () => {
++  it('still lands on details when TVM Premium is missing, with a notice on top', async () => {
+     fetchRdStatus.mockResolvedValue(RD_MISSING);
+     const { navigate, calls } = fakeNavigate();
+     await launchTitle(navigate, series);
+diff --git a/apps/ui/src/data/launchTitle.ts b/apps/ui/src/data/launchTitle.ts
+index d9ec0f4..35cb3d6 100644
+--- a/apps/ui/src/data/launchTitle.ts
++++ b/apps/ui/src/data/launchTitle.ts
+@@ -26,14 +26,14 @@ export async function runLaunchChecks(): Promise<LaunchChecks> {
+ }
+ 
+ export const RD_NOTICE = {
+-  title: 'Real-Debrid is not connected',
+-  body: 'This title opens, but playback needs a Real-Debrid account. Connect one now or later from Account.',
++  title: 'TVM Premium is off',
++  body: 'This title opens, but playback needs TVM Premium, and it is off for this account. Check Account for its status.',
+   action: 'realdebrid',
+ } as const;
+ 
+ /**
+  * Home → title. Instead of dropping the viewer at TVM Stream's front door,
+- * run its checks (profile, plan, Real-Debrid) and land on the title itself.
++ * run its checks (profile, plan, TVM Premium) and land on the title itself.
+  * Home stays underneath so Back returns to Home.
+  *
+  * Movies and series both open details — never the player. Playback needs a
+diff --git a/apps/ui/src/data/media.ts b/apps/ui/src/data/media.ts
+index 76ec324..1c54e9b 100644
+--- a/apps/ui/src/data/media.ts
++++ b/apps/ui/src/data/media.ts
+@@ -36,8 +36,18 @@ export interface RdStatus {
+   username: string | null;
+   premium: boolean;
+   error: string | null;
+-  /** Whose key is in use: the account's own, or the one saved on this machine. */
+-  source?: 'account' | 'device' | null;
++  /** Where the key comes from, if any. Not shown to the viewer. */
++  source?: 'account' | 'device' | 'shared' | 'universal' | null;
++}
++
++/** One plain line for the state of TVM Premium. Never a date, plan or expiry. */
++export function premiumLine(status: RdStatus): string {
++  if (status.error === 'needs-auth') return "Your TVM Premium key isn't working.";
++  if (status.error === 'expired') return 'TVM Premium has run out.';
++  if (status.error === 'rate-limited') return 'TVM Premium is busy. Try again in a minute.';
++  if (status.error === 'no-config' || status.error === 'unreachable') return "Can't reach TVM to set up TVM Premium.";
++  if (!status.configured) return 'TVM Premium is off for this account.';
++  return status.premium ? 'TVM Premium is on' : 'TVM Premium is off for this account.';
+ }
+ 
+ export interface CatalogRail {
+@@ -223,7 +233,7 @@ export function apiFetch(input: string, init: RequestInit = {}): Promise<Respons
+   const headers = new Headers(init.headers);
+   if (activeProfileId !== '') headers.set('X-TVM-Profile', activeProfileId);
+   // Core needs to know whose request this is, for one: an account can have
+-  // its own Real-Debrid key.
++  // its own TVM Premium key.
+   const token = readToken();
+   if (token !== null && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
+   return fetch(input, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(20_000) });
+@@ -286,24 +296,6 @@ export async function fetchRdStatus(): Promise<RdStatus | null> {
+   }
+ }
+ 
+-export async function saveRdToken(token: string): Promise<RdStatus> {
+-  const response = await apiFetch('/api/rd/token', {
+-    method: 'PUT',
+-    headers: { 'content-type': 'application/json' },
+-    body: JSON.stringify({ token }),
+-  });
+-  const body = (await response.json()) as RdStatus & { error?: string };
+-  if (!response.ok) {
+-    throw new Error(body.error ?? 'The token was not stored.');
+-  }
+-  invalidateHome();
+-  return body;
+-}
+-
+-export async function clearRdToken(): Promise<RdStatus> {
+-  return saveRdToken('');
+-}
+-
+ export async function fetchHome(): Promise<HomePayload | null> {
+   const generation = homeGeneration;
+   const profile = activeProfileId;
+diff --git a/apps/ui/src/data/playbackErrors.test.ts b/apps/ui/src/data/playbackErrors.test.ts
+index f3417f3..0fa9f68 100644
+--- a/apps/ui/src/data/playbackErrors.test.ts
++++ b/apps/ui/src/data/playbackErrors.test.ts
+@@ -3,23 +3,22 @@ import { playbackErrorMessage } from './playbackErrors';
+ 
+ describe('playback errors', () => {
+   it('maps every unavailable reason to a real sentence', () => {
+-    expect(playbackErrorMessage('not-in-library')).toMatch(/Real-Debrid/);
++    expect(playbackErrorMessage('not-in-library')).toMatch(/TVM Premium/);
+     expect(playbackErrorMessage('empty')).toMatch(/Torrentio/);
+-    expect(playbackErrorMessage('needs-auth')).toMatch(/token/);
++    expect(playbackErrorMessage('needs-auth')).toMatch(/key/);
+     expect(playbackErrorMessage('network')).toMatch(/core/);
+-    expect(playbackErrorMessage('unsupported')).toMatch(/Real-Debrid/);
++    expect(playbackErrorMessage('unsupported')).toMatch(/TVM Premium/);
+     expect(playbackErrorMessage('hours-cap')).toMatch(/weekly watch limit/);
+     expect(playbackErrorMessage('hours-cap')).toMatch(/app owner/);
+     expect(playbackErrorMessage('needs-converter')).toMatch(/MP4/);
+     expect(playbackErrorMessage('needs-converter')).not.toMatch(/Install ffmpeg/);
+   });
+ 
+-  it('tells the viewer to connect Real-Debrid instead of showing empty streams', () => {
+-    expect(playbackErrorMessage('not-configured')).toMatch(/not connected/i);
+-    expect(playbackErrorMessage('not-configured')).toMatch(/paste a token/i);
++  it('tells the viewer to say TVM Premium is off instead of showing empty streams', () => {
++    expect(playbackErrorMessage('not-configured')).toMatch(/TVM Premium is off/i);
+     expect(playbackErrorMessage('not-configured')).not.toMatch(/no streams/i);
+     expect(playbackErrorMessage('empty')).toMatch(/no streams/i);
+-    expect(playbackErrorMessage('empty')).not.toMatch(/not connected/i);
++    expect(playbackErrorMessage('empty')).not.toMatch(/is off/i);
+   });
+ 
+   it('shows core error text instead of a generic unavailable line', () => {
+diff --git a/apps/ui/src/data/playbackErrors.ts b/apps/ui/src/data/playbackErrors.ts
+index e445d3a..eb4eba6 100644
+--- a/apps/ui/src/data/playbackErrors.ts
++++ b/apps/ui/src/data/playbackErrors.ts
+@@ -1,13 +1,13 @@
+ const MESSAGES: Readonly<Record<string, string>> = {
+   'mobile-plan-required': 'Watching on a phone or tablet needs Premium, Ultra or MAX. Open Settings → Plans to upgrade.',
+   'live-hls-required': 'This channel supplies raw MPEG-TS. Use an HLS (.m3u8) playlist from your provider, or connect to a home Core with FFmpeg.',
+-  'not-in-library': 'No playable stream was found. It may not be cached on Real-Debrid yet.',
++  'not-in-library': 'No playable stream was found. It may not be ready on TVM Premium yet.',
+   empty: 'Torrentio returned no streams for this title. Try another episode, or retry later.',
+-  unsupported: 'This file could not be opened. Real-Debrid may have returned a broken link, or the format is not playable.',
++  unsupported: 'This file could not be opened. TVM Premium may have returned a broken link, or the format is not playable.',
+   'needs-converter':
+     'This file is not MP4, M4V, MOV or HLS, so this device cannot play it. Try another title, or watch on desktop where TVM can convert.',
+-  'needs-auth': 'Real-Debrid rejected the saved token. Reconnect Real-Debrid and paste a new one.',
+-  'not-configured': 'Real-Debrid is not connected. Open the connection settings and paste a token.',
++  'needs-auth': "Your TVM Premium key isn't working.",
++  'not-configured': 'TVM Premium is off for this account.',
+   'hours-cap': 'This account has reached its weekly watch limit. Contact the app owner.',
+   'live-server-offline': 'Live TV on this device comes through the TVM the dev account runs, and nobody is signed in to it as dev right now. Try again once they are.',
+   /*
+diff --git a/apps/ui/src/nav/registry.ts b/apps/ui/src/nav/registry.ts
+index 1ba65f3..f35f80b 100644
+--- a/apps/ui/src/nav/registry.ts
++++ b/apps/ui/src/nav/registry.ts
+@@ -70,8 +70,8 @@ const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
+   'mail-settings': { component: MailSettings, defaultFocus: 'mail-host' },
+   'system-info': { component: SystemInfo, defaultFocus: 'back' },
+   updates: { component: Updates, defaultFocus: 'check' },
+-  realdebrid: { component: RealDebrid, defaultFocus: 'token' },
+-  setup: { component: Setup, defaultFocus: 'token' },
++  realdebrid: { component: RealDebrid, defaultFocus: 'back' },
++  setup: { component: Setup, defaultFocus: 'save' },
+   recovery: { component: Recovery, defaultFocus: 'settings' },
+   diagnostics: { component: DiagnosticsModal, defaultFocus: 'close' },
+   confirm: { component: ConfirmModal, defaultFocus: 'confirm' },
+diff --git a/apps/ui/src/player/PlayerRoot.tsx b/apps/ui/src/player/PlayerRoot.tsx
+index 1348006..ec35641 100644
+--- a/apps/ui/src/player/PlayerRoot.tsx
++++ b/apps/ui/src/player/PlayerRoot.tsx
+@@ -30,7 +30,7 @@ export type PlayerOverlay = 'queue' | 'ad' | null;
+ 
+ /**
+  * Playback session the desktop player already owns. Feature modules read this
+- * (props or context) instead of talking to Real-Debrid / the stream URL themselves.
++ * (props or context) instead of talking to TVM Premium / the stream URL themselves.
+  */
+ export interface PlayerSession {
+   videoRef: RefObject<HTMLVideoElement | null>;
+diff --git a/apps/ui/src/player/features/PlaybackError.tsx b/apps/ui/src/player/features/PlaybackError.tsx
+index 984439e..2dd6f8a 100644
+--- a/apps/ui/src/player/features/PlaybackError.tsx
++++ b/apps/ui/src/player/features/PlaybackError.tsx
+@@ -89,7 +89,7 @@ const COPY: Record<Exclude<PlaybackErrorKind, 'message'>, PlaybackErrorCopy> = {
+   'not-in-library': {
+     kind: 'not-in-library',
+     title: 'No stream yet',
+-    body: 'No playable stream was found. It may not be cached on Real-Debrid yet. Press Retry, or Back.',
++    body: 'No playable stream was found. It may not be ready on TVM Premium yet. Press Retry, or Back.',
+     showPlans: false,
+   },
+   empty: {
+@@ -100,14 +100,14 @@ const COPY: Record<Exclude<PlaybackErrorKind, 'message'>, PlaybackErrorCopy> = {
+   },
+   'needs-auth': {
+     kind: 'needs-auth',
+-    title: 'Real-Debrid token',
+-    body: 'Real-Debrid rejected the saved token. Press Back, then open TVM Stream and paste a new one.',
++    title: 'TVM Premium',
++    body: "Your TVM Premium key isn't working. Press Back and try again later.",
+     showPlans: false,
+   },
+   'not-configured': {
+     kind: 'not-configured',
+-    title: 'Connect Real-Debrid',
+-    body: 'Real-Debrid is not connected. Press Back, then open TVM Stream and paste a token.',
++    title: 'TVM Premium is off',
++    body: 'TVM Premium is off for this account. Press Back.',
+     showPlans: false,
+   },
+   'hours-cap': {
+diff --git a/apps/ui/src/screens/Account.tsx b/apps/ui/src/screens/Account.tsx
+index a22e2bc..9320af9 100644
+--- a/apps/ui/src/screens/Account.tsx
++++ b/apps/ui/src/screens/Account.tsx
+@@ -9,7 +9,7 @@ import {
+   signOut,
+   type AccountState,
+ } from '../data/account';
+-import { fetchRdStatus, type RdStatus } from '../data/media';
++import { fetchRdStatus, premiumLine, type RdStatus } from '../data/media';
+ import { useNavigate } from '../nav/ViewStackContext';
+ import type { ScreenProps } from '../nav/registry';
+ 
+@@ -22,12 +22,7 @@ function accessLabel(state: AccountState): string {
+ }
+ 
+ function rdLabel(rd: RdStatus): string {
+-  if (!rd.configured) return 'Not connected';
+-  if (rd.error === 'needs-auth') return 'Key rejected';
+-  const who = rd.username ?? 'Connected';
+-  if (rd.source === 'account') return `${who} · your key`;
+-  if (rd.source === 'device') return `${who} · this machine's key`;
+-  return who;
++  return premiumLine(rd);
+ }
+ 
+ /** Who is signed in, what they can use, and the way out. */
+@@ -104,7 +99,7 @@ export function Account(_props: ScreenProps): React.JSX.Element {
+           detail={rdLabel(rd)}
+           onSelect={() => navigate.push('realdebrid')}
+         >
+-          Real-Debrid
++          TVM Premium
+         </FocusButton>
+         <FocusButton
+           id="profiles"
+diff --git a/apps/ui/src/screens/Accounts.tsx b/apps/ui/src/screens/Accounts.tsx
+index cd71192..c694781 100644
+--- a/apps/ui/src/screens/Accounts.tsx
++++ b/apps/ui/src/screens/Accounts.tsx
+@@ -10,7 +10,6 @@ import {
+   fetchAdminAccounts,
+   setAccountLiveTv,
+   setAccountNote,
+-  setAccountRdKey,
+   setAccountVerified,
+   shortDate,
+   suspendAccount,
+@@ -53,7 +52,6 @@ export function Accounts(): React.JSX.Element {
+   const [state, setState] = useState<(typeof STATES)[number]['id']>('all');
+   const [openId, setOpenId] = useState<string | null>(null);
+   const [note, setNote] = useState('');
+-  const [rdKey, setRdKey] = useState('');
+   const [busy, setBusy] = useState(false);
+   const [error, setError] = useState<string | null>(null);
+   const [confirmErase, setConfirmErase] = useState<string | null>(null);
+@@ -151,7 +149,7 @@ export function Accounts(): React.JSX.Element {
+                 type="button"
+                 className="acct-row__head"
+                 data-focus-id={`account-${account.id}`}
+-                onClick={() => { setOpenId(openId === account.id ? null : account.id); setNote(account.note ?? ''); setRdKey(''); setConfirmErase(null); }}
++                onClick={() => { setOpenId(openId === account.id ? null : account.id); setNote(account.note ?? ''); setConfirmErase(null); }}
+               >
+                 <span className="acct-row__who">
+                   <span className="acct-row__name">{account.displayName}</span>
+@@ -170,7 +168,7 @@ export function Accounts(): React.JSX.Element {
+                     <div><dt>Open sessions</dt><dd>{account.activeSessions}</dd></div>
+                     <div><dt>Terms</dt><dd>{account.termsAcceptedAt === null ? 'Not agreed' : `v${account.termsVersion ?? '?'}`}</dd></div>
+                     <div><dt>Email</dt><dd>{account.emailVerified ? `Verified ${shortDate(account.emailVerifiedAt)}` : account.emailCodeSent ? 'Code sent' : 'Not verified'}</dd></div>
+-                    <div><dt>Real-Debrid</dt><dd>{account.rdKeyHint ?? "This machine's key"}</dd></div>
++                    <div><dt>TVM Premium</dt><dd>{account.rdKey ? 'Own key' : 'Shared key'}</dd></div>
+                     <div className="acct-facts__wide"><dt>Last device</dt><dd>{account.lastClient ?? '—'}</dd></div>
+                   </dl>
+ 
+@@ -230,37 +228,6 @@ export function Accounts(): React.JSX.Element {
+                     </FocusButton>
+                   </div>
+ 
+-                  <label className="acct-note">
+-                    <span>Real-Debrid key for this account</span>
+-                    <FocusField
+-                      id={`rd-${account.id}`}
+-                      type="password"
+-                      value={rdKey}
+-                      onChange={setRdKey}
+-                      onConfirm={(value) => void act(async () => { await setAccountRdKey(account.id, value); setRdKey(''); })}
+-                      afterPasteFocusId={`rd-save-${account.id}`}
+-                      placeholder={account.rdKey ? 'Paste a new key to replace it' : "Empty uses this machine's key"}
+-                    />
+-                  </label>
+-                  <div className="acct-actions">
+-                    <FocusButton
+-                      id={`rd-save-${account.id}`}
+-                      disabled={busy || rdKey.trim() === ''}
+-                      onSelect={() => void act(async () => { await setAccountRdKey(account.id, rdKey); setRdKey(''); })}
+-                    >
+-                      Save key
+-                    </FocusButton>
+-                    {account.rdKey && (
+-                      <FocusButton
+-                        id={`rd-remove-${account.id}`}
+-                        disabled={busy}
+-                        onSelect={() => void act(() => setAccountRdKey(account.id, ''))}
+-                      >
+-                        Remove key
+-                      </FocusButton>
+-                    )}
+-                  </div>
+-
+                   {/* Erasure is irreversible, so it asks once rather than
+                       sitting one stray click away from a real person's data. */}
+                   <div className="acct-actions acct-actions--danger">
+diff --git a/apps/ui/src/screens/Home.test.ts b/apps/ui/src/screens/Home.test.ts
+index 9fffe63..73e2ed3 100644
+--- a/apps/ui/src/screens/Home.test.ts
++++ b/apps/ui/src/screens/Home.test.ts
+@@ -44,7 +44,7 @@ describe('Home as the launcher in front of TVM Stream', () => {
+     expect(library).not.toContain('home--launcher');
+   });
+ 
+-  it('runs profile, plan and Real-Debrid checks before opening a title', () => {
++  it('runs profile, plan and TVM Premium checks before opening a title', () => {
+     const src = readFileSync(join(dir, '../data/launchTitle.ts'), 'utf8');
+     const profiles = readFileSync(join(dir, 'Profiles.tsx'), 'utf8');
+     expect(src).toContain('fetchProfiles()');
+diff --git a/apps/ui/src/screens/Legal.tsx b/apps/ui/src/screens/Legal.tsx
+index a669883..dc4bb1d 100644
+--- a/apps/ui/src/screens/Legal.tsx
++++ b/apps/ui/src/screens/Legal.tsx
+@@ -57,7 +57,7 @@ export function Legal(_props: ScreenProps): React.JSX.Element {
+       <p>TVM stores profile names, watch progress, watchlists and preferences to provide personal playback and recommendations. Receipts record plan choices, amounts charged, consent version and time. Provider credentials are stored to connect the services you choose. Credentials, profiles, viewing history, playlists and billing records are encrypted on disk. On Windows, the encryption key is protected by your Windows account. Running software under that account can still access data.</p>
+       <p>Data stays until you remove it or reset TVM; the billing history keeps the latest 100 events. Artwork and catalogue caches can be cleared in Settings. Theme, motion and search history are local browser preferences; search history is not encrypted. Use device encryption and a private account on shared machines. TVM does not run an analytics tracker in this build.</p>
+       <h2>Connections to other services</h2>
+-      <p>Metadata and images are requested from catalogue and artwork services, including Cinemeta and configured TMDB services. They and media hosts receive network information such as your IP address. Real-Debrid receives your token and requested links. The existing Torrentio resolver also receives the Real-Debrid token in its request URL when resolving catalogue playback. Connect only if you accept those providers’ terms and credential handling. IPTV servers receive your provider login or playlist URL. HTTP-only sources are not encrypted in transit; use HTTPS where your provider supports it.</p>
++      <p>Metadata and images are requested from catalogue and artwork services, including Cinemeta and configured TMDB services. They and media hosts receive network information such as your IP address. TVM Premium receives its key and requested links. The Torrentio resolver also receives that key in its request URL when resolving catalogue playback. Use it only if you accept those providers’ terms. IPTV servers receive your provider login or playlist URL. HTTP-only sources are not encrypted in transit; use HTTPS where your provider supports it.</p>
+       <p>Third-party websites use their own accounts, cookies, privacy policies and retention rules. Removing TVM data does not delete data held by those services. Disconnect or revoke tokens with the provider as needed. This build does not request advertising-network prerolls.</p>
+       {terms !== null && (
+         <>
+diff --git a/apps/ui/src/screens/Library.tsx b/apps/ui/src/screens/Library.tsx
+index d097ed6..17dad01 100644
+--- a/apps/ui/src/screens/Library.tsx
++++ b/apps/ui/src/screens/Library.tsx
+@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
+ import { BrandLockup } from '../components/BrandLockup';
+ import { FocusButton } from '../components/FocusButton';
+ import { HeroArt } from '../components/HeroArt';
+-import { fieldValue, FocusField } from '../components/FocusField';
+ import { LoadingScreen } from '../components/LoadingScreen';
+ import { introPlayedThisSession, shouldSkipIntro, TvmIntro } from '../brand/TvmIntro';
+ import { mapRailPosters } from '../components/PosterCard';
+@@ -14,15 +13,14 @@ import {
+   asTitle,
+   fetchHome,
+   peekHome,
+-  saveRdToken,
++  premiumLine,
+   type CatalogRail,
+   type RdStatus,
+ } from '../data/media';
+ import { openDetails } from '../data/openDetails';
+ import { applyPlanClass, FALLBACK_PLAN, fetchPlan, type PlanStatus } from '../data/plan';
+ import { fetchProfiles, type Profile } from '../data/profiles';
+-import { requestFocus } from '../nav/focusEngine';
+-import { useFocusScope, useNavigate } from '../nav/ViewStackContext';
++import { useNavigate } from '../nav/ViewStackContext';
+ import type { ScreenProps } from '../nav/registry';
+ 
+ const RD_EMPTY: RdStatus = { configured: false, username: null, premium: false, error: null };
+@@ -35,7 +33,6 @@ function inLane(title: Title, lane: 'all' | 'shows' | 'movies'): boolean {
+ 
+ export function Library(_props: ScreenProps): React.JSX.Element {
+   const navigate = useNavigate();
+-  const scope = useFocusScope();
+   const cached = peekHome();
+   const [watching, setWatching] = useState<Title[]>(() => (cached?.continueWatching ?? []).map(asTitle));
+   const [watchlist, setWatchlist] = useState<Title[]>(() => (cached?.watchlist ?? []).map(asTitle));
+@@ -47,9 +44,6 @@ export function Library(_props: ScreenProps): React.JSX.Element {
+   const rdReady = rd.configured && rd.error !== 'needs-auth';
+   const [profile, setProfile] = useState<Profile | null>(null);
+   const [lane, setLane] = useState<'all' | 'shows' | 'movies'>('all');
+-  const [token, setToken] = useState('');
+-  const [busy, setBusy] = useState(false);
+-  const [message, setMessage] = useState<string | null>(null);
+   const [plan, setPlan] = useState<PlanStatus>(FALLBACK_PLAN);
+   const [loading, setLoading] = useState(cached === null);
+   const [introDone, setIntroDone] = useState(() => shouldSkipIntro() || introPlayedThisSession());
+@@ -88,39 +82,6 @@ export function Library(_props: ScreenProps): React.JSX.Element {
+     };
+   }, [reload]);
+ 
+-  useEffect(() => {
+-    if (loading || rdReady) return;
+-    const timer = window.setTimeout(() => requestFocus(`${scope}/token`), 0);
+-    return () => window.clearTimeout(timer);
+-  }, [loading, rdReady, scope]);
+-
+-  const connect = async (raw?: string): Promise<void> => {
+-    const trimmed = (raw ?? token).trim();
+-    if (trimmed === '') {
+-      setMessage('Paste a token, then press OK.');
+-      return;
+-    }
+-    setBusy(true);
+-    setMessage(null);
+-    try {
+-      const status = await saveRdToken(trimmed);
+-      if (status.error === 'needs-auth') {
+-        setMessage('Real-Debrid rejected that token.');
+-        return;
+-      }
+-      if (!status.configured) {
+-        setMessage('The token was not stored.');
+-        return;
+-      }
+-      setToken('');
+-      await reload();
+-    } catch (error) {
+-      setMessage(error instanceof Error ? error.message : 'The token was not stored.');
+-    } finally {
+-      setBusy(false);
+-    }
+-  };
+-
+   const openTitle = (title: Title): void => {
+     openDetails(navigate, title);
+   };
+@@ -149,36 +110,21 @@ export function Library(_props: ScreenProps): React.JSX.Element {
+           holdIfRecent
+           eyebrow="TVM Stream"
+           title="Loading library…"
+-          body="Reading your catalog and Real-Debrid status on this machine."
++          body="Reading your catalog and TVM Premium status."
+         />
+       ) : loading ? null : !rdReady ? (
+         <section className="stream-connect" aria-labelledby="stream-connect-title">
+           <p className="stage__kicker">TVM Stream</p>
+           <h1 id="stream-connect-title" className="page__heading">
+-            Connect Real-Debrid to watch
++            TVM Premium is needed to watch
+           </h1>
+           <p className="page__lede">
+-            Home and the other apps stay open without this. Paste the API token from real-debrid.com/apitoken, then
+-            press OK. TVM encrypts it on this machine and sends it to Real-Debrid and the Torrentio resolver for
+-            catalogue playback. Connect only sources you are authorised to use. Review Privacy & terms in Settings.
++            Home and the other apps stay open without this. TVM Premium is switched on for your account by TVM, so
++            there is nothing to enter here. Only use sources you are authorised to use. Review Privacy & terms in
++            Settings.
+           </p>
+-          {message !== null && <p className="page__message">{message}</p>}
+-          <label className="token-field">
+-            <span>Real-Debrid API token</span>
+-            <FocusField
+-              id="token"
+-              type="password"
+-              value={token}
+-              onChange={setToken}
+-              onConfirm={(value) => void connect(value)}
+-              afterPasteFocusId="save"
+-              placeholder="Paste token, then press OK"
+-            />
+-          </label>
++          <p className="page__message">{premiumLine(rd)}</p>
+           <div className="hero__actions">
+-            <FocusButton id="save" variant="primary" disabled={busy} onSelect={() => void connect(fieldValue('token'))}>
+-              {busy ? 'Connecting…' : 'Continue'}
+-            </FocusButton>
+             <FocusButton id="stream-back" className="tvm-button--glass" onSelect={() => navigate.home()}>
+               Back to Home
+             </FocusButton>
+diff --git a/apps/ui/src/screens/NoticeModal.tsx b/apps/ui/src/screens/NoticeModal.tsx
+index 7cd8e8c..0f1f507 100644
+--- a/apps/ui/src/screens/NoticeModal.tsx
++++ b/apps/ui/src/screens/NoticeModal.tsx
+@@ -25,7 +25,7 @@ export function NoticeModal({ params }: ScreenProps): React.JSX.Element {
+         <p className="page__lede">{body}</p>
+         {action === 'realdebrid' ? (
+           <div className="hero__actions">
+-            <FocusButton id="close" variant="primary" onSelect={() => { navigate.pop(); navigate.push('realdebrid'); }}>Reconnect Real-Debrid</FocusButton>
++            <FocusButton id="close" variant="primary" onSelect={() => { navigate.pop(); navigate.push('realdebrid'); }}>Check TVM Premium</FocusButton>
+             <FocusButton id="dismiss" onSelect={close}>Close</FocusButton>
+           </div>
+         ) : action === 'tvm-stream' ? (
+diff --git a/apps/ui/src/screens/Player.tsx b/apps/ui/src/screens/Player.tsx
+index e84fc46..8af3097 100644
+--- a/apps/ui/src/screens/Player.tsx
++++ b/apps/ui/src/screens/Player.tsx
+@@ -278,7 +278,7 @@ export function Player({ params }: ScreenProps): React.JSX.Element {
+           navigate.pop();
+           navigate.pushModal('notice', {
+             params: {
+-              title: 'Real-Debrid',
++              title: 'TVM Premium',
+               body: playbackErrorMessage(result.reason),
+                 action: 'realdebrid',
+             },
+diff --git a/apps/ui/src/screens/RealDebrid.tsx b/apps/ui/src/screens/RealDebrid.tsx
+index eb9a486..56326fe 100644
+--- a/apps/ui/src/screens/RealDebrid.tsx
++++ b/apps/ui/src/screens/RealDebrid.tsx
+@@ -1,9 +1,7 @@
+ import { useCallback, useEffect, useRef, useState } from 'react';
+ import { FocusButton } from '../components/FocusButton';
+-import { fieldValue, FocusField } from '../components/FocusField';
+ import { TopBar } from '../components/TopBar';
+-import { clearRdToken, fetchRdStatus, saveRdToken, type RdStatus } from '../data/media';
+-import { bindKeyboardFields } from '../nav/pointerInput';
++import { fetchRdStatus, premiumLine, type RdStatus } from '../data/media';
+ import { useNavigate } from '../nav/ViewStackContext';
+ import type { ScreenProps } from '../nav/registry';
+ 
+@@ -12,8 +10,6 @@ const EMPTY: RdStatus = { configured: false, username: null, premium: false, err
+ export function RealDebrid(_props: ScreenProps): React.JSX.Element {
+   const navigate = useNavigate();
+   const [status, setStatus] = useState<RdStatus>(EMPTY);
+-  const [token, setToken] = useState('');
+-  const [busy, setBusy] = useState(false);
+   const [message, setMessage] = useState<string | null>(null);
+   const pageRef = useRef<HTMLElement>(null);
+ 
+@@ -23,100 +19,28 @@ export function RealDebrid(_props: ScreenProps): React.JSX.Element {
+   }, []);
+ 
+   useEffect(() => {
+-    void refresh().catch(() => setMessage('Core did not answer.'));
++    void refresh().catch(() => setMessage("Can't reach TVM to set up TVM Premium."));
+   }, [refresh]);
+ 
+-  useEffect(() => bindKeyboardFields(pageRef.current), []);
+-
+-  const save = async (raw?: string): Promise<void> => {
+-    const next = (raw ?? token).trim();
+-    setBusy(true);
+-    setMessage(null);
+-    try {
+-      const body = await saveRdToken(next);
+-      setStatus(body);
+-      setToken('');
+-      if (body.error === 'needs-auth') setMessage('Real-Debrid rejected that token.');
+-      else if (body.username !== null) setMessage(`Signed in as ${body.username}.`);
+-      else setMessage(body.source === 'account' ? 'Token saved to your account.' : 'Token saved on this machine.');
+-    } catch (error) {
+-      setMessage(error instanceof Error ? error.message : 'The token was not stored.');
+-    } finally {
+-      setBusy(false);
+-    }
+-  };
+-
+   return (
+-    <main ref={pageRef} className="page page--settings" data-keyboard-fields="">
+-      <TopBar title="Real-Debrid" />
+-      <p className="stage__kicker">Account and cloud</p>
+-      <h1 className="page__heading">Real-Debrid</h1>
++    <main ref={pageRef} className="page page--settings">
++      <TopBar title="TVM Premium" />
++      <p className="stage__kicker">Account</p>
++      <h1 className="page__heading">TVM Premium</h1>
+       <p className="page__lede">
+-        Paste an API token from real-debrid.com/apitoken. It is saved to your account, so it only plays for you.
+-        The dev account’s token is saved on this machine and used by anyone who has not added their own. TVM sends
+-        it to Real-Debrid and the Torrentio resolver when you play from the catalogue. Review those services’ terms
+-        and use only content you are authorised to watch.
++        TVM Premium is switched on for your account by TVM. There is nothing to paste or save here. Review Privacy &
++        terms for what is shared when you play from the catalogue.
+       </p>
+       <dl className="panel__rows settings-summary">
+-        <div className="panel__row">
+-          <dt>Account</dt>
+-          <dd>{status.configured ? (status.username ?? 'Configured') : 'Not configured'}</dd>
+-        </div>
+-        {status.source !== undefined && status.source !== null && (
+-          <div className="panel__row">
+-            <dt>Token</dt>
+-            <dd>{status.source === 'account' ? 'Yours' : 'This machine’s'}</dd>
+-          </div>
+-        )}
+-        <div className="panel__row">
+-          <dt>Premium</dt>
+-          <dd>{status.premium ? 'Yes' : 'No'}</dd>
+-        </div>
+         <div className="panel__row">
+           <dt>Status</dt>
+-          <dd>{status.error === null ? 'Ready' : status.error === 'needs-auth' ? 'Token rejected' : 'Unavailable'}</dd>
++          <dd>{premiumLine(status)}</dd>
+         </div>
+       </dl>
+       {message !== null && <p className="page__message">{message}</p>}
+-      <label className="token-field">
+-        <span>API token from real-debrid.com/apitoken</span>
+-        <FocusField
+-          id="token"
+-          type="password"
+-          value={token}
+-          onChange={setToken}
+-          onConfirm={(value) => void save(value)}
+-          afterPasteFocusId="save"
+-          placeholder="Paste token, then press OK"
+-        />
+-      </label>
+       <div className="hero__actions">
+         <FocusButton id="rd-terms" onSelect={() => navigate.push('legal')}>Privacy & terms</FocusButton>
+-        <FocusButton id="save" variant="primary" disabled={busy} onSelect={() => void save(fieldValue('token'))}>
+-          {busy ? 'Saving…' : 'Save token'}
+-        </FocusButton>
+-        {status.configured && (
+-          <FocusButton
+-            id="disconnect"
+-            className="tvm-button--glass"
+-            disabled={busy}
+-            onSelect={() => {
+-              setBusy(true);
+-              void clearRdToken()
+-                .then((body) => {
+-                  setStatus(body);
+-                  setMessage('Token cleared. TVM Stream will ask for it again.');
+-                })
+-                .catch((error: unknown) => {
+-                  setMessage(error instanceof Error ? error.message : 'The token was not cleared.');
+-                })
+-                .finally(() => setBusy(false));
+-            }}
+-          >
+-            Disconnect
+-          </FocusButton>
+-        )}
+-        <FocusButton id="back" onSelect={() => navigate.pop()}>
++        <FocusButton id="back" variant="primary" onSelect={() => navigate.pop()}>
+           Back
+         </FocusButton>
+       </div>
+diff --git a/apps/ui/src/screens/Settings.tsx b/apps/ui/src/screens/Settings.tsx
+index deecd41..c2af7ed 100644
+--- a/apps/ui/src/screens/Settings.tsx
++++ b/apps/ui/src/screens/Settings.tsx
+@@ -147,8 +147,8 @@ export function Settings(_props: ScreenProps): React.JSX.Element {
+         <FocusButton id="profiles" className="settings-row" detail="TVM Stream only" onSelect={() => navigate.push('profiles')}>
+           Profiles
+         </FocusButton>
+-        <FocusButton id="realdebrid" className="settings-row" detail="Your token" onSelect={() => navigate.push('realdebrid')}>
+-          Real-Debrid
++        <FocusButton id="realdebrid" className="settings-row" detail="Status" onSelect={() => navigate.push('realdebrid')}>
++          TVM Premium
+         </FocusButton>
+         </section>
+         <section className="settings-group">
+@@ -214,7 +214,7 @@ export function Settings(_props: ScreenProps): React.JSX.Element {
+             navigate.pushModal('confirm', {
+               params: {
+                 title: 'Clear cache?',
+-                body: 'Artwork and catalog caches are deleted. Your Real-Debrid token, profiles and watch history stay.',
++                body: 'Artwork and catalog caches are deleted. Your profiles and watch history stay.',
+                 confirmLabel: 'Clear cache',
+                 action: 'clear-cache',
+               },
+@@ -226,12 +226,12 @@ export function Settings(_props: ScreenProps): React.JSX.Element {
+         <FocusButton
+           id="factory-reset"
+           className="settings-row"
+-          detail="Including the Real-Debrid token"
++          detail="Profiles, history and caches"
+           onSelect={() =>
+             navigate.pushModal('confirm', {
+               params: {
+                 title: 'Fully reset TVM?',
+-                body: 'Profiles, watch history, My List, Live TV playlist, caches and the Real-Debrid token are removed. You will need to paste the token again.',
++                body: 'Profiles, watch history, My List, Live TV playlist, and caches are removed.',
+                 confirmLabel: 'Fully reset',
+                 action: 'factory-reset',
+               },
+diff --git a/apps/ui/src/screens/Setup.tsx b/apps/ui/src/screens/Setup.tsx
+index d20aee8..fd631b1 100644
+--- a/apps/ui/src/screens/Setup.tsx
++++ b/apps/ui/src/screens/Setup.tsx
+@@ -1,44 +1,16 @@
+-import { useCallback, useState } from 'react';
++import { useEffect, useState } from 'react';
+ import { FocusButton } from '../components/FocusButton';
+-import { fieldValue, FocusField } from '../components/FocusField';
+-import { saveRdToken } from '../data/media';
++import { fetchRdStatus, premiumLine, type RdStatus } from '../data/media';
+ import { useNavigate } from '../nav/ViewStackContext';
+ import type { ScreenProps } from '../nav/registry';
+ 
+ export function Setup(_props: ScreenProps): React.JSX.Element {
+   const navigate = useNavigate();
+-  const [token, setToken] = useState('');
+-  const [busy, setBusy] = useState(false);
+-  const [message, setMessage] = useState<string | null>(null);
++  const [status, setStatus] = useState<RdStatus | null>(null);
+ 
+-  const save = useCallback(
+-    async (raw?: string): Promise<void> => {
+-      const trimmed = (raw ?? token).trim();
+-      if (trimmed === '') {
+-        setMessage('Paste a token, then press OK.');
+-        return;
+-      }
+-      setBusy(true);
+-      setMessage(null);
+-      try {
+-        const status = await saveRdToken(trimmed);
+-        if (status.error === 'needs-auth') {
+-          setMessage('Real-Debrid rejected that token.');
+-          return;
+-        }
+-        if (!status.configured) {
+-          setMessage('The token was not stored.');
+-          return;
+-        }
+-        navigate.reset('library');
+-      } catch (error) {
+-        setMessage(error instanceof Error ? error.message : 'The token was not stored.');
+-      } finally {
+-        setBusy(false);
+-      }
+-    },
+-    [navigate, token],
+-  );
++  useEffect(() => {
++    void fetchRdStatus().then(setStatus);
++  }, []);
+ 
+   return (
+     <main className="page page--setup">
+@@ -46,31 +18,18 @@ export function Setup(_props: ScreenProps): React.JSX.Element {
+       <section className="setup-card" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+         <p className="stage__kicker">TVM</p>
+         <h1 id="setup-title" className="page__heading">
+-          Enter your Real-Debrid token
++          TVM Premium
+         </h1>
+         <p className="page__lede">
+-          Paste the API token from real-debrid.com/apitoken, then press OK. This unlocks TVM Stream only. Home and the
+-          other apps stay available. The token is encrypted on this machine and sent to Real-Debrid and the
+-          Torrentio resolver when you request catalogue playback. Only connect sources you are authorised to use.
++          TVM Premium unlocks TVM Stream. It is switched on for your account by TVM, so there is nothing to enter.
++          Home and the other apps stay available. Only use sources you are authorised to use.
+         </p>
+-        {message !== null && <p className="page__message">{message}</p>}
+-        <label className="token-field">
+-          <span>Real-Debrid API token</span>
+-          <FocusField
+-            id="token"
+-            type="password"
+-            value={token}
+-            onChange={setToken}
+-            onConfirm={(value) => void save(value)}
+-            afterPasteFocusId="save"
+-            placeholder="Paste token, then press OK"
+-          />
+-        </label>
++        <p className="page__message">{status === null ? 'Checking…' : premiumLine(status)}</p>
+         <div className="hero__actions">
+           <FocusButton id="setup-terms" onSelect={() => navigate.push('legal')}>Privacy & terms</FocusButton>
+-          <FocusButton id="setup-later" onSelect={() => navigate.home()}>Set up later</FocusButton>
+-          <FocusButton id="save" variant="primary" disabled={busy} onSelect={() => void save(fieldValue('token'))}>
+-            {busy ? 'Connecting…' : 'Continue'}
++          <FocusButton id="setup-later" onSelect={() => navigate.home()}>Back to Home</FocusButton>
++          <FocusButton id="save" variant="primary" onSelect={() => navigate.reset('library')}>
++            Continue
+           </FocusButton>
+         </div>
+       </section>
+diff --git a/apps/ui/src/screens/service/skins/disney.tsx b/apps/ui/src/screens/service/skins/disney.tsx
+index d142366..dd1f13d 100644
+--- a/apps/ui/src/screens/service/skins/disney.tsx
++++ b/apps/ui/src/screens/service/skins/disney.tsx
+@@ -226,7 +226,7 @@ export function disneyFallbackHub(): AppHubPayload {
+     layout: 'disney',
+     wordmark: 'disney+',
+     logo: '',
+-    disclaimer: 'Not the licensed Disney+ app. Playback uses TVM Stream / Real-Debrid.',
++    disclaimer: 'Not the licensed Disney+ app. Playback uses TVM Stream / TVM Premium.',
+     hero: lead === undefined ? null : toMediaItem(lead),
+     continueWatching: [],
+     rails: [
+diff --git a/apps/ui/src/screens/service/skins/legacy.tsx b/apps/ui/src/screens/service/skins/legacy.tsx
+index 7645e07..dd0c2fb 100644
+--- a/apps/ui/src/screens/service/skins/legacy.tsx
++++ b/apps/ui/src/screens/service/skins/legacy.tsx
+@@ -188,7 +188,7 @@ export function legacyFallbackHub(appId: string): AppHubPayload {
+     layout: appId,
+     wordmark: meta.wordmark,
+     logo: meta.logo,
+-    disclaimer: 'Not the licensed app. Playback uses TVM Stream / Real-Debrid.',
++    disclaimer: 'Not the licensed app. Playback uses TVM Stream / TVM Premium.',
+     hero: lead === undefined ? null : toMediaItem(lead),
+     continueWatching: [],
+     rails: [
+diff --git a/apps/ui/src/screens/service/skins/max.tsx b/apps/ui/src/screens/service/skins/max.tsx
+index 626c414..f73ee7d 100644
+--- a/apps/ui/src/screens/service/skins/max.tsx
++++ b/apps/ui/src/screens/service/skins/max.tsx
+@@ -209,7 +209,7 @@ export function maxFallbackHub(): AppHubPayload {
+     layout: 'max',
+     wordmark: 'max',
+     logo: '',
+-    disclaimer: 'Not the licensed Max app. Playback uses TVM Stream / Real-Debrid.',
++    disclaimer: 'Not the licensed Max app. Playback uses TVM Stream / TVM Premium.',
+     hero: lead === undefined ? null : toMediaItem(lead),
+     continueWatching: [],
+     rails: [
+diff --git a/apps/ui/src/screens/service/skins/netflix.tsx b/apps/ui/src/screens/service/skins/netflix.tsx
+index d3373c6..2e378de 100644
+--- a/apps/ui/src/screens/service/skins/netflix.tsx
++++ b/apps/ui/src/screens/service/skins/netflix.tsx
+@@ -311,7 +311,7 @@ export function netflixFallbackHub(): AppHubPayload {
+     layout: 'netflix',
+     wordmark: 'NETFLIX',
+     logo: '/apps/netflix.svg',
+-    disclaimer: 'Not the licensed Netflix app. Playback uses TVM Stream / Real-Debrid.',
++    disclaimer: 'Not the licensed Netflix app. Playback uses TVM Stream / TVM Premium.',
+     hero: lead === undefined ? null : toMediaItem(lead),
+     continueWatching: [],
+     rails: [
+diff --git a/apps/ui/src/theme/mobile.css b/apps/ui/src/theme/mobile.css
+index 0972cbe..08300f2 100644
+--- a/apps/ui/src/theme/mobile.css
++++ b/apps/ui/src/theme/mobile.css
+@@ -19,7 +19,7 @@
+  *
+  * Keyboard occlusion is `--tvm-keyboard-inset` (see nav/phoneViewport.ts and
+  * the WKWebView visualViewport script). `html.keyboard-open` hides the tab bar
+- * so Search, Real-Debrid, checkout, Live TV login and Core URL fields sit
++ * so Search, checkout, Live TV login and Core URL fields sit
+  * above the iOS keyboard.
+  *
+  * Imported last (see apply.ts) so equal-specificity selectors win on source

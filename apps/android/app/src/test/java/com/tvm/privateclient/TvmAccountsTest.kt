@@ -42,7 +42,7 @@ class TvmAccountsTest {
             var role: String = "member",
             var liveTv: Boolean = false,
             var termsVersion: String? = null,
-            var rdToken: String? = null,
+            var premiumKey: String? = null,
         )
 
         val members = mutableListOf<Member>()
@@ -66,7 +66,7 @@ class TvmAccountsTest {
             put("liveTv", m.liveTv)
             put("emailVerified", false)
             put("termsVersion", m.termsVersion ?: JSONObject.NULL)
-            put("hasRdToken", m.rdToken != null)
+            put("hasPremiumKey", m.premiumKey != null)
             put("createdAt", "2026-11-01T10:00:00.000Z")
         }
 
@@ -130,15 +130,15 @@ class TvmAccountsTest {
                     m.termsVersion = json.getString("version")
                     reply(200, JSONObject().put("account", account(m)))
                 }
-                path == "/v1/me/rd-token" && method == "PUT" -> {
+                path == "/v1/me/premium-key" && (method == "POST" || method == "PUT") -> {
                     val m = session() ?: return reply(401, JSONObject().put("error", "unauthorized"))
-                    m.rdToken = json.getString("token").ifEmpty { null }
+                    m.premiumKey = json.getString("token").ifEmpty { null }
                     reply(200, JSONObject().put("account", account(m)))
                 }
-                path == "/v1/me/rd-token" && method == "GET" -> {
+                path == "/v1/me/premium-key" && method == "GET" -> {
                     val m = session() ?: return reply(401, JSONObject().put("error", "unauthorized"))
                     if (m.status != "active") reply(403, JSONObject().put("error", "forbidden"))
-                    else reply(200, JSONObject().put("token", m.rdToken ?: JSONObject.NULL))
+                    else reply(200, JSONObject().put("token", m.premiumKey ?: JSONObject.NULL))
                 }
                 else -> reply(404, JSONObject().put("error", "not_found"))
             }
@@ -348,62 +348,59 @@ class TvmAccountsTest {
         assertEquals(1, service.count("GET /v1/me"))
     }
 
-    // ---- The Real-Debrid key ----------------------------------------------------
+    // ---- The TVM Premium key ----------------------------------------------------
 
     @Test
-    fun theRealDebridKeyIsFetchedWhenNeededAndHeldInMemoryForAWhile() {
+    fun thePremiumKeyIsFetchedWhenNeededAndHeldInMemoryForAWhile() {
         val member = join(status = "active")
-        member.rdToken = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"
+        member.premiumKey = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234"
         val a = accounts()
         val token = signIn(a)
-        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", a.rdTokenFor(token))
-        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", a.rdTokenFor(token))
-        assertEquals(1, service.count("GET /v1/me/rd-token"))
+        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", a.premiumKeyFor(token))
+        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", a.premiumKeyFor(token))
+        assertEquals(1, service.count("GET /v1/me/premium-key"))
 
-        clock += TvmAccounts.RD_TTL_MS + 1
-        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", a.rdTokenFor(token))
-        assertEquals(2, service.count("GET /v1/me/rd-token"))
+        clock += TvmAccounts.PREMIUM_KEY_TTL_MS + 1
+        assertEquals("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234", a.premiumKeyFor(token))
+        assertEquals(2, service.count("GET /v1/me/premium-key"))
     }
 
     @Test
     fun noKeyIsFetchedForAnAccountThatIsNotOnOrHasNone() {
-        join(email = "waiting@example.com").rdToken = "KEYKEYKEYKEY"
+        join(email = "waiting@example.com").premiumKey = "KEYKEYKEYKEY"
         join(email = "empty@example.com", status = "active")
         val a = accounts()
-        assertNull(a.rdTokenFor(signIn(a, "waiting@example.com")))
-        assertNull(a.rdTokenFor(signIn(a, "empty@example.com")))
-        assertEquals(0, service.count("GET /v1/me/rd-token"))
-        assertNull(a.rdTokenFor(null))
+        assertNull(a.premiumKeyFor(signIn(a, "waiting@example.com")))
+        assertNull(a.premiumKeyFor(signIn(a, "empty@example.com")))
+        assertEquals(0, service.count("GET /v1/me/premium-key"))
+        assertNull(a.premiumKeyFor(null))
     }
 
     @Test
-    fun savingAndClearingAKeyGoesToTheServiceAndNeverOntoThePhone() {
-        val member = join(status = "active")
-        val a = accounts()
-        val token = signIn(a)
-
-        val saved = a.setRdToken(token, "  RDKEY0000WXYZ  ").getOrThrow()
-        assertTrue(saved.getBoolean("rdKey"))
-        assertFalse(saved.toString().contains("RDKEY"))
-        assertEquals("RDKEY0000WXYZ", member.rdToken)
-        assertEquals("RDKEY0000WXYZ", a.rdTokenFor(token))
-
-        assertFalse(a.setRdToken(token, "").getOrThrow().getBoolean("rdKey"))
-        assertNull(member.rdToken)
-        assertNull(a.rdTokenFor(token))
-        assertTrue(a.setRdToken(token, "has a space").isFailure)
+    fun legacyDeviceKeyFilesAreDeletedOnStartup() {
+        val dir = Files.createTempDirectory("tvm-legacy-key").toFile()
+        dirs.add(dir)
+        val secrets = File(dir, "secrets").apply { mkdirs() }
+        val oldRd = File(secrets, "rd-token").apply { writeText("OLD-RD-KEY") }
+        val oldPm = File(secrets, "premium-key").apply { writeText("OLD-PM-KEY") }
+        assertTrue(oldRd.isFile)
+        assertTrue(oldPm.isFile)
+        val c = TvmLocalCore.create(dir, { null }, bundledAccess = { access }, accountsHttp = service, sessionVault = vault)
+        assertFalse(oldRd.exists())
+        assertFalse(oldPm.exists())
+        assertFalse(c.premium.configured())
     }
 
     @Test
     fun aSwitchedOffAccountDropsItsKeyFromMemory() {
         val member = join(status = "active")
-        member.rdToken = "KEYKEYKEYKEY"
+        member.premiumKey = "KEYKEYKEYKEY"
         val a = accounts()
         val token = signIn(a)
-        assertEquals("KEYKEYKEYKEY", a.rdTokenFor(token))
+        assertEquals("KEYKEYKEYKEY", a.premiumKeyFor(token))
         member.status = "waiting"
         clock += TvmAccounts.ACCOUNT_TTL_MS + 1
-        assertNull(a.rdTokenFor(token))
+        assertNull(a.premiumKeyFor(token))
     }
 
     // ---- The on-device core -------------------------------------------------
@@ -446,9 +443,12 @@ class TvmAccountsTest {
             "POST" to "/api/admin/accounts/note",
             "POST" to "/api/admin/accounts/erase",
             "POST" to "/api/admin/accounts/live-tv",
-            "POST" to "/api/admin/accounts/rd",
             "POST" to "/api/admin/accounts/verify",
         )
+        // Setting a key on a phone is gone: both names answer 410.
+        for (path in listOf("/api/admin/accounts/rd", "/api/admin/accounts/premium")) {
+            assertEquals(path, 410, call(c, "POST", path, JSONObject().put("id", "x"), owner).first)
+        }
         // The admin-key mirror needs a signed-in developer.
         assertEquals(401, call(c, "GET", "/api/admin/accounts", JSONObject(), null).first)
         for ((method, path) in routes) {
@@ -531,21 +531,27 @@ class TvmAccountsTest {
     }
 
     @Test
-    fun aMemberClearingTheirKeyGoesToTheServiceNotTheDevice() {
+    fun ownKeyRoutesReturn410ManagedByAccount() {
         val member = join(status = "active")
-        member.rdToken = "RDKEY0000WXYZ"
+        member.premiumKey = "PMKEY0000WXYZ"
         val c = core()
         val token = call(c, "POST", "/api/account/signin", JSONObject().put("email", "someone@example.com").put("password", password))
             .second.getString("token")
-        assertTrue(call(c, "GET", "/api/account", token = token).second.getJSONObject("account").getBoolean("rdKey"))
+        assertTrue(call(c, "GET", "/api/account", token = token).second.getJSONObject("account").getBoolean("premiumKey"))
 
-        // Clearing needs no call to Real-Debrid, so this stays off the network.
-        val cleared = call(c, "PUT", "/api/rd/token", JSONObject().put("token", ""), token)
-        assertEquals(200, cleared.first)
-        assertTrue(cleared.second.isNull("source"))
-        assertNull(member.rdToken)
-        assertEquals(1, service.count("PUT /v1/me/rd-token"))
-        assertFalse(call(c, "GET", "/api/account", token = token).second.getJSONObject("account").getBoolean("rdKey"))
+        val putPremium = call(c, "PUT", "/api/premium/token", JSONObject().put("token", "NEWKEY"), token)
+        assertEquals(410, putPremium.first)
+        assertEquals("managed_by_account", putPremium.second.getString("error"))
+
+        val postPremium = call(c, "POST", "/api/premium/token", JSONObject().put("token", ""), token)
+        assertEquals(410, postPremium.first)
+
+        val putLegacy = call(c, "PUT", "/api/rd/token", JSONObject().put("token", ""), token)
+        assertEquals(410, putLegacy.first)
+
+        val adminSet = call(c, "POST", "/api/admin/accounts/premium", JSONObject().put("token", "NEWKEY"), token)
+        assertEquals(410, adminSet.first)
+        assertEquals("PMKEY0000WXYZ", member.premiumKey)
     }
 
     @Test

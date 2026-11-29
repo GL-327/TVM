@@ -209,7 +209,7 @@ check('the Android app applies a GitHub UI bundle on open unless auto-update is 
   const testUrl = /TEST_CHANNEL_URL = '([^']+)'/.exec(desktopLive)?.[1] ?? '';
   check('Android accounts are the private service: no local ledger, no password hashing, no developer code',
     accounts.includes('TVM_ACCOUNTS_URL') && accounts.includes('/v1/signin') && accounts.includes('/v1/register') &&
-    accounts.includes('/v1/me/rd-token') && accounts.includes('/v1/me/terms') &&
+    accounts.includes('/v1/me/premium-key') && accounts.includes('/v1/me/terms') &&
     !accounts.includes('PBKDF2') && !accounts.includes('passwordHash') && !accounts.includes('accounts.json') &&
     !accounts.includes('signInDev') && !core.includes('TvmDevUnlock'),
     'TvmAccounts.kt must only talk to the accounts service');

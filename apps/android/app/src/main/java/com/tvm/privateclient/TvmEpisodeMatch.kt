@@ -5,7 +5,7 @@ package com.tvm.privateclient
  *
  * Every South Park episode played the same Season 1 Episode 1 commentary
  * edition. Two places took "some file of this show" for "this episode":
- *  - The library lookup used any copy in the person's Real-Debrid library
+ *  - The library lookup used any copy in the person's TVM Premium library
  *    whose title matched, and inside a season pack fell back to its first
  *    file when the episode was not found.
  *  - When a source's own link did not resolve, its whole torrent was added
@@ -76,7 +76,7 @@ object TvmEpisodeMatch {
     /**
      * The one file of a torrent to fetch. An episode needs a video file named
      * as that episode; failing that, the file the search result pointed at
-     * (Torrentio's fileIdx, 0-based, which is Real-Debrid's file id − 1) when
+     * (Torrentio's fileIdx, 0-based) when
      * its name does not say it is something else. A film takes that file, or
      * else the largest video that is not an extra. Null when none fits.
      */

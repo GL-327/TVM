@@ -12,7 +12,7 @@ describe('Account, Plans, Billing, and Accounts rebuild', () => {
     expect(src).toContain('BackButton');
     expect(src).toContain('account-avatar');
     expect(src).toContain('Plan');
-    expect(src).toContain('Real-Debrid');
+    expect(src).toContain('TVM Premium');
     expect(src).toContain('Live TV');
     expect(src).toContain('Status');
     expect(src).toContain('accountStatusLabel');

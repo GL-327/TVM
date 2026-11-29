@@ -1,5 +1,5 @@
 ' On-device standalone Core for Roku (no PC server required).
-' Uses roUrlTransfer for Cinemeta / Torrentio / Real-Debrid / TVMaze / M3U
+' Uses roUrlTransfer for Cinemeta / Torrentio / TVM Premium / TVMaze / M3U
 ' and roRegistrySection + tmp:/ for state and caching.
 
 function lcHandleRequest(url as String, method as String, bodyStr as String, accountToken as String, profileId as String, requestId as String) as Object
@@ -124,10 +124,12 @@ function lcRoute(ctx as Object) as Object
     return { status: 200, json: { items: lcGetChildren(lcAaText(ctx.query, "id", ""), lcAaText(ctx.query, "kind", "")) } }
   else if Left(path, 10) = "/api/apps/" and mth = "GET"
     return { status: 200, json: lcGetServiceApp(Mid(path, 11)) }
-  else if path = "/api/rd/status" and mth = "GET"
-    return { status: 200, json: lcGetRdStatus(ctx) }
-  else if path = "/api/rd/token" and mth = "PUT"
-    return lcSetRdToken(ctx)
+  else if path = "/api/premium/status" and mth = "GET"
+    return { status: 200, json: lcGetPremiumStatus(ctx) }
+  else if (path = "/api/premium/key" or path = "/api/premium/token") and (mth = "POST" or mth = "PUT")
+    return { status: 410, json: { error: "gone" } }
+  else if path = "/api/premium/library" and mth = "GET"
+    return lcGetPremiumLibrary(ctx)
   else if path = "/api/live" and mth = "GET"
     return { status: 200, json: lcGetLive(ctx) }
   else if path = "/api/live" and mth = "PUT"
@@ -323,7 +325,7 @@ sub lcFactoryReset()
   lcClearCacheFiles()
   syncClearAllSyncedState(true)
   sec = lcReg()
-  for each k in ["localAccounts", "localSessions", "localProfiles", "localWatchlist", "localProgress", "localFinished", "localRdToken", "localLive", "accountToken", "extrasPrefs", "extrasStats", "extrasCache", "profileServices", "syncLedger", "syncPrefs", "syncOwner"]
+  for each k in ["localAccounts", "localSessions", "localProfiles", "localWatchlist", "localProgress", "localFinished", "localRdToken", "premiumConfig", "localLive", "accountToken", "extrasPrefs", "extrasStats", "extrasCache", "profileServices", "syncLedger", "syncPrefs", "syncOwner"]
     if sec.Exists(k) then sec.Delete(k)
   end for
   sec.Flush()
@@ -1076,57 +1078,273 @@ function lcGetServiceApp(appId as String) as Object
   }
 end function
 
-' ---- Real-Debrid ----
+' ---- TVM Premium ----
 
-function lcRdTokenInfo(ctx as Object) as Object
+function lcNormalizePremiumConfig(raw as Dynamic) as Dynamic
+  if raw = invalid or GetInterface(raw, "ifAssociativeArray") = invalid then return invalid
+  api = lcAaText(raw, "api", "").Trim()
+  while Right(api, 1) = "/" : api = Left(api, Len(api) - 1) : end while
+  torrentio = lcAaText(raw, "torrentio", "").Trim()
+  if api = "" or torrentio = "" then return invalid
+  hosts = []
+  rawHosts = lcAaGet(raw, "linkHosts", [])
+  if Type(rawHosts) = "roArray"
+    for each h in rawHosts
+      hs = LCase(asText(h).Trim())
+      while Left(hs, 1) = "." : hs = Mid(hs, 2) : end while
+      if hs <> "" then hosts.Push(hs)
+    end for
+  end if
+  return { api: api, torrentio: torrentio, linkHosts: hosts }
+end function
+
+function lcLoadPremiumConfig() as Dynamic
+  return lcNormalizePremiumConfig(lcReadRegJson("premiumConfig", invalid))
+end function
+
+sub lcSavePremiumConfig(cfg as Object)
+  norm = lcNormalizePremiumConfig(cfg)
+  if norm <> invalid then lcWriteRegJson("premiumConfig", norm)
+end sub
+
+function lcPremiumConfig(ctx as Object) as Dynamic
+  cached = lcReadTmpJson("tvm_public_config.json", 60)
+  if cached <> invalid
+    prem = lcNormalizePremiumConfig(lcAaGet(cached, "premium", invalid))
+    if prem <> invalid
+      if lcLoadPremiumConfig() = invalid then lcSavePremiumConfig(prem)
+      return prem
+    end if
+  end if
+  if ctx <> invalid
+    res = lcGetPublicConfig(ctx)
+    if res <> invalid and res.json <> invalid
+      prem = lcNormalizePremiumConfig(lcAaGet(res.json, "premium", invalid))
+      if prem <> invalid then return prem
+    end if
+  end if
+  return lcLoadPremiumConfig()
+end function
+
+function lcUrlHost(url as String) as String
+  s = LCase(url.Trim())
+  scheme = Instr(1, s, "://")
+  if scheme <= 0 then return ""
+  rest = Mid(s, scheme + 3)
+  slash = Instr(1, rest, "/")
+  if slash > 0 then rest = Left(rest, slash - 1)
+  q = Instr(1, rest, "?")
+  if q > 0 then rest = Left(rest, q - 1)
+  h = Instr(1, rest, "#")
+  if h > 0 then rest = Left(rest, h - 1)
+  at = Instr(1, rest, "@")
+  if at > 0 then rest = Mid(rest, at + 1)
+  colon = Instr(1, rest, ":")
+  if colon > 0 then rest = Left(rest, colon - 1)
+  return rest
+end function
+
+function lcIsResolvedPremiumLink(url as String, linkHosts as Object) as Boolean
+  host = lcUrlHost(url)
+  if host = "" or linkHosts = invalid or Type(linkHosts) <> "roArray" then return false
+  for each rawSuffix in linkHosts
+    suffix = LCase(asText(rawSuffix).Trim())
+    while Left(suffix, 1) = "." : suffix = Mid(suffix, 2) : end while
+    if suffix <> ""
+      if host = suffix or (Len(host) > Len(suffix) and Right(host, Len(suffix) + 1) = "." + suffix)
+        return true
+      end if
+    end if
+  end for
+  return false
+end function
+
+function lcMimeFromPath(nameOrUrl as String) as String
+  s = LCase(nameOrUrl.Trim())
+  q = Instr(1, s, "?")
+  if q > 0 then s = Left(s, q - 1)
+  if Right(s, 4) = ".mkv" then return "video/x-matroska"
+  if Right(s, 5) = ".webm" then return "video/webm"
+  return "video/mp4"
+end function
+
+function lcIsExpiredIso(iso as String) as Boolean
+  s = iso.Trim()
+  if Len(s) < 10 then return false
+  if Mid(s, 5, 1) <> "-" or Mid(s, 8, 1) <> "-" then return false
+  norm = s.Replace(" ", "T")
+  if Len(norm) = 10
+    norm = norm + "T23:59:59"
+  else if Len(norm) >= 19
+    norm = Left(norm, 19)
+  else
+    return false
+  end if
+  nowStr = Left(lcNowIso(), 19)
+  if Len(nowStr) < 19 then return false
+  return norm <= nowStr
+end function
+
+function lcPremiumKeyInfo(ctx as Object) as Object
   ' Read the account key live. A missing key must never survive the request.
   if lcAaText(ctx, "accountToken") = "" then return { token: "", source: "none" }
-  res = lcAccountsHttp(ctx, "/v1/me/rd-token")
-  if res.ok then return { token: lcAaText(res.json, "token"), source: "account" }
+  res = lcAccountsHttp(ctx, "/v1/me/premium-key")
+  if res.ok
+    tok = lcAaText(res.json, "token")
+    if tok <> "" then return { token: tok, source: "account" }
+  end if
   return { token: "", source: "none" }
 end function
 
-function lcRdToken(ctx as Object) as String
-  return lcRdTokenInfo(ctx).token
+function lcPremiumKey(ctx as Object) as String
+  return lcPremiumKeyInfo(ctx).token
 end function
 
-function lcRdRequest(token as String, path as String, method = "GET" as String, form = "" as String) as Object
+function lcPremiumRequest(cfg as Object, token as String, path as String, method = "GET" as String, body = "" as String, contentType = "" as String) as Object
   headers = {
     "Authorization": "Bearer " + token
     "Accept": "application/json"
   }
-  if form <> "" then headers["Content-Type"] = "application/x-www-form-urlencoded"
-  return lcHttp("https://api.real-debrid.com/rest/1.0" + path, method, form, headers, 15000)
+  if contentType <> "" then headers["Content-Type"] = contentType
+  url = cfg.api + path
+  res = lcHttp(url, method, body, headers, 15000)
+  if res.status = 429
+    waitSec = Int(Val(lcAaText(res, "retryAfter", "")))
+    if waitSec > 0 and waitSec <= 5
+      sleep(waitSec * 1000)
+      res = lcHttp(url, method, body, headers, 15000)
+    end if
+  end if
+  return res
 end function
 
-function lcGetRdStatus(ctx as Object) as Object
-  info = lcRdTokenInfo(ctx)
-  return lcValidateRdToken(info)
+function lcGetPremiumStatus(ctx as Object) as Object
+  info = lcPremiumKeyInfo(ctx)
+  return lcValidatePremiumKey(ctx, info)
 end function
 
-function lcValidateRdToken(info as Object) as Object
+function lcValidatePremiumKey(ctx as Object, info as Object) as Object
   tok = info.token
   src = info.source
-  if tok = "" then return { configured: false, premium: false, username: "", source: "none" }
-  res = lcRdRequest(tok, "/user", "GET")
-  if res.status = 401 or res.status = 403
-    return { configured: true, premium: false, error: "needs-auth", source: src }
+  cfg = lcPremiumConfig(ctx)
+  if tok = ""
+    if cfg = invalid
+      return { configured: false, active: false, premium: false, error: "config-unavailable", source: "none" }
+    end if
+    return { configured: false, active: false, premium: false, error: "", source: "none" }
+  end if
+  if cfg = invalid
+    return { configured: true, active: false, premium: false, error: "config-unavailable", source: src }
+  end if
+  res = lcPremiumRequest(cfg, tok, "/user/me", "GET")
+  errCode = UCase(lcAaText(res.json, "error", ""))
+  if res.status = 401 or res.status = 403 or errCode = "BAD_TOKEN" or errCode = "AUTH_ERROR"
+    return { configured: true, active: false, premium: false, error: "needs-auth", source: src }
+  end if
+  if res.status = 429
+    return { configured: true, active: false, premium: false, error: "rate-limited", source: src }
   end if
   if not res.ok or res.json = invalid
-    return { configured: true, premium: false, error: "unreachable", source: src }
+    return { configured: true, active: false, premium: false, error: "unreachable", source: src }
   end if
+  if lcAaBool(res.json, "success", false) <> true
+    if errCode = "BAD_TOKEN" or errCode = "AUTH_ERROR"
+      return { configured: true, active: false, premium: false, error: "needs-auth", source: src }
+    end if
+    return { configured: true, active: false, premium: false, error: "unreachable", source: src }
+  end if
+  data = lcAaGet(res.json, "data", {})
+  plan = lcAaInt(data, "plan", 0)
+  expiresAt = lcAaText(data, "premium_expires_at", "")
+  expired = lcIsExpiredIso(expiresAt)
+  active = (plan > 0 and not expired)
+  errOut = ""
+  if not active then errOut = "expired"
   return {
     configured: true
-    username: lcAaText(res.json, "username", "")
-    premium: (lcAaInt(res.json, "premium", 0) > 0)
+    active: active
+    premium: active
+    error: errOut
     source: src
   }
 end function
 
-function lcSetRdToken(ctx as Object) as Object
-  res = lcAccountsHttp(ctx, "/v1/me/rd-token", "PUT", { token: lcAaText(ctx.body, "token").Trim() })
-  if not res.ok then return lcAccountsError(res)
-  return { status: 200, json: lcGetRdStatus(ctx) }
+function lcPremiumListLibrary(cfg as Object, token as String) as Object
+  res = lcPremiumRequest(cfg, token, "/torrents/mylist?limit=1000", "GET")
+  if not res.ok or res.json = invalid then return []
+  if lcAaBool(res.json, "success", false) <> true then return []
+  data = lcAaGet(res.json, "data", [])
+  if Type(data) = "roArray" then return data
+  return []
+end function
+
+function lcGetPremiumLibrary(ctx as Object) as Object
+  cfg = lcPremiumConfig(ctx)
+  if cfg = invalid then return { status: 503, json: { error: "config-unavailable", items: [] } }
+  tok = lcPremiumKey(ctx)
+  if tok = "" then return { status: 409, json: { error: "not-configured", items: [] } }
+  return { status: 200, json: { items: lcPremiumListLibrary(cfg, tok) } }
+end function
+
+function lcPremiumTorrentInfo(cfg as Object, token as String, torrentId as String) as Dynamic
+  res = lcPremiumRequest(cfg, token, "/torrents/mylist?id=" + lcUrlEncode(torrentId), "GET")
+  if not res.ok or res.json = invalid then return invalid
+  if lcAaBool(res.json, "success", false) <> true then return invalid
+  data = lcAaGet(res.json, "data", invalid)
+  if data = invalid then return invalid
+  if Type(data) = "roArray"
+    if data.Count() > 0 then return data[0]
+    return invalid
+  end if
+  if GetInterface(data, "ifAssociativeArray") <> invalid then return data
+  return invalid
+end function
+
+function lcPremiumRequestDl(cfg as Object, token as String, torrentId as String, fileId as String) as String
+  path = "/torrents/requestdl?token=" + lcUrlEncode(token) + "&torrent_id=" + lcUrlEncode(torrentId) + "&file_id=" + lcUrlEncode(fileId)
+  res = lcPremiumRequest(cfg, token, path, "GET")
+  if not res.ok or res.json = invalid then return ""
+  if lcAaBool(res.json, "success", false) <> true then return ""
+  return lcAaText(res.json, "data", "").Trim()
+end function
+
+function lcPremiumCreateTorrent(cfg as Object, token as String, magnet as String) as Object
+  boundary = "----TVMPremiumBoundary7MA4YWxkTrZu0gW"
+  crlf = Chr(13) + Chr(10)
+  body = "--" + boundary + crlf
+  body = body + "Content-Disposition: form-data; name=""magnet""" + crlf + crlf + magnet + crlf
+  body = body + "--" + boundary + crlf
+  body = body + "Content-Disposition: form-data; name=""seed""" + crlf + crlf + "3" + crlf
+  body = body + "--" + boundary + crlf
+  body = body + "Content-Disposition: form-data; name=""allow_zip""" + crlf + crlf + "false" + crlf
+  body = body + "--" + boundary + "--" + crlf
+  return lcPremiumRequest(cfg, token, "/torrents/createtorrent", "POST", body, "multipart/form-data; boundary=" + boundary)
+end function
+
+function lcPickTorrentFile(files as Object, fileIdx as Dynamic) as Dynamic
+  if files = invalid or Type(files) <> "roArray" or files.Count() = 0 then return invalid
+  if fileIdx <> invalid
+    idxNum = Int(fileIdx)
+    if idxNum >= 0 and idxNum < files.Count() then return files[idxNum]
+  end if
+  bestVideo = invalid
+  bestVideoSize = -1.0#
+  bestAny = invalid
+  bestAnySize = -1.0#
+  for each f in files
+    fname = LCase(lcAaText(f, "short_name", lcAaText(f, "name", "")))
+    fsize = Val(asText(lcAaGet(f, "size", 0)))
+    if fsize > bestAnySize
+      bestAnySize = fsize : bestAny = f
+    end if
+    if Right(fname, 4) = ".mkv" or Right(fname, 4) = ".mp4" or Right(fname, 4) = ".m4v" or Right(fname, 5) = ".webm" or Right(fname, 4) = ".mov"
+      if fsize > bestVideoSize
+        bestVideoSize = fsize : bestVideo = f
+      end if
+    end if
+  end for
+  if bestVideo <> invalid then return bestVideo
+  return bestAny
 end function
 
 ' ---- Live TV (M3U + DW News test channel) ----
@@ -1420,59 +1638,66 @@ function lcPlayback(ctx as Object) as Object
     return { status: 404, json: { kind: "unavailable", reason: "empty" } }
   end if
 
-  info = lcRdTokenInfo(ctx)
+  info = lcPremiumKeyInfo(ctx)
   tok = info.token
+  cfg = lcPremiumConfig(ctx)
 
   ' Direct link
   if link <> ""
-    if tok <> "" and Instr(1, LCase(link), "real-debrid.com") > 0
-      unr = lcRdRequest(tok, "/unrestrict/link", "POST", "link=" + lcUrlEncode(link))
-      if unr.ok and unr.json <> invalid
-        dl = lcAaText(unr.json, "download", "")
-        if dl <> ""
-          return {
-            status: 200
-            json: {
-              kind: "stream"
-              url: dl
-              mimeType: lcAaText(unr.json, "mimeType", "video/mp4")
-              title: lcAaText(unr.json, "filename", title)
-              startAt: startAt
-            }
-          }
-        end if
-      end if
-    end if
-    return { status: 200, json: { kind: "stream", url: link, mimeType: "video/mp4", title: title, startAt: startAt } }
+    return { status: 200, json: { kind: "stream", url: link, mimeType: lcMimeFromPath(link), title: title, startAt: startAt } }
+  end if
+
+  if cfg = invalid
+    return { status: 503, json: { kind: "unavailable", reason: "config-unavailable" } }
   end if
 
   if tok = ""
     return { status: 409, json: { kind: "unavailable", reason: "not-configured" } }
   end if
 
-  st = lcValidateRdToken(info)
-  if lcAaText(st, "error") = "needs-auth"
+  st = lcValidatePremiumKey(ctx, info)
+  stErr = lcAaText(st, "error", "")
+  if stErr = "needs-auth"
     return { status: 409, json: { kind: "unavailable", reason: "needs-auth" } }
+  end if
+  if stErr = "expired"
+    return { status: 409, json: { kind: "unavailable", reason: "expired" } }
+  end if
+  if stErr = "rate-limited"
+    return { status: 429, json: { kind: "unavailable", reason: "rate-limited" } }
+  end if
+  if stErr = "config-unavailable"
+    return { status: 503, json: { kind: "unavailable", reason: "config-unavailable" } }
   end if
   prefs = lcExtrasPrefs(ctx)
   manual = lcAaInt(ctx.body, "quality", 0)
   if manual > 0 then prefs.quality = StrI(manual).Trim()
-  request = lcPlaybackSelection(ctx.body, tok, prefs, lcAaGet(ctx.body, "client", {}))
+  request = lcPlaybackSelection(ctx.body, tok, prefs, lcAaGet(ctx.body, "client", {}), cfg)
   versions = []
   requested = lcAaText(ctx.body, "versionId")
   for each row in request.rows
     versions.Push(row.version)
   end for
+  existingList = invalid
   tried = 0
   for each row in request.rows
     if tried >= 6 then exit for
     version = row.version
     if requested = "" or requested = version.id
       tried = tried + 1
-      hash = lcStreamHash(row.stream)
-      idx = invalid
-      if hash.index >= 0 then idx = hash.index
-      dl = lcResolveMagnetViaRd(tok, hash.hash, idx)
+      dl = invalid
+      streamUrl = lcAaText(row.stream, "url", "").Trim()
+      if streamUrl <> "" and lcIsResolvedPremiumLink(streamUrl, cfg.linkHosts)
+        dl = { download: streamUrl, mimeType: lcMimeFromPath(streamUrl) }
+      else
+        hash = lcStreamHash(row.stream)
+        if hash.hash <> ""
+          if existingList = invalid then existingList = lcPremiumListLibrary(cfg, tok)
+          idx = invalid
+          if hash.index >= 0 then idx = hash.index
+          dl = lcResolveMagnetViaPremium(cfg, tok, hash.hash, idx, existingList)
+        end if
+      end if
       if dl <> invalid
         audio = lcAaText(prefs, "audioLanguage", "eng")
         if audio = "original" then audio = request.original
@@ -1490,13 +1715,14 @@ end function
 
 function lcListVersions(ctx as Object) as Object
   id = lcAaText(ctx.query, "id")
-  token = lcRdToken(ctx)
-  if token = "" then return { status: 200, json: { versions: [], originalLanguage: invalid } }
+  cfg = lcPremiumConfig(ctx)
+  token = lcPremiumKey(ctx)
+  if cfg = invalid or token = "" then return { status: 200, json: { versions: [], originalLanguage: invalid } }
   if lcProfileLevel(ctx).maxAge < 18
     media = lcGetMedia(id.Split(":")[0])
     if media.status <> 200 or not lcAllowed(media.json, lcProfileLevel(ctx)) then return { status: 403, json: { error: "Title unavailable for this profile." } }
   end if
-  request = lcPlaybackSelection(ctx.query, token, lcExtrasPrefs(ctx), { maxHeight: lcScreenHeight(), player: "roku" })
+  request = lcPlaybackSelection(ctx.query, token, lcExtrasPrefs(ctx), { maxHeight: lcScreenHeight(), player: "roku" }, cfg)
   versions = []
   for each row in request.rows
     versions.Push(row.version)
@@ -1546,11 +1772,12 @@ function lcEpisodeRuntimeText(meta as Object, season as Integer, episode as Inte
   return ""
 end function
 
-function lcPlaybackSelection(args as Object, token as String, prefs as Object, client as Object) as Object
+function lcPlaybackSelection(args as Object, token as String, prefs as Object, client as Object, cfg as Dynamic) as Object
   id = lcAaText(args, "id")
   parts = id.Split(":")
   imdb = parts[0]
   empty = { rows: [], original: "" }
+  if cfg = invalid or lcAaText(cfg, "torrentio", "") = "" then return empty
   if not CreateObject("roRegex", "^tt[0-9]{5,12}$", "").IsMatch(imdb) then return empty
   season = lcAaInt(args, "season", -1)
   episode = lcAaInt(args, "episode", -1)
@@ -1573,8 +1800,7 @@ function lcPlaybackSelection(args as Object, token as String, prefs as Object, c
   end if
   path = "/stream/movie/" + imdb + ".json"
   if season >= 0 and episode >= 0 then path = "/stream/series/" + imdb + ":" + StrI(season).Trim() + ":" + StrI(episode).Trim() + ".json"
-  ' VOD copies are un-restricted into the original RD download in lcPlayback.
-  result = lcHttp("https://torrentio.strem.fun/realdebrid=" + lcUrlEncode(token) + path, "GET", "", {}, 12000)
+  result = lcHttp("https://torrentio.strem.fun/" + lcUrlEncode(cfg.torrentio) + "=" + lcUrlEncode(token) + path, "GET", "", {}, 12000)
   if not result.ok then return empty
   streams = lcAaGet(result.json, "streams", [])
   if Type(streams) <> "roArray" or streams.Count() = 0 then return empty
@@ -1587,64 +1813,58 @@ function lcPlaybackSelection(args as Object, token as String, prefs as Object, c
   return { rows: lcRankVersions(streams, original, runtime, prefs, client), original: original }
 end function
 
-function lcResolveMagnetViaRd(token as String, infoHash as String, fileIdx as Dynamic) as Object
-  magnet = "magnet:?xt=urn:btih:" + infoHash
-  addRes = lcRdRequest(token, "/torrents/addMagnet", "POST", "magnet=" + lcUrlEncode(magnet))
-  if not addRes.ok or addRes.json = invalid then return invalid
-  tid = lcAaText(addRes.json, "id", "")
-  if tid = "" then return invalid
+function lcResolveMagnetViaPremium(cfg as Object, token as String, infoHash as String, fileIdx as Dynamic, existingList = invalid as Dynamic) as Dynamic
+  if cfg = invalid or token = "" or infoHash = "" then return invalid
+  targetHash = LCase(infoHash.Trim())
+  torrent = invalid
 
-  links = []
-  for attempt = 1 to 6
-    infoRes = lcRdRequest(token, "/torrents/info/" + tid, "GET")
-    if infoRes.ok and infoRes.json <> invalid
-      st = lcAaText(infoRes.json, "status", "")
-      if st = "waiting_files_selection"
-        sel = ""
-        files = lcAaGet(infoRes.json, "files", [])
-        if fileIdx <> invalid
-          idxNum = Int(fileIdx)
-          if Type(files) = "roArray" and idxNum >= 0 and idxNum < files.Count()
-            sel = StrI(lcAaInt(files[idxNum], "id", 1)).Trim()
-          end if
+  if existingList <> invalid and Type(existingList) = "roArray"
+    for each item in existingList
+      if LCase(lcAaText(item, "hash", "")) = targetHash
+        files = lcAaGet(item, "files", [])
+        if (lcAaBool(item, "download_finished", false) or Val(asText(lcAaGet(item, "progress", 0))) >= 1.0) and Type(files) = "roArray" and files.Count() > 0
+          torrent = item
+          exit for
         end if
-        if sel = "" and Type(files) = "roArray"
-          largest = 0
-          for each file in files
-            path = LCase(lcAaText(file, "path"))
-            size = lcAaGet(file, "bytes", 0)
-            if size > largest and (Right(path, 4) = ".mkv" or Right(path, 4) = ".mp4" or Right(path, 4) = ".m4v")
-              largest = size : sel = StrI(lcAaInt(file, "id")).Trim()
-            end if
-          end for
-        end if
-        if sel = "" then exit for
-        lcRdRequest(token, "/torrents/selectFiles/" + tid, "POST", "files=" + lcUrlEncode(sel))
-      else if st = "downloaded"
-        links = lcAaGet(infoRes.json, "links", [])
-        if Type(links) = "roArray" and links.Count() > 0 then exit for
-      else if st = "error" or st = "virus" or st = "dead"
-        exit for
       end if
-    end if
-    sleep(400)
-  end for
-
-  if Type(links) <> "roArray" or links.Count() = 0
-    lcRdRequest(token, "/torrents/delete/" + tid, "DELETE")
-    return invalid
+    end for
   end if
 
-  linkToUse = ""
-  if Type(links[0]) = "String" or Type(links[0]) = "roString" then linkToUse = links[0]
-  if linkToUse = "" then return invalid
+  if torrent = invalid
+    magnet = "magnet:?xt=urn:btih:" + targetHash
+    addRes = lcPremiumCreateTorrent(cfg, token, magnet)
+    if not addRes.ok or addRes.json = invalid then return invalid
+    if lcAaBool(addRes.json, "success", false) <> true then return invalid
+    data = lcAaGet(addRes.json, "data", {})
+    tid = lcAaText(data, "torrent_id", lcAaText(data, "id", ""))
+    if tid = "" then return invalid
 
-  unr = lcRdRequest(token, "/unrestrict/link", "POST", "link=" + lcUrlEncode(linkToUse))
-  if not unr.ok or unr.json = invalid then return invalid
-  dl = lcAaText(unr.json, "download", "")
+    for attempt = 1 to 6
+      info = lcPremiumTorrentInfo(cfg, token, tid)
+      if info <> invalid
+        files = lcAaGet(info, "files", [])
+        if (lcAaBool(info, "download_finished", false) or Val(asText(lcAaGet(info, "progress", 0))) >= 1.0) and Type(files) = "roArray" and files.Count() > 0
+          torrent = info
+          exit for
+        end if
+      end if
+      sleep(400)
+    end for
+  end if
+
+  if torrent = invalid then return invalid
+  tid = lcAaText(torrent, "id", "")
+  files = lcAaGet(torrent, "files", [])
+  chosen = lcPickTorrentFile(files, fileIdx)
+  if tid = "" or chosen = invalid then return invalid
+  fid = lcAaText(chosen, "id", "")
+  if fid = "" then return invalid
+
+  dl = lcPremiumRequestDl(cfg, token, tid, fid)
   if dl = "" then return invalid
+  fname = lcAaText(chosen, "short_name", lcAaText(chosen, "name", dl))
   return {
     download: dl
-    mimeType: lcAaText(unr.json, "mimeType", "video/mp4")
+    mimeType: lcMimeFromPath(fname)
   }
 end function

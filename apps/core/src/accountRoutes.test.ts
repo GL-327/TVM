@@ -107,7 +107,7 @@ describe('remote account HTTP compatibility', () => {
     expect((await post('note', { note: 'private note' })).body.note).toBe('private note');
     expect((await post('verify', { verified: true })).body.emailVerified).toBe(true);
     const rd = await post('rd', { token: 'fixture-rd-secret' });
-    expect(rd.body).toMatchObject({ rdKey: true, rdKeyHint: '\u2022'.repeat(4) });
+    expect(rd.status).toBe(410);
     expect(JSON.stringify(rd.body)).not.toContain('fixture-rd-secret');
     expect((await post('suspend', { suspended: true })).body.suspended).toBe(true);
     expect((await f.call(`/api/admin/accounts/${f.member.id}/clear-sync`, { token: 'admin-session', body: {} })).status).toBe(200);
@@ -135,14 +135,14 @@ describe('remote account HTTP compatibility', () => {
     expect((await f.install()).status).toBe(403);
     expect(f.accounts.hasAdminKey()).toBe(false);
   });
-  it('saves every signed-in user RD key on the service and never creates a device token file', async () => {
+  it('returns 410 for own-key and admin set-key routes and never creates a device token file', async () => {
     const f = await boot(); f.member.status = 'active';
-    expect((await f.call('/api/rd/token', { method: 'PUT', token: 'member-session', body: { token: 'fixture-rd-secret' } })).body.source).toBe('account');
-    expect(f.rd.get(f.member.id)).toBe('fixture-rd-secret');
-    expect((await f.call('/api/rd/token', { method: 'PUT', token: 'admin-session', body: { token: 'owner-rd-secret' } })).status).toBe(200);
-    expect(f.rd.get(f.owner.id)).toBe('owner-rd-secret');
-    expect((await f.call('/api/rd/token', { method: 'PUT', body: { token: 'anonymous-key' } })).status).toBe(401);
-    expect((await f.call('/api/rd/token', { method: 'PUT', token: 'member-session', body: { token: '' } })).body.source).toBeNull();
+    await f.install();
+    expect((await f.call('/api/premium/token', { method: 'PUT', token: 'member-session', body: { token: 'fixture-key' } })).status).toBe(410);
+    expect((await f.call('/api/premium/token', { method: 'POST', token: 'member-session', body: { token: 'fixture-key' } })).status).toBe(410);
+    expect((await f.call('/api/rd/token', { method: 'PUT', token: 'member-session', body: { token: 'fixture-key' } })).status).toBe(410);
+    expect((await f.call('/api/admin/accounts/premium', { method: 'POST', token: 'admin-session', body: { id: f.member.id, token: 'fixture-key' } })).status).toBe(410);
+    expect((await f.call('/api/admin/accounts/rd', { method: 'POST', token: 'admin-session', body: { id: f.member.id, token: 'fixture-key' } })).status).toBe(410);
     expect(await readdir(join(f.dataDir, 'secrets')).catch(() => [])).not.toContain('rd-token');
   });
   it('preserves service rate limits and hides upstream response text', async () => {
@@ -152,26 +152,35 @@ describe('remote account HTTP compatibility', () => {
     expect(result.status).toBe(429); expect(result.headers.get('retry-after')).toBe('900');
     expect(result.body).toEqual({ error: 'rate_limited' });
   });
-  it('uses the remote cached token in the real RD provider, including after rotation and clear', async () => {
+  it('uses the remote key from /v1/me/premium-key without exposing email, plan, or expiry', async () => {
     const realFetch = globalThis.fetch;
-    const rdTokens: Array<string | null> = [];
+    const premiumTokens: Array<string | null> = [];
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
-      if (String(input).startsWith('https://api.real-debrid.com/')) {
-        rdTokens.push(new Headers(init?.headers).get('authorization'));
-        return Response.json({ username: 'Ada', premium: 1 });
+      if (String(input).startsWith('https://api.premium.test/v1/api/')) {
+        premiumTokens.push(new Headers(init?.headers).get('authorization'));
+        return Response.json({
+          success: true,
+          error: null,
+          detail: 'ok',
+          data: { email: 'owner@example.com', plan: 2, is_subscribed: true, premium_expires_at: '2099-01-01T00:00:00.000Z' },
+        });
       }
       return realFetch(input, init);
     }));
     const f = await boot(false, true); f.member.status = 'active'; f.member.hasRdToken = true;
-    f.rd.set(f.member.id, 'remote-rd-first');
+    f.rd.set(f.member.id, 'remote-shared-key');
+    expect((await f.call('/api/premium/status', { token: 'member-session' })).body)
+      .toMatchObject({ configured: true, username: null, premium: true, expiresAt: null, plan: null, source: 'shared', error: null });
     expect((await f.call('/api/rd/status', { token: 'member-session' })).body)
-      .toMatchObject({ configured: true, username: 'Ada', source: 'account' });
+      .toMatchObject({ configured: true, username: null, premium: true, expiresAt: null, plan: null, source: 'shared', error: null });
+    expect((await f.call('/api/premium/configured', { token: 'member-session' })).body).toEqual({ configured: true });
     expect((await f.call('/api/rd/configured', { token: 'member-session' })).body).toEqual({ configured: true });
-    await f.call('/api/rd/token', { method: 'PUT', token: 'member-session', body: { token: 'remote-rd-next' } });
-    expect(rdTokens).toEqual(['Bearer remote-rd-first', 'Bearer remote-rd-next']);
-    expect((await f.call('/api/rd/token', { method: 'PUT', token: 'member-session', body: { token: '' } })).body)
-      .toMatchObject({ configured: false, source: null });
-    expect((await f.call('/api/rd/status')).body).toMatchObject({ configured: false, source: null });
+    expect(premiumTokens).toEqual(['Bearer remote-shared-key']);
+    // When service returns null, status reports off (configured: false, source: null)
+    f.rd.delete(f.member.id);
+    expect((await f.call('/api/premium/status?fresh=1', { token: 'member-session' })).body)
+      .toMatchObject({ configured: false, premium: false, source: null, error: null });
+    expect((await f.call('/api/premium/status')).body).toMatchObject({ configured: false, source: null });
   });
   it('uses remote sessions for Hub identity and refuses to mint a local delegated session', async () => {
     const f = await boot();

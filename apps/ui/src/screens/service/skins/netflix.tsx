@@ -311,7 +311,7 @@ export function netflixFallbackHub(): AppHubPayload {
     layout: 'netflix',
     wordmark: 'NETFLIX',
     logo: '/apps/netflix.svg',
-    disclaimer: 'Not the licensed Netflix app. Playback uses TVM Stream / Real-Debrid.',
+    disclaimer: 'Not the licensed Netflix app. Playback uses TVM Stream / TVM Premium.',
     hero: lead === undefined ? null : toMediaItem(lead),
     continueWatching: [],
     rails: [

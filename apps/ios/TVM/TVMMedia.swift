@@ -3,11 +3,11 @@ import Foundation
 final class TVMMedia {
     private let store: TVMStore
     private let catalog: TVMCatalog
-    private let rd: TVMRealDebrid
+    private let premium: TVMPremium
     private let plans: TVMPlans
     private let content: TVMContent
     let pinGuard: TVMPinGuard
-    private var libraryCache: (at: Date, torrents: [RdTorrent], downloads: [RdDownload], items: [MediaItem])?
+    private var libraryCache: (at: Date, torrents: [PremiumTorrent], items: [MediaItem])?
     private let lock = NSLock()
     private let webhook: TVMWebhook
 
@@ -22,7 +22,7 @@ final class TVMMedia {
         guard payload["kind"] as? String == "stream", payload["isLive"] as? Bool != true else { return payload }
         var reply = payload
         let filename = payload["filename"] as? String ?? ""
-        let stream = RdStream(url: payload["url"] as? String ?? "", title: filename, name: "", infoHash: nil, fileIdx: nil, quality: 0, cached: true, phoneHint: false, details: filename)
+        let stream = PremiumStream(url: payload["url"] as? String ?? "", title: filename, name: "", infoHash: nil, fileIdx: nil, quality: 0, cached: true, phoneHint: false, details: filename)
         let version = TVMVersions.describeVersion(stream, seconds: nil)
         if reply["version"] == nil { reply["version"] = version.json() }
         if reply["originalLanguage"] == nil { reply["originalLanguage"] = NSNull() }
@@ -33,7 +33,7 @@ final class TVMMedia {
     private func directPlayback(_ result: (Int, [String: Any]), download: TVMDownloadPrefs?, client: PlaybackClient?, screenHeight: Int?, maxHeight: Int?) -> (Int, [String: Any]) {
         guard result.0 == 200, download == nil else { return result }
         let filename = result.1["filename"] as? String ?? "", url = result.1["url"] as? String ?? ""
-        let stream = RdStream(url: url, title: filename, name: "", infoHash: nil, fileIdx: nil, quality: 0, cached: true, phoneHint: false, details: filename)
+        let stream = PremiumStream(url: url, title: filename, name: "", infoHash: nil, fileIdx: nil, quality: 0, cached: true, phoneHint: false, details: filename)
         let version = TVMVersions.describeVersion(stream, seconds: nil)
         let height = min(capFor(download: nil, screenHeight: screenHeight, maxHeight: maxHeight), TVMVersions.qualityCap(TVMPrefs.load(store).quality))
         guard (version.height ?? 1080) <= height,
@@ -49,7 +49,7 @@ final class TVMMedia {
     init(
         store: TVMStore,
         catalog: TVMCatalog,
-        rd: TVMRealDebrid,
+        premium: TVMPremium,
         plans: TVMPlans,
         content: TVMContent? = nil,
         pinGuard: TVMPinGuard = TVMPinGuard(),
@@ -58,7 +58,7 @@ final class TVMMedia {
         self.store = store
         self.webhook = webhook ?? TVMWebhook(readPrefs: { TVMPrefs.load(store) })
         self.catalog = catalog
-        self.rd = rd
+        self.premium = premium
         self.plans = plans
         self.content = content ?? TVMContent(store: store, enableRefresh: false)
         self.pinGuard = pinGuard
@@ -331,21 +331,23 @@ final class TVMMedia {
         store.rememberMedia([copy], profileId: profile)
     }
 
-    func status() async -> RdStatus { await rd.status() }
-
-    func setToken(_ token: String) async throws -> RdStatus {
-        lock.lock()
-        libraryCache = nil
-        lock.unlock()
-        return try await rd.setToken(token)
-    }
+    func status() async -> PremiumStatus { await premium.status() }
 
     func home() async -> [String: Any] {
-        var status = await rd.status()
+        var status = await premium.status()
         var library: [MediaItem] = []
         do { library = try await loadLibrary() }
         catch {
-            status.error = (error as? RdClientError) == .needsAuth ? "needs-auth" : "unreachable"
+            if let err = error as? PremiumClientError {
+                switch err {
+                case .needsAuth: status.error = "needs-auth"
+                case .rateLimited: status.error = "rate-limited"
+                case .noConfig: status.error = "no-config"
+                default: status.error = "unreachable"
+                }
+            } else {
+                status.error = "unreachable"
+            }
             lock.lock()
             library = libraryCache?.items ?? []
             lock.unlock()
@@ -420,8 +422,11 @@ final class TVMMedia {
             ?? catalogItems.first
             ?? library.first { TVMTitle.isDisplayTitle($0.title) }
             ?? library.first
+        var statusJSON = status.json()
+        statusJSON["source"] = status.configured ? "shared" : NSNull()
         return [
-            "rd": status.json(),
+            "premium": statusJSON,
+            "rd": statusJSON,
             "featured": JSONValue.orNull(featured?.json()),
             "library": library.prefix(400).map { $0.json() },
             "continueWatching": continueWatching.map { $0.json() },
@@ -553,7 +558,7 @@ final class TVMMedia {
         let reason = result.1["reason"] as? String ?? ""
         let message: String
         switch reason {
-        case "not-configured", "needs-auth": message = "Connect Real-Debrid in Settings to download."
+        case "not-configured", "needs-auth": message = "TVM Premium is off for this account."
         case "mobile-plan-required": message = "Your plan does not include this phone."
         case "hours-cap": message = "This month's viewing hours are used up."
         default: message = language == "original" ? "No downloadable copy was found." : "No copy in that language was found."
@@ -568,19 +573,19 @@ final class TVMMedia {
     }
 
     func versions(id: String, season: Int?, episode: Int?) async -> [String: Any] {
-        guard let token = rd.tokenValue(), let imdb = await resolveImdb(id: id, title: nil) else { return ["originalLanguage": NSNull(), "versions": [Any]()] }
+        guard let token = premium.tokenValue(), let imdb = await resolveImdb(id: id, title: nil) else { return ["originalLanguage": NSNull(), "versions": [Any]()] }
         let parsed = TVMTitle.parsePlayId(id), extra = TVMTitle.seasonEpisode(from: id)
         let meta = await catalog.meta(imdb)
         let s = season ?? parsed?.season ?? extra?.season ?? (meta?.item.kind == "series" ? meta?.children.first?.season : nil)
         let e = episode ?? parsed?.episode ?? extra?.episode ?? (meta?.item.kind == "series" ? meta?.children.first?.episode : nil)
-        let streams = await rd.torrentioStreams(token: token, imdb: imdb, season: s, episode: e)
+        let streams = (try? await premium.torrentioStreams(token: token, imdb: imdb, season: s, episode: e)) ?? []
         let original = await catalog.originalLanguageFor(meta)
         let ranked = TVMVersions.rankForPhone(playableSources(streams, season: s, episode: e), prefs: TVMPrefs.load(store), originalLanguage: original,
                                               runtime: TVMVersions.runtimeSeconds(meta?.item.runtime), maxHeight: capFor(download: nil, screenHeight: nil, maxHeight: nil))
         return ["originalLanguage": JSONValue.orNull(original), "versions": ranked.map { $0.version.json() }]
     }
 
-    private func playableSources(_ streams: [RdStream], season: Int?, episode: Int?) -> [RdStream] {
+    private func playableSources(_ streams: [PremiumStream], season: Int?, episode: Int?) -> [PremiumStream] {
         streams.filter { TVMEpisodeMatch.fit(TVMEpisodeMatch.sourceFile($0.details.isEmpty ? $0.title : $0.details), season: season, episode: episode) != .wrong }
     }
 
@@ -608,7 +613,7 @@ final class TVMMedia {
         if versionId == nil, let link, !link.trimmingCharacters(in: .whitespaces).isEmpty {
             return directPlayback(await playFromLink(link, mediaId: id), download: download, client: client, screenHeight: screenHeight, maxHeight: maxHeight)
         }
-        if versionId == nil, let id, id.hasPrefix("rd:") {
+        if versionId == nil, let id, id.hasPrefix("pm:t:") {
             if let owned = await resolveOwnedLink(id) { return directPlayback(await playFromLink(owned, mediaId: id), download: download, client: client, screenHeight: screenHeight, maxHeight: maxHeight) }
             return (409, ["kind": "unavailable", "reason": "not-in-library"])
         }
@@ -621,7 +626,7 @@ final class TVMMedia {
             if result.0 == 200 && (download == nil || downloadable(result, download!)) {
                 let filename = result.1["filename"] as? String ?? ""
                 let cap = capFor(download: download, screenHeight: screenHeight, maxHeight: maxHeight)
-                if filename.isEmpty || rd.streamHeight(filename) <= cap {
+                if filename.isEmpty || premium.streamHeight(filename) <= cap {
                     return result
                 }
                 libraryCopy = result
@@ -696,7 +701,7 @@ final class TVMMedia {
             "layout": spec["layout"] ?? "hub",
             "wordmark": spec["wordmark"] ?? spec["name"] ?? id,
             "logo": spec["icon"] ?? "",
-            "disclaimer": "Not the licensed \(spec["name"] ?? id) app. Playback uses TVM Stream / Real-Debrid.",
+            "disclaimer": "Not the licensed \(spec["name"] ?? id) app. Playback uses TVM Stream / TVM Premium.",
             "hero": JSONValue.orNull(hero?.json()),
             "continueWatching": [],
             "rails": [
@@ -849,7 +854,7 @@ final class TVMMedia {
         store.clearCacheFiles()
     }
 
-    /// A different Real-Debrid key is in use; its library is not this one.
+    /// A different TVM Premium key is in use; its library is not this one.
     func forgetLibrary() {
         lock.lock()
         libraryCache = nil
@@ -867,40 +872,31 @@ final class TVMMedia {
     ]
 
     private func probeAuth() async -> [String: Any]? {
-        if !rd.configured() { return ["kind": "unavailable", "reason": "not-configured"] }
-        let status = await rd.status()
+        if !premium.configured() { return ["kind": "unavailable", "reason": "not-configured"] }
+        let status = await premium.status()
+        if status.error == "no-config" { return ["kind": "unavailable", "reason": "no-config"] }
+        if status.error == "rate-limited" { return ["kind": "unavailable", "reason": "rate-limited"] }
         if status.error == "needs-auth" { return ["kind": "unavailable", "reason": "needs-auth"] }
-        if status.error == nil && !status.premium {
-            return ["kind": "unavailable", "reason": "needs-auth"]
+        if status.error == "expired" || (status.error == nil && !status.premium) {
+            return ["kind": "unavailable", "reason": "expired"]
         }
         return nil
     }
 
     private func playFromLink(_ link: String, mediaId: String?) async -> (Int, [String: Any]) {
-        do {
-            let progress = mediaId.flatMap { store.progress(for: activeProfile())[$0] }
-            let startAt = TVMTitle.resumePosition(progress)
-            var playURL = link
-            var filename = URL(string: link)?.lastPathComponent ?? "stream"
-            var mime = "application/octet-stream"
-            if rd.needsUnrestrict(link) {
-                let unrestricted = try await rd.unrestrict(link: link)
-                playURL = unrestricted.download
-                filename = unrestricted.filename
-                mime = unrestricted.mimeType ?? mime
-            }
-            if playURL.range(of: #"\.m3u8(\?|$)"#, options: .regularExpression) != nil {
-                return streamReply(url: playURL, title: TVMTitle.parseFilename(filename).title, filename: filename, mime: "application/vnd.apple.mpegurl", transport: "hls", startAt: startAt)
-            }
-            if TVMPlayback.nativeCanOpen(playURL) {
-                return streamReply(url: playURL, title: TVMTitle.parseFilename(filename).title, filename: filename, mime: mime, transport: "file", startAt: startAt)
-            }
-            return (409, ["kind": "unavailable", "reason": "unsupported"])
-        } catch let error as RdClientError where error == .needsAuth || error == .notConfigured {
-            return (409, ["kind": "unavailable", "reason": "needs-auth"])
-        } catch {
-            return (409, ["kind": "unavailable", "reason": "unsupported"])
+        let progress = mediaId.flatMap { store.progress(for: activeProfile())[$0] }
+        let startAt = TVMTitle.resumePosition(progress)
+        let playURL = link
+        let lastPath = URL(string: link)?.lastPathComponent ?? ""
+        let filename = lastPath.isEmpty ? "stream" : lastPath
+        let mime = "application/octet-stream"
+        if playURL.range(of: #"\.m3u8(\?|$)"#, options: .regularExpression) != nil {
+            return streamReply(url: playURL, title: TVMTitle.parseFilename(filename).title, filename: filename, mime: "application/vnd.apple.mpegurl", transport: "hls", startAt: startAt)
         }
+        if TVMPlayback.nativeCanOpen(playURL) && (premium.isDirectLink(playURL) || !premium.isTorrentioHost(playURL)) {
+            return streamReply(url: playURL, title: TVMTitle.parseFilename(filename).title, filename: filename, mime: mime, transport: "file", startAt: startAt)
+        }
+        return (409, ["kind": "unavailable", "reason": "unsupported"])
     }
 
     private func resolveImdb(id: String?, title: String?) async -> String? {
@@ -928,7 +924,7 @@ final class TVMMedia {
     private func downloadable(_ result: (Int, [String: Any]), _ download: TVMDownloadPrefs) -> Bool {
         guard result.0 == 200, result.1["transport"] as? String != "hls" else { return false }
         let name = result.1["filename"] as? String ?? ""
-        return TVMLanguage.ok(name, language: download.language) && rd.streamHeight(name) <= min(download.maxHeight, plans.maxHeight())
+        return TVMLanguage.ok(name, language: download.language) && premium.streamHeight(name) <= min(download.maxHeight, plans.maxHeight())
     }
 
     private func capFor(download: TVMDownloadPrefs?, screenHeight: Int?, maxHeight: Int?) -> Int {
@@ -952,7 +948,7 @@ final class TVMMedia {
         versionId: String? = nil,
         client: PlaybackClient? = nil
     ) async -> (Int, [String: Any]) {
-        guard let token = rd.tokenValue() else {
+        guard let token = premium.tokenValue() else {
             return (409, ["kind": "unavailable", "reason": "not-configured"])
         }
         guard TVMTitle.extractImdb(imdb) != nil else {
@@ -968,7 +964,14 @@ final class TVMMedia {
                 episodeNo = episodeNo ?? meta.children.first?.episode
             }
         }
-        let streams = await rd.torrentioStreams(token: token, imdb: imdb, season: seasonNo, episode: episodeNo)
+        let streams: [PremiumStream]
+        do {
+            streams = try await premium.torrentioStreams(token: token, imdb: imdb, season: seasonNo, episode: episodeNo)
+        } catch PremiumClientError.noConfig {
+            return (409, ["kind": "unavailable", "reason": "no-config"])
+        } catch {
+            streams = []
+        }
         if streams.isEmpty {
             if download != nil, versionId == nil, let catalogTitle,
                let matched = await findLibraryPlayback(catalogTitle, season: seasonNo, episode: episodeNo),
@@ -994,7 +997,7 @@ final class TVMMedia {
             ranked = Array(TVMVersions.rankForPhone(proper, prefs: prefs, originalLanguage: original, runtime: runtime, maxHeight: height, client: client)
                 .filter { versionId == nil || $0.version.id == versionId }.prefix(8))
         } else {
-            ranked = proper.filter { rd.streamHeight("\($0.name) \($0.title)") <= height }.prefix(8).map { RankedVersion(stream: $0, version: TVMVersions.describeVersion($0, seconds: runtime)) }
+            ranked = proper.filter { premium.streamHeight("\($0.name) \($0.title)") <= height }.prefix(8).map { RankedVersion(stream: $0, version: TVMVersions.describeVersion($0, seconds: runtime)) }
         }
         func selected(_ result: (Int, [String: Any]), _ row: RankedVersion) -> (Int, [String: Any]) {
             var payload = result.1
@@ -1006,7 +1009,7 @@ final class TVMMedia {
         func safeFile(_ result: (Int, [String: Any])) -> Bool {
             let filename = result.1["filename"] as? String ?? ""
             let url = result.1["url"] as? String ?? ""
-            let stream = RdStream(url: url, title: filename, name: "", infoHash: nil, fileIdx: nil, quality: 0, cached: true, phoneHint: false, details: filename)
+            let stream = PremiumStream(url: url, title: filename, name: "", infoHash: nil, fileIdx: nil, quality: 0, cached: true, phoneHint: false, details: filename)
             let version = TVMVersions.describeVersion(stream, seconds: runtime)
             // The iPhone plays through VLC (TVMVideoEngine), so MKV and other
             // containers AVPlayer refuses are fine here. Filtering them out
@@ -1018,8 +1021,8 @@ final class TVMMedia {
         for row in ranked {
             let stream = row.stream
             if !stream.url.isEmpty {
-                let resolved = await rd.resolveRedirect(stream.url)
-                if let resolved, !rd.isTorrentioHost(resolved) {
+                let resolved = await premium.resolveRedirect(stream.url)
+                if let resolved, !premium.isTorrentioHost(resolved) {
                     let result = await playFromLink(resolved, mediaId: mediaId ?? imdb)
                     if result.0 == 200 && !rightFile(result, season: seasonNo, episode: episodeNo) { continue }
                     if result.0 == 200, download != nil, result.1["transport"] as? String == "hls" { continue }
@@ -1047,39 +1050,30 @@ final class TVMMedia {
     }
 
     /// One file of a torrent: the episode (or film) asked for, never the whole
-    /// torrent and its first file (TVMEpisodeMatch). A torrent with no file
-    /// that fits is removed again, so it does not linger in the library.
+    /// torrent and its first file (TVMEpisodeMatch).
     private func playFromMagnet(_ hash: String, mediaId: String?, season: Int?, episode: Int?, fileIdx: Int?) async -> (Int, [String: Any]) {
-        var added: String?
         do {
-            let torrentId = try await rd.addMagnet(hash)
-            added = torrentId
-            var info = try await rd.torrentInfo(torrentId)
-            // A new magnet lists its files once Real-Debrid has read it.
-            for _ in 0..<6 where info.files.isEmpty {
-                try await Task.sleep(nanoseconds: 500_000_000)
-                info = try await rd.torrentInfo(torrentId)
-            }
-            guard let picked = TVMEpisodeMatch.pickFile(info.files.map { TVMEpisodeMatch.File(id: $0.id, path: $0.path, bytes: $0.bytes) },
-                                                       season: season, episode: episode, fileIdx: fileIdx) else {
-                try? await rd.deleteTorrent(torrentId)
+            let torrentId = try await premium.createTorrent(hash)
+            let info = try await premium.waitForTorrentReady(torrentId)
+            guard let picked = TVMEpisodeMatch.pickFile(
+                info.files.map { TVMEpisodeMatch.File(id: $0.id, path: $0.name, bytes: $0.size) },
+                season: season, episode: episode, fileIdx: fileIdx
+            ) else {
                 return (409, ["kind": "unavailable", "reason": "empty"])
             }
-            try? await rd.selectTorrentFiles(torrentId, files: String(picked.id))
-            let links = try await rd.waitForTorrentLinks(torrentId, files: String(picked.id))
-            var last = ["kind": "unavailable", "reason": "empty"] as [String: Any]
-            for link in links.prefix(6) {
-                let result = await playFromLink(link, mediaId: mediaId)
-                if result.0 == 200 && !rightFile(result, season: season, episode: episode) { continue }
-                if result.0 == 200 { return result }
-                last = result.1
-                if last["reason"] as? String == "needs-auth" { return result }
+            let url = try await premium.requestDownload(torrentId: torrentId, fileId: picked.id)
+            let result = await playFromLink(url, mediaId: mediaId)
+            if result.0 == 200 && !rightFile(result, season: season, episode: episode) {
+                return (409, ["kind": "unavailable", "reason": "empty"])
             }
-            return (409, last)
-        } catch let error as RdClientError where error == .needsAuth || error == .notConfigured {
+            return result
+        } catch let error as PremiumClientError where error == .needsAuth || error == .notConfigured {
             return (409, ["kind": "unavailable", "reason": "needs-auth"])
+        } catch PremiumClientError.noConfig {
+            return (409, ["kind": "unavailable", "reason": "no-config"])
+        } catch PremiumClientError.rateLimited {
+            return (409, ["kind": "unavailable", "reason": "rate-limited"])
         } catch {
-            if let added { try? await rd.deleteTorrent(added) }
             return (409, ["kind": "unavailable", "reason": "empty"])
         }
     }
@@ -1105,7 +1099,7 @@ final class TVMMedia {
     }
 
     private func loadLibrary() async throws -> [MediaItem] {
-        if !rd.configured() { return [] }
+        if !premium.configured() { return [] }
         lock.lock()
         if let libraryCache, Date().timeIntervalSince(libraryCache.at) < 45 {
             let items = libraryCache.items
@@ -1113,13 +1107,9 @@ final class TVMMedia {
             return items
         }
         lock.unlock()
-        let downloads: [RdDownload]
-        let torrents: [RdTorrent]
+        let torrents: [PremiumTorrent]
         do {
-            // Avoid nested async-let stack teardown crashes on the Xcode 16
-            // concurrency runtime. Each request still uses async URLSession.
-            downloads = try await rd.downloads()
-            torrents = try await rd.torrents()
+            torrents = try await premium.torrents()
         } catch {
             lock.lock()
             if let libraryCache {
@@ -1132,42 +1122,40 @@ final class TVMMedia {
         }
         var items: [MediaItem] = []
         for torrent in torrents {
-            let ready = torrent.status == "downloaded" || torrent.progress == 100
-            guard ready, !torrent.links.isEmpty,
-                  var item = TVMTitle.itemFromName(id: "rd:t:\(torrent.id):0", filename: torrent.filename) else { continue }
-            if TVMTitle.looksLikePack(title: item.title, filename: torrent.filename) || torrent.links.count > 1 {
+            let ready = torrent.downloadFinished || torrent.progress >= 1.0
+            guard ready, !torrent.files.isEmpty else { continue }
+            let videos = torrent.files.filter { TVMEpisodeMatch.isVideo($0.name) }
+            let primary = videos.max(by: { $0.size < $1.size }) ?? torrent.files[0]
+            guard var item = TVMTitle.itemFromName(id: "pm:t:\(torrent.id):\(primary.id)", filename: torrent.name) else { continue }
+            if TVMTitle.looksLikePack(title: item.title, filename: torrent.name) || videos.count > 1 {
                 item.kind = "series"
                 item.season = nil
                 item.episode = nil
             }
             items.append(item)
         }
-        for download in downloads {
-            if let item = TVMTitle.itemFromName(id: "rd:d:\(download.id)", filename: download.filename, mimeType: download.mimeType) {
-                items.append(item)
-            }
-        }
         lock.lock()
-        libraryCache = (Date(), torrents, downloads, items)
+        libraryCache = (Date(), torrents, items)
         lock.unlock()
         return items
     }
 
     private func loadChildren(_ id: String) async throws -> [MediaItem] {
-        guard id.hasPrefix("rd:t:") else { return [] }
-        let torrentId = torrentIdFrom(id)
-        let info = try await rd.torrentInfo(torrentId)
-        let selected = info.files.filter { $0.selected == 1 }
+        guard id.hasPrefix("pm:t:"), let torrentId = torrentIdFrom(id),
+              let info = try await premium.torrentInfo(torrentId) else { return [] }
+        let videoFiles = info.files.filter { TVMEpisodeMatch.isVideo($0.name) }
+        let selected = videoFiles.isEmpty ? info.files : videoFiles
         let progress = store.progress(for: activeProfile())
         return selected.enumerated().compactMap { index, file -> MediaItem? in
-            let name = TVMTitle.fileName(from: file.path)
+            let name = TVMTitle.fileName(from: file.shortName ?? file.name)
+            let childId = "pm:t:\(torrentId):\(file.id)"
             guard var item = TVMTitle.itemFromName(
-                id: "rd:t:\(torrentId):\(index)",
+                id: childId,
                 filename: name,
-                progress: TVMTitle.progressRatio(progress["rd:t:\(torrentId):\(index)"])
+                progress: TVMTitle.progressRatio(progress[childId])
             ) else { return nil }
             if item.season == nil {
-                let season = TVMTitle.parseSeason(name) ?? TVMTitle.parseSeason(info.filename)
+                let season = TVMTitle.parseSeason(name) ?? TVMTitle.parseSeason(info.name)
                 if season != nil || selected.count >= 2 {
                     let episode = item.episode ?? index + 1
                     item.kind = "series"
@@ -1180,38 +1168,23 @@ final class TVMMedia {
     }
 
     private func resolveOwnedLink(_ id: String) async -> String? {
-        _ = try? await loadLibrary()
-        lock.lock()
-        let torrents = libraryCache?.torrents ?? []
-        let downloads = libraryCache?.downloads ?? []
-        lock.unlock()
-        if id.hasPrefix("rd:t:") {
-            let torrentId = torrentIdFrom(id)
-            let index = torrentIndexFrom(id)
-            if let info = try? await rd.torrentInfo(torrentId), index < info.links.count, !info.links[index].isEmpty {
-                return info.links[index]
-            }
-            if let torrent = torrents.first(where: { $0.id == torrentId }), index < torrent.links.count {
-                return torrent.links[index]
-            }
-            return nil
-        }
-        let downloadId = id.hasPrefix("rd:d:") ? String(id.dropFirst(5)) : String(id.dropFirst(3))
-        return downloads.first { $0.id == downloadId }?.link
+        guard id.hasPrefix("pm:t:"), let torrentId = torrentIdFrom(id) else { return nil }
+        let fileId = fileIdFrom(id)
+        return try? await premium.requestDownload(torrentId: torrentId, fileId: fileId)
     }
 
-    private func torrentIdFrom(_ id: String) -> String {
+    private func torrentIdFrom(_ id: String) -> Int? {
         let rest = String(id.dropFirst(5))
-        if let cut = rest.lastIndex(of: ":"), rest[rest.index(after: cut)...].allSatisfy(\.isNumber) {
-            return String(rest[..<cut])
+        if let cut = rest.firstIndex(of: ":") {
+            return Int(rest[..<cut])
         }
-        return rest
+        return Int(rest)
     }
 
-    private func torrentIndexFrom(_ id: String) -> Int {
+    private func fileIdFrom(_ id: String) -> Int? {
         let rest = String(id.dropFirst(5))
-        if let cut = rest.lastIndex(of: ":"), let value = Int(rest[rest.index(after: cut)...]) { return value }
-        return 0
+        guard let cut = rest.firstIndex(of: ":") else { return nil }
+        return Int(rest[rest.index(after: cut)...])
     }
 
     /// A copy of this title already in the person's library: for an episode,
@@ -1235,7 +1208,7 @@ final class TVMMedia {
             return direct.id
         }
         guard season != nil, episode != nil else { return nil }
-        for pack in matches.filter({ $0.id.hasPrefix("rd:t:") }).prefix(8) {
+        for pack in matches.filter({ $0.id.hasPrefix("pm:t:") }).prefix(8) {
             if let kids = try? await loadChildren(pack.id), let picked = kids.first(where: fits) {
                 return picked.id
             }

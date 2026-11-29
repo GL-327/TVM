@@ -3,6 +3,31 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.0",
+      "date": "2026-11-29",
+      "title": "TVM Premium",
+      "highlights": [
+        "Streams now come through TVM Premium, which is set up for you once your account is approved."
+      ],
+      "changes": [
+        {
+          "area": "Account",
+          "text": "Real-Debrid is gone. Streams now come through TVM Premium, and every approved account gets it automatically."
+        },
+        {
+          "area": "Account",
+          "text": "There is no key to paste any more. The TVM Premium screen just shows whether it is on for your account."
+        },
+        {
+          "area": "Account",
+          "text": "Old Real-Debrid keys are removed from your devices and your account."
+        }
+      ],
+      "knownIssues": [
+        "TVM Premium playback has not been tested on a real TV or phone yet."
+      ]
+    },
+    {
       "version": "1.5.19",
       "date": "2026-11-29",
       "title": "Roku search and sharper icons",

@@ -85,9 +85,9 @@ function resolvePlay({ token, id, title, link }) {
   return playFromTorrentio({
     token,
     imdb,
-    streams: [{ url: 'https://real-debrid.com/d/FIGHT' }],
+    streams: [{ url: 'https://cdn.premium.test/fight-club.mp4' }],
     unrestricted: {
-      download: 'https://cdn.example/fight-club.mp4',
+      download: 'https://cdn.premium.test/fight-club.mp4',
       filename: 'Fight.Club.1999.720p.mp4',
       mimeType: 'video/mp4',
     },
@@ -97,7 +97,7 @@ function resolvePlay({ token, id, title, link }) {
 const mediaSwift = read(join(ROOT, 'TVM', 'TVMMedia.swift'));
 const titleSwift = read(join(ROOT, 'TVM', 'TVMTitle.swift'));
 const modelsSwift = read(join(ROOT, 'TVM', 'TVMModels.swift'));
-const rdSwift = read(join(ROOT, 'TVM', 'TVMRealDebrid.swift'));
+const premiumSwift = read(join(ROOT, 'TVM', 'TVMPremium.swift'));
 const coreSwift = read(join(ROOT, 'TVM', 'TVMLocalCore.swift'));
 const testsSwift = read(join(ROOT, 'TVMTests', 'StandaloneTests.swift'));
 const playerTsx = read(join(REPO, 'apps', 'ui', 'src', 'screens', 'Player.tsx'));
@@ -113,12 +113,12 @@ check('play() probes auth before Torrentio so a missing token is not empty',
   mediaSwift.indexOf('if let blocked = await probeAuth()') >= 0 &&
   mediaSwift.indexOf('if let blocked = await probeAuth()') < mediaSwift.indexOf('await playFromTorrentio(') &&
   mediaSwift.includes('reason": "not-configured"') &&
-  /func probeAuth[\s\S]*!rd\.configured\(\)[\s\S]*not-configured/.test(mediaSwift));
-check('playFromTorrentio searches Torrentio then unrestricts via playFromLink',
-  mediaSwift.includes('rd.torrentioStreams') &&
+  /func probeAuth[\s\S]*!premium\.configured\(\)[\s\S]*not-configured/.test(mediaSwift));
+check('playFromTorrentio searches Torrentio then plays direct TVM Premium link',
+  mediaSwift.includes('premium.torrentioStreams') &&
   mediaSwift.includes('playFromLink') &&
-  rdSwift.includes('func unrestrict') &&
-  rdSwift.includes('func torrentioStreams'));
+  premiumSwift.includes('func requestDownload') &&
+  premiumSwift.includes('func torrentioStreams'));
 check('catalog slugs map fight-club to tt0137523',
   titleSwift.includes('"fight-club": "tt0137523"') &&
   catalogImdb('fight-club') === 'tt0137523' &&
@@ -145,8 +145,8 @@ check('Swift tests include mocked Torrentio, catalog slug, search and continue w
   testsSwift.includes('testPlaybackReturnsStreamURLForCatalogSlug') &&
   testsSwift.includes('testPlaybackReturnsStreamURLForSearchTitle') &&
   testsSwift.includes('testPlaybackReturnsStreamURLForContinueWatchingId') &&
-  testsSwift.includes('testPlaybackAsksForRealDebridWhenNoToken') &&
-  testsSwift.includes('https://cdn.example/fight-club.mp4') &&
+  testsSwift.includes('testPlaybackAsksForPremiumWhenNoToken') &&
+  testsSwift.includes('https://cdn.premium.test/fight-club.mp4') &&
   testsSwift.includes('MockPlaybackProtocol'));
 check('Continue watching and search use the same play path as catalog titles',
   /launchTitle\(navigate, title(?:, \w+)?\)/.test(homeTsx) &&
@@ -156,25 +156,25 @@ check('Continue watching and search use the same play path as catalog titles',
   playerTsx.includes('requestPlayback') &&
   mediaSwift.includes('func continueWatching') &&
   mediaSwift.includes('rememberMedia'));
-check('missing RD is connect-RD copy, not empty no-streams',
+check('missing TVM Premium is TVM Premium copy, not empty no-streams',
   errorsTs.includes("'not-configured'") &&
-  /not-configured['"]:\s*'Real-Debrid is not connected/.test(errorsTs) &&
+  /not-configured['"]:\s*'TVM Premium/.test(errorsTs) &&
   playerTsx.includes("result.reason === 'not-configured'") &&
-  playerTsx.includes("action: 'realdebrid'") &&
+  playerTsx.includes("action: 'premium'") &&
   !/not-configured['"]:\s*'Torrentio returned no streams/.test(errorsTs));
 
 const noToken = resolvePlay({ token: null, id: 'fight-club', title: 'Fight Club' });
-check('simulated catalog slug without RD → not-configured',
+check('simulated catalog slug without TVM Premium → not-configured',
   noToken.status === 409 && noToken.reason === 'not-configured');
 
 const noTokenImdb = resolvePlay({ token: null, id: 'tt0137523' });
-check('simulated IMDb id without RD → not-configured, not empty',
+check('simulated IMDb id without TVM Premium → not-configured, not empty',
   noTokenImdb.reason === 'not-configured' && noTokenImdb.reason !== 'empty');
 
 const mocked = resolvePlay({ token: 'fixture-token', id: 'tt0137523', title: 'Fight Club' });
-check('simulated Torrentio + unrestrict → HTTPS playable MP4',
+check('simulated Torrentio + direct link → HTTPS playable MP4',
   mocked.status === 200 && mocked.kind === 'stream' &&
-  mocked.url === 'https://cdn.example/fight-club.mp4' &&
+  mocked.url === 'https://cdn.premium.test/fight-club.mp4' &&
   phoneCanPlay('Fight.Club.1999.720p.mp4', mocked.mimeType, mocked.url));
 
 const slug = resolvePlay({ token: 'fixture-token', id: 'fight-club', title: 'Fight Club' });

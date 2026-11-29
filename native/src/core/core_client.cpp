@@ -65,7 +65,7 @@ AccountState ParseAccount(const nlohmann::json& body) {
     // Core currently maps private-service admins to its historical role name.
     state.developer = Text(*account, "role") == "admin" || Text(*account, "role") == "dev";
     state.liveTv = Flag(*account, "liveTv") || state.tier == "stream-live";
-    state.rdKey = (Flag(*account, "rdKey") || Flag(*account, "hasRdToken"));
+    state.premiumKey = (Flag(*account, "premiumKey") || Flag(*account, "hasPremiumKey"));
     state.usable = usable != body.end() && usable->is_object() && Flag(*usable, "ok");
     state.activated = account->contains("activated") ? Flag(*account, "activated") : state.usable;
     state.suspended = Flag(*account, "suspended");
@@ -84,7 +84,7 @@ TermsDocument DefaultTermsDocument() {
         {"What TVM stores", "TVM keeps your account email, chosen display name, active plan, and whether your account has been approved. Playback settings, watch progress, and watchlist items stay on this device."},
         {"Your account and approval", "New accounts wait for the app owner to approve them before playback opens. The owner may also pause an account or update which plan it includes."},
         {"Who can use the service", "Accounts are personal to you and your household profiles. Do not share your sign-in details or use TVM to host or redistribute content."},
-        {"Privacy and third-party services", "If you connect Real-Debrid or add a Live TV playlist, those requests go straight to the providers you configure using your own credentials."},
+        {"Privacy and third-party services", "If you connect TVM Premium or add a Live TV playlist, those requests go straight to the providers you configure using your own credentials."},
         {"Stopping use or removal", "You can sign out at any time from your account page. Ask the app owner if you want your account removed."},
     };
     return doc;
@@ -125,7 +125,7 @@ TiersDocument DefaultTiersDocument() {
     stream.bullets = {
         "Movies, TV series and personalised rails",
         "Up to 10 household profiles",
-        "Real-Debrid playback & offline downloads",
+        "TVM Premium playback & offline downloads",
     };
     stream.finePrint = "Arrange access with the app owner. No card is taken here.";
 
@@ -310,20 +310,19 @@ std::string ShortDateLabel(const std::string& iso) {
     return std::to_string(day) + " " + kMonths[static_cast<std::size_t>(month - 1)] + " " + std::to_string(year);
 }
 
-RealDebridStatus ParseRealDebridStatus(const nlohmann::json& body) {
-    RealDebridStatus status;
+PremiumStatus ParsePremiumStatus(const nlohmann::json& body) {
+    PremiumStatus status;
     if (!body.is_object()) return status;
     status.configured = Flag(body, "configured");
-    const std::string username = Text(body, "username");
-    if (!username.empty()) status.username = username;
+    status.source = Text(body, "source");
     status.premium = Flag(body, "premium");
     status.error = Text(body, "error");
-    status.source = Text(body, "source");
     return status;
 }
 
-bool ShouldPromptForRealDebrid(const AccountState& account, const RealDebridStatus& rdStatus, bool dismissed) {
-    return account.usable && !account.rdKey && !rdStatus.configured && !dismissed;
+bool ShouldPromptForPremium(const AccountState&, const PremiumStatus&, bool) {
+    // TVM Premium is managed automatically by the accounts service; never prompt to paste a key.
+    return false;
 }
 
 bool AllowsRoute(const AccountState& state, const std::string& route) {
@@ -345,7 +344,7 @@ admin::Account ParseAdminAccount(const nlohmann::json& body) {
     account.termsVersion = Text(body, "termsVersion"); account.termsAcceptedAt = Text(body, "termsAcceptedAt");
     account.emailVerifiedAt = Text(body, "emailVerifiedAt"); account.lastSeenAt = Text(body, "lastSeenAt"); account.lastClient = Text(body, "lastClient");
     account.activated = Flag(body, "activated") || Text(body, "status") == "active"; account.suspended = Flag(body, "suspended") || Text(body, "status") == "suspended";
-    account.hasRdKey = Flag(body, "rdKey") || Flag(body, "hasRdToken"); account.emailCodeSent = Flag(body, "emailCodeSent");
+    account.hasPremiumKey = Flag(body, "premiumKey") || Flag(body, "hasPremiumKey"); account.emailCodeSent = Flag(body, "emailCodeSent");
     if (body.contains("signIns") && body["signIns"].is_number_integer()) account.signIns = body["signIns"].get<int>();
     if (body.contains("activeSessions") && body["activeSessions"].is_number_integer()) account.sessions = body["activeSessions"].get<int>();
     if (Flag(body, "emailVerified") && account.emailVerifiedAt.empty()) account.emailVerifiedAt = "Verified";

@@ -78,7 +78,7 @@ sub Main()
   check(stats.topGenres[0].genre = "Drama", "top genres")
   check(stats.history.Count() = 1 and stats.history[0].seconds = 20, "history aggregates title")
   check(lcExtrasStats({ profileId: "p2" }).all = 0, "profile isolation")
-  m.response = { ok: true, status: 200, json: { session: "fixture-session", account: { id: "fixture-account", status: "active", termsVersion: "test-terms", hasRdToken: true, liveTv: false, emailVerified: false } } }
+  m.response = { ok: true, status: 200, json: { session: "fixture-session", account: { id: "fixture-account", status: "active", termsVersion: "test-terms", hasPremiumKey: true, liveTv: false, emailVerified: false } } }
   accountCtx = { accountToken: "fixture-session", body: { email: "test@example.test", password: "test-password" } }
   signed = lcSignInAccount(accountCtx)
   check(signed.json.token = "fixture-session", "private session adapted")
@@ -117,7 +117,7 @@ sub Main()
   m.response = { ok: false, status: 429, json: { error: "slow_down" } }
   pollSlow = lcDevicePoll(pollCtx)
   check(pollSlow.status = 429 and pollSlow.json.state = "slow_down", "device poll slow_down mapped")
-  m.response = { ok: true, status: 200, json: { session: "device-session", account: { id: "a1", status: "active", termsVersion: "test-terms", hasRdToken: false, liveTv: false } } }
+  m.response = { ok: true, status: 200, json: { session: "device-session", account: { id: "a1", status: "active", termsVersion: "test-terms", hasPremiumKey: false, liveTv: false } } }
   pollOk = lcDevicePoll(pollCtx)
   check(pollOk.status = 200 and pollOk.json.state = "approved" and pollOk.json.token = "device-session" and pollOk.json.usable.ok, "device poll approved")
   print "EXTRAS_RUNTIME_OK"

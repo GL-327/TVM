@@ -85,8 +85,8 @@ add_library(tvm_core STATIC
   src/catalog/watchlist.h
   src/catalog/title.cpp
   src/catalog/title.h
-  src/catalog/realdebrid.cpp
-  src/catalog/realdebrid.h
+  src/catalog/premium.cpp
+  src/catalog/premium.h
   src/catalog/library.cpp
   src/catalog/library.h
   src/catalog/live_channel.h
@@ -164,8 +164,8 @@ add_library(tvm_engine STATIC
   src/ui/guide_view.cpp
   src/ui/live_tv_view.cpp
   src/ui/live_tv_view.h
-  src/ui/realdebrid_screen.cpp
-  src/ui/realdebrid_screen.h
+  src/ui/premium_screen.cpp
+  src/ui/premium_screen.h
   src/ui/xtream_screen.cpp
   src/ui/xtream_screen.h
   src/ui/screen.h
@@ -273,7 +273,7 @@ add_executable(tvm_tests
   tests/preferences_store_tests.cpp
   tests/catalog_tests.cpp
   tests/library_tests.cpp
-  tests/realdebrid_tests.cpp
+  tests/premium_tests.cpp
   tests/xtream_tests.cpp
   tests/live_tests.cpp
   tests/live_screen_tests.cpp

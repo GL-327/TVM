@@ -832,7 +832,7 @@ int RunSnapshot(const std::wstring& path, unsigned width, unsigned height, const
             tvm::ui::DeveloperDiagnostics diag;
             diag.active = true;
             diag.buildVersion = "TVM 1.4.11";
-            diag.rdTokenSource = "Not connected";
+            diag.premiumKeySource = "Not connected";
             diag.glassMode = "Liquid Glass";
             page.SetDeveloperDiagnostics(std::move(diag));
             store.SaveShowFps(true);
@@ -940,11 +940,22 @@ int RunSnapshot(const std::wstring& path, unsigned width, unsigned height, const
                 view.account.email = "ada@tvm.test";
                 view.account.tier = "stream-live";
                 view.account.createdAt = "2026-04-12T10:00:00Z";
-                view.realDebrid.configured = true;
-                view.realDebrid.username = "ada";
+                view.premium.configured = true;
+                view.premium.premium = true;
                 acct->SetView(view);
             }
         }
+    } else if (screen == L"premium" || screen == L"premium-off") {
+        tvm::ui::Command open;
+        open.name = "premium";
+        shell.Execute(open, 0.0);
+        tvm::ui::PremiumView view;
+        view.loaded = true;
+        if (screen == L"premium") {
+            view.configured = true;
+            view.premium = true;
+        }
+        shell.SetPremiumView(view);
     } else if (screen == L"plans-monthly" || screen == L"plans-yearly" || screen == L"plans-compare") {
         tvm::ui::Command open;
         open.name = "plans";

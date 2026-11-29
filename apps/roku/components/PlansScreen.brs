@@ -112,7 +112,7 @@ sub buildCompareTable()
   rows = [
     ["Movies & series", "Included", "Included"],
     ["Live TV channels", "—", "Included"],
-    ["Private stream cache", "With your Real-Debrid", "With your Real-Debrid"],
+    ["Private stream cache", "With TVM Premium", "With TVM Premium"],
     ["Devices", "Web, TV & phone", "Web, TV & phone"],
     ["Card or billing details", "Not needed", "Not needed"],
     ["Availability", "Available", "Coming soon"]

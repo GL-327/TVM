@@ -1,5 +1,5 @@
 ' Signed-in Account overview for 10-foot TV: identity header, interactive rows
-' (Plan, Real-Debrid, Live TV, Stream profiles), Status / Member since bar,
+' (Plan, TVM Premium, Live TV, Stream profiles), Status / Member since bar,
 ' and footer actions (Sign out, Privacy & terms, Back).
 
 sub init()
@@ -42,8 +42,8 @@ sub init()
   m.col = 0
   m.seq = 0
   m.rowNodes = []
-  m.rowIds = ["plan", "realdebrid", "livetv", "profiles"]
-  m.rowLabels = ["Plan", "Real-Debrid", "Live TV", "Stream profiles"]
+  m.rowIds = ["plan", "premium", "livetv", "profiles"]
+  m.rowLabels = ["Plan", "TVM Premium", "Live TV", "Stream profiles"]
 
   buildRows()
   paint()
@@ -103,7 +103,7 @@ sub onAccountState()
   paint()
 end sub
 
-sub onRd()
+sub onPremium()
   paint()
 end sub
 
@@ -164,20 +164,27 @@ sub paint()
   planLabel = tvmPlanName(asText(account.entitlement))
   m.rowNodes[0].detail.text = planLabel + "  ·  Change"
 
-  rd = m.top.rd
-  rdText = "Connect"
-  if rd <> invalid and (rd.configured = true or rd.connected = true)
-    own = (aaGet(rd, "ownKey", false) = true) or (asText(aaGet(rd, "source", "")) = "device")
-    user = asText(rd.username)
-    if not own
-      rdText = "Connected through your TVM account"
-    else if user <> ""
-      rdText = "Connected  ·  " + user
+  prem = m.top.premium
+  premText = "Off"
+  if prem <> invalid
+    err = asText(aaGet(prem, "error", ""))
+    configured = (aaGet(prem, "configured", false) = true or aaGet(prem, "connected", false) = true)
+    active = (aaGet(prem, "active", aaGet(prem, "premium", false)) = true)
+    if err = "expired"
+      premText = "TVM Premium has run out."
+    else if err = "needs-auth"
+      premText = "Key not working"
+    else if err = "rate-limited"
+      premText = "Busy"
+    else if err = "config-unavailable" or err = "unreachable"
+      premText = "Unavailable"
+    else if configured and active
+      premText = "TVM Premium is on"
     else
-      rdText = "Connected"
+      premText = "TVM Premium is off for this account."
     end if
   end if
-  m.rowNodes[1].detail.text = rdText
+  m.rowNodes[1].detail.text = premText
 
   if tvmHasLiveEntitlement(asText(account.entitlement))
     m.rowNodes[2].detail.text = "On"
@@ -258,7 +265,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   end if
   if intent = "select"
     if m.row = 0 then emit("plans")
-    if m.row = 1 then emit("realdebrid")
+    if m.row = 1 then emit("premium")
     if m.row = 2
       state = m.top.accountState
       ent = ""

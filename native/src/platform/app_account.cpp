@@ -34,7 +34,7 @@ void App::SyncAccountScreen() {
     if (auto* screen = dynamic_cast<ui::AccountScreen*>(shell_->ScreenNamed("account"))) {
         ui::AccountView view;
         view.account = account_;
-        view.realDebrid = rdStatus_;
+        view.premium = premiumStatus_;
         view.terms = termsDoc_;
         view.busy = accountBusy_;
         if (accountMessageError_) {
@@ -120,7 +120,7 @@ void App::FinishAccount(const coreapi::AccountState& state, const std::string& m
     const bool wasUsable = account_.usable;
     const bool changed = account_.email != state.email || account_.developer != state.developer ||
                          account_.usable != state.usable || account_.liveTv != state.liveTv ||
-                         account_.tier != state.tier || account_.rdKey != state.rdKey ||
+                         account_.tier != state.tier || account_.premiumKey != state.premiumKey ||
                          account_.signedIn != state.signedIn || account_.reason != state.reason;
     const bool first = !accountSettled_;
     const bool onAccount = shell_->ActiveScreenName() == "account";
@@ -143,12 +143,10 @@ void App::FinishAccount(const coreapi::AccountState& state, const std::string& m
             shell_->PopToRoot(NowMs());
         }
         streamStatusLoaded_ = false;
-        realDebridOpened_ = false;
-        rdStatus_ = {};
-        rdStatusLoaded_ = false;
-        rdStatusChecking_ = false;
-        rdOnboardingDismissed_ = false;
-        rdOnboardingPrompted_ = false;
+        premiumOpened_ = false;
+        premiumStatus_ = {};
+        premiumStatusLoaded_ = false;
+        premiumStatusChecking_ = false;
         titles_.clear(); titlesInFlight_.clear(); shownTitle_.reset();
         fieldValues_.clear();
         plansView_.choiceNote.clear();
@@ -164,10 +162,8 @@ void App::FinishAccount(const coreapi::AccountState& state, const std::string& m
         launchChooserDone_ = true;
         if (store_->ChooseProfileOnLaunch() && shell_->ActiveScreenName() == "home") OpenChooser();
     }
-    if (account_.usable && !rdStatusLoaded_ && !rdStatusChecking_) {
-        RefreshRdStatus();
-    } else {
-        MaybePromptRealDebrid();
+    if (account_.usable && !premiumStatusLoaded_ && !premiumStatusChecking_) {
+        RefreshPremiumStatus();
     }
     dirty_ = true;
 }
@@ -285,11 +281,11 @@ std::optional<admin::MailSettings> App::CoreMail() const {
     return coreapi::ParseMailStatus(core_->Call("/api/admin/mail"));
 }
 
-coreapi::RealDebridStatus App::CoreRealDebrid() const {
+coreapi::PremiumStatus App::CorePremium() const {
     try {
-        return coreapi::ParseRealDebridStatus(core_->Call("/api/rd/status"));
+        return coreapi::ParsePremiumStatus(core_->Call("/api/premium/status"));
     } catch (...) {
-        coreapi::RealDebridStatus status;
+        coreapi::PremiumStatus status;
         status.error = "needs-auth";
         return status;
     }

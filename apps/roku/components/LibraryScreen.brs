@@ -25,7 +25,7 @@ sub init()
   m.loading.font = tvmFontBody()
   m.tokenBtn.variant = "glassPill"
   m.tokenBtn.accent = true
-  m.tokenBtn.label = "Paste token"
+  m.tokenBtn.label = "TVM Premium"
   m.empty.title = "Nothing in your library yet"
   m.empty.body = "Add titles from Home, Movies or Series with Add to My List."
 

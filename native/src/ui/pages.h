@@ -278,7 +278,7 @@ struct InfoView {
     std::string fieldLabel;
     std::string fieldPlaceholder;
     bool fieldSecret = false;
-    // Sleek centered Liquid Glass card mode over atmospheric backdrop (Sign-In, Connect Real-Debrid, etc.).
+    // Sleek centered Liquid Glass card mode over atmospheric backdrop (Sign-In, Connect TVM Premium, etc.).
     bool centeredCard = false;
     std::string backdropUrl;
     struct FieldSummary {
@@ -358,7 +358,7 @@ enum class AccountStep {
 
 struct AccountView {
     coreapi::AccountState account;
-    coreapi::RealDebridStatus realDebrid;
+    coreapi::PremiumStatus premium;
     coreapi::TermsDocument terms = coreapi::DefaultTermsDocument();
     bool busy = false;
     std::string statusNote;

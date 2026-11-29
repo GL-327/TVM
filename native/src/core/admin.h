@@ -35,7 +35,7 @@ struct Account {
     std::string termsAcceptedAt;
     std::string emailVerifiedAt;
     bool emailCodeSent = false;
-    bool hasRdKey = false;
+    bool hasPremiumKey = false;
     std::string lastSeenAt;
     int signIns = 0;
     std::string lastClient;
@@ -62,7 +62,6 @@ void SetLiveTv(const paths::fs::path& dataDir, const std::string& id, bool enabl
 void SetEmailVerified(const paths::fs::path& dataDir, const std::string& id, bool verified);
 void SetSuspended(const paths::fs::path& dataDir, const std::string& id, bool suspended);
 void SetNote(const paths::fs::path& dataDir, const std::string& id, const std::string& note);
-void SetRdToken(const paths::fs::path& dataDir, const std::string& id, const std::string& token);
 void Erase(const paths::fs::path& dataDir, const std::string& id);
 
 // ------------------------------------------------------------------ mail

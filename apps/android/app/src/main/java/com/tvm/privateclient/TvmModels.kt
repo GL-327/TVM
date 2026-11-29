@@ -237,16 +237,17 @@ data class CatalogRail(
     }
 }
 
-data class RdStatus(
+data class PremiumStatus(
     val configured: Boolean,
-    val username: String? = null,
     val premium: Boolean = false,
     val error: String? = null,
 ) {
     fun json(): JSONObject = Json.obj(
         "configured" to configured,
-        "username" to username,
+        "username" to null,
         "premium" to premium,
+        "expiresAt" to null,
+        "plan" to null,
         "error" to error,
     )
 }
@@ -344,26 +345,6 @@ object TvmPlayback {
 
     fun needsConverter(filename: String, mimeType: String?, url: String): Boolean =
         !phoneCanPlay(filename, mimeType, url)
-
-    /** Real-Debrid transcode buckets. WebM is a separate format and never MP4. */
-    fun appleTranscode(root: JSONObject, maxHeight: Int): Pair<String, String>? {
-        for (group in listOf("apple", "liveMP4")) {
-            val bucket = root.optJSONObject(group) ?: continue
-            val qualities = bucket.keys().asSequence()
-                .mapNotNull { key ->
-                    val height = key.replace("p", "").toIntOrNull()
-                    if (height == null || height <= 0 || height > maxHeight) null else key to height
-                }
-                .sortedByDescending { it.second }
-                .toList()
-            for ((key, _) in qualities) {
-                val value = Json.string(bucket.opt(key)) ?: continue
-                if (!nativeCanOpen(value)) continue
-                return value to if (group == "apple") "application/vnd.apple.mpegurl" else "video/mp4"
-            }
-        }
-        return null
-    }
 }
 
 /** One HTTP response from the on-device server. */

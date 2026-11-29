@@ -151,7 +151,7 @@ test.describe('iPhone WebKit', () => {
   test('Search is tappable and opens the same title path as Home', async ({ page }) => {
     await ready(page, true);
     await page.route('**/api/search**', (route) => route.fulfill({ json: { items: [title] } }));
-    await page.route('**/api/rd/status', (route) => route.fulfill({ json: { configured: true, premium: true, username: 'test', error: null } }));
+    await page.route('**/api/premium/status', (route) => route.fulfill({ json: { configured: true, premium: true, username: 'test', error: null } }));
     await page.route('**/api/media**', (route) => route.fulfill({ json: title }));
     await page.locator('.ribbon-search').tap();
     const field = page.locator('.search-pill__field .token-field__input');

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SceneField } from './theme/SceneField';
 import { ViewStackProvider } from './nav/ViewStackProvider';
 import { AccountGate } from './screens/AccountGate';
-import { RdOnboardingModal } from './screens/RdOnboardingModal';
+import { PremiumOnboardingModal } from './screens/PremiumOnboardingModal';
 import { FpsOverlay } from './components/FpsOverlay';
 import { ACCOUNT_CHANGED, fetchAccount, isDevAccount, readToken, SIGNED_OUT, type AccountState } from './data/account';
 import { applyPlanClass, fetchPlan } from './data/plan';
@@ -77,7 +77,7 @@ export function App(): React.JSX.Element {
     <>
       <SceneField />
       <ViewStackProvider />
-      <RdOnboardingModal account={account} />
+      <PremiumOnboardingModal account={account} />
       {isDevAccount(account) && <FpsOverlay />}
     </>
   );

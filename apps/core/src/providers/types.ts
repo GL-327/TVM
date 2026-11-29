@@ -52,6 +52,9 @@ export type PlaybackResolution =
         | 'not-in-library'
         | 'not-configured'
         | 'needs-auth'
+        | 'expired'
+        | 'rate-limited'
+        | 'no-config'
         | 'region-blocked'
         | 'unsupported'
         /** ffmpeg/ffprobe are missing, so a non-MP4 file cannot be probed or converted. */
@@ -85,12 +88,17 @@ export interface MediaItem {
   aired?: string;
 }
 
-export interface RdStatus {
+export interface PremiumStatus {
   configured: boolean;
   username: string | null;
   premium: boolean;
+  expiresAt?: string | null;
+  plan?: number | null;
+  source?: 'account' | 'shared' | 'device' | null;
   error: string | null;
 }
+
+export type RdStatus = PremiumStatus;
 
 export interface CatalogRail {
   id: string;
@@ -105,7 +113,8 @@ export interface CatalogRail {
 export interface HomePayload {
   finished?: Array<{ id: string; title: string; year: number | null }>;
   adaptationGeneration?: number;
-  rd: RdStatus;
+  premium?: PremiumStatus;
+  rd: PremiumStatus;
   featured: MediaItem | null;
   library: MediaItem[];
   continueWatching: MediaItem[];

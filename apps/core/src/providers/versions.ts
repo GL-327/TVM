@@ -180,7 +180,7 @@ export function describeVersion(stream: TorrentioRelease & { url?: string }, sec
   const label = releaseTier(stream) === 'cinema' ? 'Cinema recording, low quality' :
     [height === 2160 ? '4K' : height ? `${height}p` : null, hdrLabel, SOURCE_LABEL[source],
       bitrateMbps ? `${bitrateMbps} Mb/s` : null].filter(Boolean).join(' \u00b7 ') || stream.title;
-  const identity = stream.releaseId ?? stream.url?.split('?')[0]!.replace(/realdebrid=[^/]+/i, 'realdebrid') ?? stream.title;
+  const identity = stream.releaseId ?? stream.url?.split('?')[0]!.replace(/\/[a-z0-9_-]+=[^/]+/i, '/premium') ?? stream.title;
   return {
     id: createHash('sha256').update(identity).update('\0').update(stream.title).digest('hex').slice(0, 24),
     label, height, hdr, source, codec, sizeBytes, bitrateMbps, audio, languages: releaseLanguages(stream),

@@ -1170,7 +1170,7 @@ sub onMsgClear()
   if m.video.state = "playing" then m.top.message = ""
 end sub
 
-' A debrid file whose only audio is TrueHD or DTS the TV cannot decode (or no audio at all) plays in silence.
+' A stream file whose only audio is TrueHD or DTS the TV cannot decode (or no audio at all) plays in silence.
 ' A few seconds into a new title, if no track can be heard, move on to the next version as a failed one would.
 sub startSilenceCheck()
   if m.silenceChecked = true then return

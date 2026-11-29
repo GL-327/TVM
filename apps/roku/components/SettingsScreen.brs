@@ -71,8 +71,8 @@ function categories() as Object
       actionRow("xtream", "Xtream provider", "Enter your provider server, username and password.")
       actionRow("livePicks", "Choose channels", "Choose which playlist channels appear on this TV.")
     ] }
-    { name: "Real-Debrid", icon: "watchlist", description: "Connect your own Real-Debrid account.", rows: [
-      actionRow("realdebrid", "Manage Real-Debrid", "Check the service status and update your key.")
+    { name: "TVM Premium", icon: "watchlist", description: "Check your TVM Premium access.", rows: [
+      actionRow("premium", "TVM Premium status", "Check whether TVM Premium is on for this account.")
     ] }
     { name: "Updates", icon: "forward", description: "Check for a new Roku channel package.", rows: [
       actionRow("updates", "Check for updates", "See the latest sideload package and installation steps.")

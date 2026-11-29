@@ -246,7 +246,7 @@ constexpr std::array<CategoryDef, 14> kCategories = {{
     {"extras", "Extras", "Choose which playback and discovery features to use.",
      "M5 6H19 M5 12H19 M5 18H19 M9 4V8 M15 10V14 M10 16V20"},
     {"livetv", "Live TV", "Your Live TV server and playlist.", "M3 6H21V17H3Z M8 21H16 M12 17V21"},
-    {"realdebrid", "Real-Debrid", "The token TVM uses to find streams.",
+    {"premium", "TVM Premium", "Managed automatically through your TVM account.",
      "M4 12A3.5 3.5 0 1 0 11 12A3.5 3.5 0 1 0 4 12Z M11 12H21 M18 12V15 M21 12V14.5"},
     {"downloads", "Downloads", "Titles saved on this device.", "M12 3V15 M8 11L12 15L16 11 M4 16V20H20V16"},
     {"updates", "Updates", "Keep TVM current and read what is new.", "M19.5 9A8 8 0 1 0 20 13 M20 4V9H15"},
@@ -266,7 +266,7 @@ enum Cat {
     kHome,
     kExtrasCat,
     kLiveTv,
-    kRealDebrid,
+    kPremium,
     kDownloads,
     kUpdates,
     kStats,
@@ -494,9 +494,9 @@ void SettingsScreen::BuildRows() {
     push("livetv", "Live TV login", "Server, username and password", Open("live-xtream"));
     push("live-playlist", "Live TV playlist", "M3U / M3U8", Open("live-playlist"));
 
-    cat = kRealDebrid;
-    group("Real-Debrid");
-    push("realdebrid", "Real-Debrid", "Your token", Open("realdebrid"));
+    cat = kPremium;
+    group("TVM Premium");
+    push("premium", "TVM Premium", "Status", Open("premium"));
 
     cat = kDownloads;
     group("Downloads");
@@ -524,11 +524,11 @@ void SettingsScreen::BuildRows() {
     group("Maintenance");
     push("clear-cache", "Clear cache", "Artwork and catalogs",
          Confirm("Clear cache?",
-                 "Artwork and catalog caches are deleted. Your Real-Debrid token, profiles and watch history stay.",
+                 "Artwork and catalog caches are deleted. Your profiles and watch history stay.",
                  "Clear cache", "clear-cache"));
-    push("factory-reset", "Fully reset", "Including the Real-Debrid token",
+    push("factory-reset", "Fully reset", "Profiles, history and caches",
          Confirm("Fully reset TVM?",
-                 "Profiles, watch history, My List, Live TV playlist, caches and the Real-Debrid token are removed. You will need to paste the token again.",
+                 "Profiles, watch history, My List, Live TV playlist and caches are removed from this machine.",
                  "Fully reset", "factory-reset"));
     push("restart", "Restart", "",
          Confirm("Restart TVM?", "The interface reloads. Nothing on disk is changed.", "Restart", "restart"));
@@ -540,10 +540,10 @@ void SettingsScreen::BuildRows() {
         push("dev-tools", "Developer tools", "Plan overrides, live checks and shortcuts", Open("developer"));
         group("Developer Diagnostics");
         row(RowKind::Info, "dev-build", "Build info", diag_.buildVersion);
-        row(RowKind::Info, "dev-rd-source", "RD token source", diag_.rdTokenSource);
+        row(RowKind::Info, "dev-premium-source", "TVM Premium key source", diag_.premiumKeySource);
         row(RowKind::Info, "dev-glass", "Glass mode");
         pref(Ctl::Switch, "show-fps", "Show FPS", "Show the Windows frame rate and frame time in a corner.", "showFps");
-        push("dev-diagnostics", "Copy diagnostics", "Version, commit, device and RD source",
+        push("dev-diagnostics", "Copy diagnostics", "Version, commit, device and key source",
              Command{false, "dev-copy-diagnostics", {}, true});
         group("Tools and replays");
         push("dev-trailer", "Watch the TVM trailer", "Plays the explainer", Command{false, "open-app-trailer", {}, true});

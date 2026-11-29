@@ -232,8 +232,8 @@ async function stubReady(page: Page): Promise<void> {
   await page.route('**/api/profiles', (route) => route.fulfill({ json: PROFILE }));
   await page.route('**/api/profiles/active', (route) => route.fulfill({ json: PROFILE }));
   await page.route('**/api/profiles/remove', (route) => route.fulfill({ json: PROFILE }));
-  await page.route('**/api/rd/configured', (route) => route.fulfill({ json: { configured: true } }));
-  await page.route('**/api/rd/status', (route) =>
+  await page.route('**/api/premium/configured', (route) => route.fulfill({ json: { configured: true } }));
+  await page.route('**/api/premium/status', (route) =>
     route.fulfill({
       json: { configured: true, username: 'e2e', premium: true, error: null },
     }),
@@ -266,7 +266,7 @@ async function stubReady(page: Page): Promise<void> {
         layout: 'netflix',
         wordmark: 'NETFLIX',
         logo: '/apps/netflix.svg',
-        disclaimer: 'Not the licensed Netflix app. Playback uses TVM Stream / Real-Debrid.',
+        disclaimer: 'Not the licensed Netflix app. Playback uses TVM Stream / TVM Premium.',
         hero: SAMPLE,
         continueWatching: [],
         rails: [{ id: 'netflix-films', title: 'Popular films', items: [SAMPLE, SAMPLE_TWO] }],
@@ -327,11 +327,11 @@ async function stubReady(page: Page): Promise<void> {
 }
 
 async function stubUnconfigured(page: Page): Promise<void> {
-  await page.unroute('**/api/rd/configured');
-  await page.unroute('**/api/rd/status');
+  await page.unroute('**/api/premium/configured');
+  await page.unroute('**/api/premium/status');
   await page.unroute('**/api/home');
-  await page.route('**/api/rd/configured', (route) => route.fulfill({ json: { configured: false } }));
-  await page.route('**/api/rd/status', (route) =>
+  await page.route('**/api/premium/configured', (route) => route.fulfill({ json: { configured: false } }));
+  await page.route('**/api/premium/status', (route) =>
     route.fulfill({ json: { configured: false, username: null, premium: false, error: null } }),
   );
   await page.route('**/api/home', (route) =>
@@ -460,7 +460,7 @@ test('TVM Stream asks who is watching every time it opens', async ({ page }) => 
   await expect(page.locator('[data-screen="profiles"]')).toBeVisible();
 });
 
-test('Hub and Home open without a Real-Debrid token', async ({ page }) => {
+test('Hub and Home open without a TVM Premium key', async ({ page }) => {
   await stubUnconfigured(page);
   await page.goto('/');
   await expect(page.locator('[data-screen="hub"]')).toBeVisible();
@@ -497,55 +497,18 @@ test('open ribbon sits in the top center', async ({ page }) => {
   expect(metrics.hostFilter === 'none' || metrics.hostFilter === '').toBe(true);
 });
 
-test('TVM Stream asks for a token and Enter on the field saves', async ({ page }) => {
+test('TVM Stream shows TVM Premium status without a key field when off', async ({ page }) => {
   await stubUnconfigured(page);
-  await page.route('**/api/rd/token', (route) => {
-    if (route.request().method() !== 'PUT') {
-      void route.fallback();
-      return;
-    }
-    void route.fulfill({
-      json: { configured: true, username: 'e2e', premium: true, error: null },
-    });
-  });
   await page.goto('/');
   await expect(page.locator('[data-screen="hub"]')).toBeVisible();
   await enterTvmStream(page);
-  await pressUntil(page, 'token');
-
-  await page.unroute('**/api/home');
-  await page.route('**/api/home', (route) =>
-    route.fulfill({
-      json: {
-        rd: { configured: true, username: 'e2e', premium: true, error: null },
-        featured: SAMPLE,
-        library: [],
-        continueWatching: [],
-        watchlist: [],
-        fileCount: 0,
-        rails: HOME.rails,
-      },
-    }),
-  );
-
-  await page.locator('[data-focus-id="token"]').fill('test-token');
-  await page.keyboard.press('Enter');
-
   await expect(page.locator('[data-screen="library"]')).toBeVisible();
+  await expect(page.getByText('TVM Premium is off for this account.')).toBeVisible();
   await expect(page.locator('[data-focus-id="token"]')).toHaveCount(0);
   await expect(page.locator('[data-screen="setup"]')).toHaveCount(0);
 });
 
-test('TVM Stream Down from the token field reaches Continue', async ({ page }) => {
-  await stubUnconfigured(page);
-  await page.goto('/');
-  await enterTvmStream(page);
-  await pressUntil(page, 'token');
-  await tap(page, 'ArrowDown');
-  expect(await focusedId(page)).toBe('save');
-});
-
-test('Back leaves TVM Stream without a token and returns Hub', async ({ page }) => {
+test('Back leaves TVM Stream when TVM Premium is off and returns Hub', async ({ page }) => {
   await stubUnconfigured(page);
   await page.goto('/');
   await enterTvmStream(page);
@@ -587,7 +550,7 @@ test('a film poster paints title and art before Details data and shows the IMDb 
   expect(requests).toBe(1);
 });
 
-test('Play with a rejected token opens the Real-Debrid notice', async ({ page }) => {
+test('Play with a rejected key opens the TVM Premium notice', async ({ page }) => {
   await page.unroute('**/api/playback');
   await page.route('**/api/playback', (route) => {
     void route.fulfill({
@@ -602,13 +565,14 @@ test('Play with a rejected token opens the Real-Debrid notice', async ({ page })
   await expect(page.locator('[data-screen="details"]')).toBeVisible();
   await expect.poll(async () => focusedId(page)).toBe('play');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Real-Debrid' })).toBeVisible();
-  await expect(page.getByText(/rejected the saved token/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Reconnect Real-Debrid' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'TVM Premium' })).toBeVisible();
+  await expect(page.getByText(/TVM Premium key isn't working/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open TVM Premium' })).toBeVisible();
   await expect(page.locator('[data-screen="player"]')).toHaveCount(0);
   await pressUntil(page, 'close'); await page.keyboard.press('Enter'); await waitForFocus(page);
-  await expect(page.locator('[data-screen="realdebrid"]')).toBeVisible();
-  await expect(page.locator('[data-focus-id="token"]')).toBeVisible();
+  await expect(page.locator('[data-screen="premium"]')).toBeVisible();
+  await expect(page.locator('[data-focus-id="token"]')).toHaveCount(0);
+  await expect(page.locator('[data-focus-id="back"]')).toBeVisible();
 });
 
 test('a series poster opens seasons, then an episode plays with tt:s:e', async ({ page }) => {

@@ -21,9 +21,9 @@ struct Preferences {
     std::map<std::string, bool, std::less<>> switches;
     bool Enabled(std::string_view id) const;
 };
-inline constexpr double kRdRetryMs = 60000;
-inline bool RdRefreshDue(bool usable, bool configured, bool busy, double now, double checked) {
-    return usable && !configured && !busy && now - checked >= kRdRetryMs;
+inline constexpr double kPremiumRetryMs = 60000;
+inline bool PremiumRefreshDue(bool usable, bool configured, bool busy, double now, double checked) {
+    return usable && !configured && !busy && now - checked >= kPremiumRetryMs;
 }
 Preferences ParsePreferences(const nlohmann::json& body);
 struct Skip { std::string label; double target = 0; bool visible = false, automatic = false; };

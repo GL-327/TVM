@@ -575,15 +575,15 @@ ${url}
     expect((await live.status()).configured).toBe(false);
   });
 
-  it('sniffs Real-Debrid HLS hops that have no file extension', async () => {
+  it('sniffs TVM Premium HLS hops that have no file extension', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-hls-'));
     dirs.push(dir);
-    const path = mintHop('https://cdn.real-debrid.com/d/ABC', false);
+    const path = mintHop('https://cdn.premium.test/d/ABC', false);
     const token = path.slice('/api/live/hop/'.length);
     const live = createLiveService({
       dataDir: dir,
       fetch: async () =>
-        new Response('#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:4,\nhttps://cdn.real-debrid.com/seg.ts\n', {
+        new Response('#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:4,\nhttps://cdn.premium.test/seg.ts\n', {
           status: 200,
           headers: { 'content-type': 'application/octet-stream' },
         }),
@@ -593,13 +593,13 @@ ${url}
     expect(result.contentType).toContain('mpegurl');
     expect(String(result.body)).toContain('#EXTM3U');
     expect(String(result.body)).toContain('/api/live/hop/');
-    expect(String(result.body)).not.toContain('cdn.real-debrid.com/seg');
+    expect(String(result.body)).not.toContain('cdn.premium.test/seg');
   });
 
   it('keeps progressive Debrid downloads as media and forwards Range', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-mp4-'));
     dirs.push(dir);
-    const path = mintHop('https://download.real-debrid.com/d/XYZ', false);
+    const path = mintHop('https://dl.premium.test/d/XYZ', false);
     const token = path.slice('/api/live/hop/'.length);
     let seenRange = '';
     const live = createLiveService({
@@ -623,10 +623,10 @@ ${url}
     expect(result.status).toBe(206);
   });
 
-  it('sniffs MPEG-TS hops even when Real-Debrid labels them as MP4', async () => {
+  it('sniffs MPEG-TS hops even when TVM Premium labels them as MP4', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-ts-'));
     dirs.push(dir);
-    const path = mintHop('https://cdn.real-debrid.com/d/LIVE', false);
+    const path = mintHop('https://cdn.premium.test/d/LIVE', false);
     const token = path.slice('/api/live/hop/'.length);
     const live = createLiveService({
       dataDir: dir,
@@ -644,7 +644,7 @@ ${url}
   it('HEADs without a Range GET so Chromium sees the entity size, not a 512-byte slice', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-head-ts-'));
     dirs.push(dir);
-    const path = mintHop('https://cdn.real-debrid.com/d/LIVE', false, 'video/mp2t');
+    const path = mintHop('https://cdn.premium.test/d/LIVE', false, 'video/mp2t');
     const token = path.slice('/api/live/hop/'.length);
     let seenRange = '';
     let seenMethod = '';
@@ -677,7 +677,7 @@ ${url}
   it('does not invent Accept-Ranges when HEAD fails or upstream omits it', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-head-norange-'));
     dirs.push(dir);
-    const path = mintHop('https://cdn.real-debrid.com/d/LIVE', false, 'video/mp2t');
+    const path = mintHop('https://cdn.premium.test/d/LIVE', false, 'video/mp2t');
     const token = path.slice('/api/live/hop/'.length);
     const live = createLiveService({
       dataDir: dir,
@@ -692,7 +692,7 @@ ${url}
   it('does not advertise Accept-Ranges on GET when upstream sent none', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-get-norange-'));
     dirs.push(dir);
-    const path = mintHop('https://cdn.real-debrid.com/d/LIVE', false, 'video/mp2t');
+    const path = mintHop('https://cdn.premium.test/d/LIVE', false, 'video/mp2t');
     const token = path.slice('/api/live/hop/'.length);
     const live = createLiveService({
       dataDir: dir,
@@ -710,7 +710,7 @@ ${url}
   it('does not advertise a 512-byte HEAD Content-Length as the file size', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-head-512-'));
     dirs.push(dir);
-    const path = mintHop('https://download.real-debrid.com/d/XYZ', false, 'video/mp4');
+    const path = mintHop('https://dl.premium.test/d/XYZ', false, 'video/mp4');
     const token = path.slice('/api/live/hop/'.length);
     const live = createLiveService({
       dataDir: dir,
@@ -729,7 +729,7 @@ ${url}
   it('pipes a hinted MP4 GET without sniffing so HLS-looking bytes are not rewritten', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-skip-sniff-'));
     dirs.push(dir);
-    const path = mintHop('https://download.real-debrid.com/d/XYZ', false, 'video/mp4');
+    const path = mintHop('https://dl.premium.test/d/XYZ', false, 'video/mp4');
     const token = path.slice('/api/live/hop/'.length);
     const live = createLiveService({
       dataDir: dir,
@@ -748,7 +748,7 @@ ${url}
   it('does not rewrite a player Range GET into a HEAD sniff range', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tvm-live-hop-range-pass-'));
     dirs.push(dir);
-    const path = mintHop('https://cdn.real-debrid.com/d/LIVE', false, 'video/mp2t');
+    const path = mintHop('https://cdn.premium.test/d/LIVE', false, 'video/mp2t');
     const token = path.slice('/api/live/hop/'.length);
     let seenRange = '';
     const live = createLiveService({

@@ -92,7 +92,7 @@ const COPY: Record<Exclude<PlaybackErrorKind, 'message'>, PlaybackErrorCopy> = {
   'not-in-library': {
     kind: 'not-in-library',
     title: 'No stream yet',
-    body: 'No playable stream was found. It may not be cached on Real-Debrid yet. Press Retry, or Back.',
+    body: 'No playable stream was found on TVM Premium yet. Press Retry, or Back.',
     showPlans: false,
   },
   empty: {
@@ -103,14 +103,14 @@ const COPY: Record<Exclude<PlaybackErrorKind, 'message'>, PlaybackErrorCopy> = {
   },
   'needs-auth': {
     kind: 'needs-auth',
-    title: 'Real-Debrid token',
-    body: 'Real-Debrid rejected the saved token. Press Back, then open TVM Stream and paste a new one.',
+    title: 'TVM Premium key',
+    body: "Your TVM Premium key isn't working. Press Back, then open Settings → TVM Premium.",
     showPlans: false,
   },
   'not-configured': {
     kind: 'not-configured',
-    title: 'Connect Real-Debrid',
-    body: 'Real-Debrid is not connected. Press Back, then open TVM Stream and paste a token.',
+    title: 'TVM Premium',
+    body: 'TVM Premium is off for this account.',
     showPlans: false,
   },
   'hours-cap': {

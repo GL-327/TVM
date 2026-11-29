@@ -105,7 +105,7 @@ constexpr int kChromeWeight = 560;
 constexpr double kWordmarkMarkRem = 1.35;
 constexpr double kWordmarkFontRem = 1.875;    // 30px Bold wordmark
 constexpr double kLockupGapRem = 0.45;
-// Notice layout for Real-Debrid connect screen.
+// Notice layout for TVM Premium connect screen.
 constexpr double kNoticeBodyRem = 6.0;
 constexpr double kNoticeTitleRem = 3.0;       // 48px Bold screen title
 constexpr double kNoticeButtonGapRem = 0.85;
@@ -325,7 +325,7 @@ void Scene::SetView(const SceneView& view, double nowMs) {
     if (!samePage) searchEditing_ = false;
     pageKey_ = view.pageKey;
     // Where the selected tab's glass is now, so it can slide from there to the newly selected tab.
-    const std::optional<Box> indicatorWas = TabIndicatorBox();
+    const std::optional<Box> indicatorWas = TabIndicatorRect();
     const std::optional<std::size_t> activeWas = activeTab_;
 
     status_ = view.status;
@@ -409,7 +409,7 @@ std::optional<std::size_t> Scene::ActiveTabIndex() const {
     return std::nullopt;
 }
 
-std::optional<Box> Scene::TabIndicatorBox() const {
+std::optional<Box> Scene::TabIndicatorRect() const {
     if (!activeTab_.has_value() || *activeTab_ >= tops_.size() || !Streamy()) return std::nullopt;
     const Box to = TopBoxScreen(*activeTab_);
     if (!indicatorMove_.has_value() || indicatorMove_->Done(clockMs_) || indicatorCrossFade_) return to;
@@ -1792,7 +1792,7 @@ void Scene::PaintStreamChrome(Painter& painter) const {
     }
 
     // 4. The selected tab: its own lighter piece of glass, sliding between tabs when the selection changes.
-    const std::optional<Box> indicator = TabIndicatorBox();
+    const std::optional<Box> indicator = TabIndicatorRect();
     if (indicator.has_value() && indicatorStage > 0.0) {
         const std::string key = TopKey(*activeTab_);
         const bool focused = ShowsFocus(key);

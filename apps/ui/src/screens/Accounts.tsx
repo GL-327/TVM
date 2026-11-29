@@ -12,7 +12,6 @@ import {
   fetchAdminAccounts,
   setAccountLiveTv,
   setAccountNote,
-  setAccountRdKey,
   setAccountVerified,
   shortDate,
   suspendAccount,
@@ -54,7 +53,6 @@ export function Accounts(): React.JSX.Element {
   const [state, setState] = useState<(typeof STATES)[number]['id']>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [rdKey, setRdKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmErase, setConfirmErase] = useState<string | null>(null);
@@ -148,7 +146,7 @@ export function Accounts(): React.JSX.Element {
                 type="button"
                 className="acct-row__head"
                 data-focus-id={`account-${account.id}`}
-                onClick={() => { setOpenId(openId === account.id ? null : account.id); setNote(account.note ?? ''); setRdKey(''); setConfirmErase(null); }}
+                onClick={() => { setOpenId(openId === account.id ? null : account.id); setNote(account.note ?? ''); setConfirmErase(null); }}
               >
                 <span className="acct-row__who">
                   <span className="acct-row__name">{account.displayName}</span>
@@ -167,7 +165,7 @@ export function Accounts(): React.JSX.Element {
                     <div><dt>Open sessions</dt><dd>{account.activeSessions}</dd></div>
                     <div><dt>Terms</dt><dd>{account.termsAcceptedAt === null ? 'Not agreed' : `v${account.termsVersion ?? '?'}`}</dd></div>
                     <div><dt>Email</dt><dd>{account.emailVerified ? `Verified ${shortDate(account.emailVerifiedAt)}` : account.emailCodeSent ? 'Code sent' : 'Not verified'}</dd></div>
-                    <div><dt>Real-Debrid</dt><dd>{account.rdKeyHint ?? "This machine's key"}</dd></div>
+                    <div><dt>TVM Premium</dt><dd>{account.rdKey ? 'On' : 'Off'}</dd></div>
                     <div className="acct-facts__wide"><dt>Last device</dt><dd>{account.lastClient ?? '—'}</dd></div>
                   </dl>
 
@@ -229,39 +227,6 @@ export function Accounts(): React.JSX.Element {
                     >
                       {account.suspended ? 'Restore' : 'Pause'}
                     </FocusButton>
-                  </div>
-
-                  <label className="acct-note">
-                    <span>Real-Debrid key for this account</span>
-                    <FocusField
-                      id={`rd-${account.id}`}
-                      type="password"
-                      value={rdKey}
-                      onChange={setRdKey}
-                      onConfirm={(value) => void act(async () => { await setAccountRdKey(account.id, value); setRdKey(''); })}
-                      afterPasteFocusId={`rd-save-${account.id}`}
-                      placeholder={account.rdKey ? 'Paste a new key to replace it' : "Empty uses this machine's key"}
-                    />
-                  </label>
-                  <div className="acct-actions">
-                    <FocusButton
-                      id={`rd-save-${account.id}`}
-                      className="tvm-button--glass acct-btn"
-                      disabled={busy || rdKey.trim() === ''}
-                      onSelect={() => void act(async () => { await setAccountRdKey(account.id, rdKey); setRdKey(''); })}
-                    >
-                      Save key
-                    </FocusButton>
-                    {account.rdKey && (
-                      <FocusButton
-                        id={`rd-remove-${account.id}`}
-                        className="tvm-button--glass acct-btn"
-                        disabled={busy}
-                        onSelect={() => void act(() => setAccountRdKey(account.id, ''))}
-                      >
-                        Remove key
-                      </FocusButton>
-                    )}
                   </div>
 
                   {/* Erasure is irreversible, so it asks once rather than

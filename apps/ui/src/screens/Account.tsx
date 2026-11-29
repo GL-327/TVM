@@ -14,14 +14,13 @@ import { fetchRdStatus, type RdStatus } from '../data/media';
 import { useNavigate } from '../nav/ViewStackContext';
 import type { ScreenProps } from '../nav/registry';
 import { accountStatusLabel, friendlyPlanName } from './accountCopy';
+import { premiumStatusLine } from './Premium';
 import './billing.css';
 
 const EMPTY_RD: RdStatus = { configured: false, username: null, premium: false, error: null };
 
 function rdDetail(rd: RdStatus): string {
-  if (!rd.configured) return 'Connect';
-  if (rd.error === 'needs-auth') return 'Key rejected · Connect';
-  return rd.username !== null ? `Connected · ${rd.username}` : 'Connected';
+  return premiumStatusLine(rd);
 }
 
 function initialFor(name: string | undefined, email: string | undefined): string {
@@ -100,12 +99,12 @@ export function Account(_props: ScreenProps): React.JSX.Element {
               Plan
             </FocusButton>
             <FocusButton
-              id="realdebrid"
+              id="premium"
               className="settings-row account-row"
               detail={rdDetail(rd)}
-              onSelect={() => navigate.push('realdebrid')}
+              onSelect={() => navigate.push('premium')}
             >
-              Real-Debrid
+              TVM Premium
             </FocusButton>
             <FocusButton
               id="account-livetv"

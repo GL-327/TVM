@@ -11,6 +11,7 @@ export function mockAccountsApi() {
     tier: 'stream-live', liveTv: true, emailVerified: true, termsVersion: TERMS_VERSION };
   const sessions = new Map([['member-session', member], ['admin-session', owner]]);
   const rd = new Map<string, string>();
+  const rdSources = new Map<string, 'own' | 'universal'>();
   const api = vi.fn<typeof fetch>(async (input, init) => {
     const url = new URL(String(input));
     const path = url.pathname;
@@ -19,6 +20,21 @@ export function mockAccountsApi() {
     const credential = (headers.get('authorization') ?? '').replace(/^Bearer /, '');
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });
+    if (path === '/v1/config') {
+      return json({
+        announcement: null,
+        minVersion: null,
+        flags: {},
+        openSignups: false,
+        mail: false,
+        maintenance: { on: false, message: '' },
+        premium: {
+          api: 'https://api.premium.test/v1/api',
+          torrentio: 'premium',
+          linkHosts: ['cdn.premium.test'],
+        },
+      });
+    }
     if (path === '/v1/register') {
       if (body.inviteCode === 'BAD-CODE') return json({ error: 'invalid_invite' }, 400);
       return json({ account: member }, 201);
@@ -50,16 +66,18 @@ export function mockAccountsApi() {
     if (path === '/v1/signout') { sessions.delete(credential); return new Response(null, { status: 204 }); }
     if (path === '/v1/me') return json({ account });
     if (path === '/v1/me/terms') { account.termsVersion = body.version; return json({ account }); }
-    if (path === '/v1/me/rd-token') {
-      if (method === 'PUT') {
+    if (path === '/v1/me/premium-key') {
+      if (method === 'POST' || method === 'PUT') {
         account.hasRdToken = !!body.token;
-        if (body.token) rd.set(account.id, body.token); else rd.delete(account.id);
+        if (body.token) { rd.set(account.id, body.token); rdSources.set(account.id, 'own'); }
+        else { rd.delete(account.id); rdSources.delete(account.id); }
         return json({ account });
       }
       if (account.status !== 'active') return json({ error: 'forbidden' }, 403);
-      return json({ token: rd.get(account.id) ?? null });
+      const token = rd.get(account.id) ?? null;
+      return json({ token, source: token ? (rdSources.get(account.id) ?? 'own') : null });
     }
     return json({ error: 'not_found' }, 404);
   });
-  return { api, member, owner, sessions, rd };
+  return { api, member, owner, sessions, rd, rdSources };
 }

@@ -67,8 +67,8 @@ final class Phone143Tests: XCTestCase {
         XCTAssertThrowsError(try TVMXmlTv.gunzip(source, to: target))
     }
 
-    private func stream(_ title: String, _ key: String, cached: Bool = true) -> RdStream {
-        RdStream(url: "https://example.test/\(key)", title: title, name: "Torrentio", infoHash: nil, fileIdx: nil,
+    private func stream(_ title: String, _ key: String, cached: Bool = true) -> PremiumStream {
+        PremiumStream(url: "https://example.test/\(key)", title: title, name: "Torrentio", infoHash: nil, fileIdx: nil,
                  quality: 30, cached: cached, phoneHint: false, details: title, releaseId: key)
     }
 

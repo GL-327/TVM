@@ -42,7 +42,7 @@ export function extensionDirectMime(nameOrUrl: string): string | null {
 
 /**
  * Last resort without ffprobe. Chromium demuxes Matroska natively, so an
- * H.264/AAC MKV (the Real-Debrid majority) plays through the Range proxy;
+ * H.264/AAC MKV (the majority of premium streams) plays through the Range proxy;
  * anything HEVC or 10-bit fails in the player with an honest decode error
  * instead of being refused here as "unsupported" before it is even tried.
  */

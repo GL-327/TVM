@@ -119,6 +119,9 @@ void App::SyncPublicConfig(double nowMs) {
         try {
             const auto config = core_->Call("/api/config");
             ok = true;
+            if (const auto premiumCfg = premium::ParseConfig(config); premiumCfg.has_value()) {
+                try { premium::SaveConfig(dataDir_, *premiumCfg); } catch (...) {}
+            }
             if (config.contains("flags") && config["flags"].is_object()) {
                 flag = config["flags"].value("patchNotesPopup", false) ? 1 : 0;
             }

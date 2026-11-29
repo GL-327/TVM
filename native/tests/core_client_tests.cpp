@@ -99,8 +99,8 @@ TEST(native_signin_saves_a_session_then_refreshes_account_entitlements) {
 }
 
 TEST(native_admin_status_uses_public_core_fields_and_accepts_nullable_mail_username) {
-    const auto account = coreapi::ParseAdminAccount({{"id", "fixture"}, {"rdKey", true}, {"activeSessions", 3}, {"signIns", 7}, {"note", nullptr}, {"emailVerifiedAt", nullptr}});
-    REQUIRE(account.hasRdKey);
+    const auto account = coreapi::ParseAdminAccount({{"id", "fixture"}, {"premiumKey", true}, {"activeSessions", 3}, {"signIns", 7}, {"note", nullptr}, {"emailVerifiedAt", nullptr}});
+    REQUIRE(account.hasPremiumKey);
     REQUIRE_EQ(account.sessions, 3);
     REQUIRE_EQ(account.signIns, 7);
     REQUIRE(account.note.empty());
@@ -112,44 +112,28 @@ TEST(native_admin_status_uses_public_core_fields_and_accepts_nullable_mail_usern
     REQUIRE_EQ(mail->host, "smtp.example.test");
 }
 
-TEST(native_realdebrid_prompt_gating_respects_account_key_configured_and_dismissed) {
-    const auto withRdKey = coreapi::ParseAccount({
+TEST(native_premium_status_parses_on_off_and_never_prompts_for_key) {
+    const auto activeAccount = coreapi::ParseAccount({
         {"signedIn", true},
-        {"account", {{"role", "member"}, {"email", "viewer@example.test"}, {"tier", "stream"}, {"rdKey", true}}},
+        {"account", {{"role", "member"}, {"email", "viewer@example.test"}, {"tier", "stream"}, {"premiumKey", false}}},
         {"usable", {{"ok", true}}},
     });
-    REQUIRE(withRdKey.rdKey);
 
-    const auto withoutRdKey = coreapi::ParseAccount({
-        {"signedIn", true},
-        {"account", {{"role", "member"}, {"email", "viewer@example.test"}, {"tier", "stream"}, {"rdKey", false}}},
-        {"usable", {{"ok", true}}},
-    });
-    REQUIRE(!withoutRdKey.rdKey);
+    const auto offStatus = coreapi::ParsePremiumStatus({{"configured", false}, {"source", nullptr}});
+    REQUIRE(!offStatus.configured);
+    REQUIRE(!offStatus.premium);
+    REQUIRE(offStatus.source.empty());
 
-    const auto notConfigured = coreapi::ParseRealDebridStatus({{"configured", false}, {"source", nullptr}});
-    REQUIRE(!notConfigured.configured);
-    REQUIRE(notConfigured.source.empty());
+    const auto onStatus = coreapi::ParsePremiumStatus({
+        {"configured", true}, {"email", "owner@private.test"}, {"plan", 2}, {"expiresAt", "2027-01-12T00:00:00Z"}, {"premium", true}, {"source", "universal"}});
+    REQUIRE(onStatus.configured);
+    REQUIRE(onStatus.premium);
+    REQUIRE(onStatus.error.empty());
+    REQUIRE_EQ(onStatus.source, std::string("universal"));
 
-    const auto deviceConfigured = coreapi::ParseRealDebridStatus({{"configured", true}, {"username", "ada"}, {"premium", true}, {"source", "device"}});
-    REQUIRE(deviceConfigured.configured);
-    REQUIRE_EQ(deviceConfigured.username, std::optional<std::string>("ada"));
-    REQUIRE(deviceConfigured.premium);
-    REQUIRE_EQ(deviceConfigured.source, std::string("device"));
-
-    const auto accountConfigured = coreapi::ParseRealDebridStatus({{"configured", true}, {"source", "account"}});
-    REQUIRE_EQ(accountConfigured.source, std::string("account"));
-
-    // Never prompt when unusable, when account already has a remote rdKey, when configured, or when dismissed.
-    coreapi::AccountState unusable = withoutRdKey;
-    unusable.usable = false;
-    REQUIRE(!coreapi::ShouldPromptForRealDebrid(unusable, notConfigured, false));
-    REQUIRE(!coreapi::ShouldPromptForRealDebrid(withRdKey, notConfigured, false));
-    REQUIRE(!coreapi::ShouldPromptForRealDebrid(withoutRdKey, deviceConfigured, false));
-    REQUIRE(!coreapi::ShouldPromptForRealDebrid(withoutRdKey, notConfigured, true));
-
-    // Prompt only when usable, no remote rdKey, not configured locally, and not dismissed.
-    REQUIRE(coreapi::ShouldPromptForRealDebrid(withoutRdKey, notConfigured, false));
+    // Never prompt to enter or paste a key — TVM Premium is managed automatically by the accounts service.
+    REQUIRE(!coreapi::ShouldPromptForPremium(activeAccount, offStatus, false));
+    REQUIRE(!coreapi::ShouldPromptForPremium(activeAccount, onStatus, false));
 }
 
 TEST(account_copy_helpers_translate_statuses_validate_inputs_and_hide_raw_errors) {

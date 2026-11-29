@@ -35,7 +35,7 @@ const server = http.createServer(async (request, response) => {
         account: {
           id: `acc_fixture${accounts.size + 1}`, email, displayName: String(body.displayName ?? ''), role: 'member',
           status: 'waiting', tier: 'stream', liveTv: false, emailVerified: false, termsVersion: null,
-          hasRdToken: false, createdAt: new Date().toISOString(), note: null, sessionCount: 0,
+          hasPremiumKey: false, createdAt: new Date().toISOString(), note: null, sessionCount: 0,
         },
       });
     }
@@ -60,7 +60,7 @@ const server = http.createServer(async (request, response) => {
     account.termsVersion = typeof body.version === 'string' ? body.version : null;
     return send(200, { account });
   }
-  if (path === '/v1/me/rd-token') return send(403, { error: 'forbidden' });
+  if (path === '/v1/me/premium-key') return send(403, { error: 'forbidden' });
   return send(404, { error: 'not_found' });
 });
 

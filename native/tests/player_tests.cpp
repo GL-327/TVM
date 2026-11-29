@@ -518,30 +518,30 @@ TEST(the_stream_chrome_runs_left_to_right_and_stays_at_the_top) {
     REQUIRE_EQ(scene->FocusedKey(), std::optional<std::string>("hero-play"));
 }
 
-TEST(without_real_debrid_the_page_asks_for_a_token) {
+TEST(without_premium_the_page_shows_status) {
     MemoryStore store;
     HeroData notice;
     notice.itemId = "stream-connect";
-    notice.title = "Connect Real-Debrid to watch";
-    notice.body = "Paste the API token from real-debrid.com/apitoken, then press OK.";
-    notice.playLabel = "Continue";
+    notice.title = "TVM Premium is off for this account.";
+    notice.body = "TVM Premium is managed automatically through your TVM account.";
+    notice.playLabel = "TVM Premium";
     notice.infoLabel = "Back to Home";
     Command open;
-    open.name = "realdebrid";
+    open.name = "premium";
     notice.playCommand = open;
     Shell shell = StreamShell(store, {notice});
     Scene* scene = shell.StreamScene();
     TextPainter painter;
     scene->Paint(painter);
     REQUIRE(painter.Has("TVM STREAM"));
-    REQUIRE(painter.Has("Connect Real-Debrid to watch"));
-    REQUIRE(painter.Has("Continue"));
+    REQUIRE(painter.Has("TVM Premium is off for this account."));
+    REQUIRE(painter.Has("TVM Premium"));
     REQUIRE(painter.Has("Back to Home"));
     shell.Navigate(Direction::Right, 0.0);
     REQUIRE_EQ(scene->FocusedKey(), std::optional<std::string>("hero-info"));
     shell.Navigate(Direction::Left, 0.0);
     shell.Select(0.0);
-    REQUIRE_EQ(shell.ActiveScreenName(), std::string("realdebrid"));
+    REQUIRE_EQ(shell.ActiveScreenName(), std::string("premium"));
 }
 
 

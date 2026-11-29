@@ -2,7 +2,7 @@
 <component name="ProfileScreen" extends="Group">
   <interface>
     <field id="accountState" type="assocarray" onChange="onAccountState" />
-    <field id="rd" type="assocarray" onChange="onRd" />
+    <field id="premium" type="assocarray" onChange="onPremium" />
     <field id="restoreKey" type="string" onChange="onRestoreKey" />
     <field id="focusKey" type="string" />
     <field id="action" type="assocarray" alwaysNotify="true" />

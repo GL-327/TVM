@@ -96,12 +96,12 @@ sub Main()
   expect(Instr(1, m.navigation.body, "Change 30") > 0, "all changes remain readable")
   expect(Instr(1, m.navigation.body, "Other platform") = 0, "notes only show applicable platforms")
 
-  ctx = { accountToken: "fixture-session" } : m.rdAvailable = false : m.accountCalls = 0
-  expect(lcRdTokenInfo(ctx).token = "", "missing RD key")
-  m.rdAvailable = true
-  expect(lcResolveAccount(ctx).hasRdToken, "account reports assigned key")
-  expect(lcRdTokenInfo(ctx).token = "fixture-rd", "newly assigned key is available immediately")
-  expect(m.accountCalls = 3, "RD result is never cached across requests")
+  ctx = { accountToken: "fixture-session" } : m.premiumAvailable = false : m.accountCalls = 0
+  expect(lcPremiumKeyInfo(ctx).token = "", "missing premium key")
+  m.premiumAvailable = true
+  expect(lcResolveAccount(ctx).hasPremiumKey, "account reports assigned key")
+  expect(lcPremiumKeyInfo(ctx).token = "fixture-premium", "newly assigned key is available immediately")
+  expect(m.accountCalls = 3, "premium key result is never cached across requests")
 
   m.videoMode = "2160p60" : m.hevc = true : m.dts = false : m.display = { Hdr10: true, DolbyVision: false }
   streams = [
@@ -135,7 +135,7 @@ sub Main()
   second = release(13, "1080p H264 WEB-DL eng 16 GB")
   ranked = lcRankVersions([first, second], "eng", 7200, {}, {})
   expect(ranked[0].version.sizeBytes > ranked[1].version.sizeBytes, "higher bitrate wins within a source")
-  first.name = "RD" : second.title = first.title : second.cached = true
+  first.name = "PM" : second.title = first.title : second.cached = true
   ranked = lcRankVersions([first, second], "eng", 7200, {}, {})
   expect(ranked[0].version.cached, "cached copy wins otherwise equal versions")
   first.title = "2160p HEVC REMUX eng HDR10 50 GB"
@@ -149,7 +149,7 @@ sub expect(ok as Boolean, message as String)
 end sub
 
 function release(index as Integer, title as String) as Object
-  return { infoHash: "000000000000000000000000000000000000" + Right("0000" + index.ToStr(), 4), fileIdx: 0, name: "RD+", title: title }
+  return { infoHash: "000000000000000000000000000000000000" + Right("0000" + index.ToStr(), 4), fileIdx: 0, name: "PM+", title: title }
 end function
 
 sub paintSettings()
@@ -196,9 +196,9 @@ sub navigate(kind as String, name as String, params as Object)
 end sub
 function lcAccountsHttp(ctx as Object, path as String) as Object
   m.accountCalls = m.accountCalls + 1
-  if path = "/v1/me" then return { ok: true, json: { account: { hasRdToken: m.rdAvailable } } }
+  if path = "/v1/me" then return { ok: true, json: { account: { hasPremiumKey: m.premiumAvailable } } }
   token = ""
-  if m.rdAvailable then token = "fixture-rd"
+  if m.premiumAvailable then token = "fixture-premium"
   return { ok: true, json: { token: token } }
 end function
 function fakeDeviceInfo() as Object

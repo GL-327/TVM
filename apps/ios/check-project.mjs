@@ -437,22 +437,22 @@ check('the app binds an on-device loopback server',
   localServer.includes('requiredInterfaceType = .loopback') && localServer.includes('127.0.0.1'),
   'the UI must load from the phone, not a PC');
 check('the on-device core implements /api/home and /api/playback',
-  localCore.includes('/api/home') && localCore.includes('/api/playback') && localCore.includes('/api/rd/token'),
-  'Home and Real-Debrid must not 500 on a phone with no PC');
-check('Real-Debrid tokens use the device Keychain',
-  store.includes('TVM.Standalone.RealDebrid') && store.includes('kSecAttrAccessibleWhenUnlockedThisDeviceOnly'));
+  localCore.includes('/api/home') && localCore.includes('/api/playback') && localCore.includes('/api/premium/status'),
+  'Home and TVM Premium must not 500 on a phone with no PC');
+check('legacy device-saved provider keys are cleaned up from Keychain',
+  store.includes('LegacyKeychainCleanup') && store.includes('SecItemDelete'));
 check('standalone tests assert no LAN token is required',
   standaloneTests.includes('testStandaloneDoesNotRequireLANToken') &&
   standaloneTests.includes('StandalonePolicy.requiresLANToken'));
 const mediaSwift = read(join(ROOT, 'TVM', 'TVMMedia.swift')) ?? '';
-const rdSwift = read(join(ROOT, 'TVM', 'TVMRealDebrid.swift')) ?? '';
+const premiumSwift = read(join(ROOT, 'TVM', 'TVMPremium.swift')) ?? '';
 const modelsSwift = read(join(ROOT, 'TVM', 'TVMModels.swift')) ?? '';
-check('on-device playback searches Torrentio then unrestricts Real-Debrid',
+check('on-device playback searches Torrentio then plays TVM Premium links',
   mediaSwift.includes('playFromTorrentio') && mediaSwift.includes('playFromMagnet') &&
   mediaSwift.includes('resolveImdb') &&
-  rdSwift.includes('torrentioStreams') && rdSwift.includes('addMagnet') &&
-  rdSwift.includes('unrestrict') && rdSwift.includes('appleTranscode') &&
-  rdSwift.includes('var status: String') && rdSwift.includes('var progress: Double'));
+  premiumSwift.includes('torrentioStreams') && premiumSwift.includes('createTorrent') &&
+  premiumSwift.includes('requestDownload') && premiumSwift.includes('isDirectLink') &&
+  premiumSwift.includes('var downloadFinished: Bool') && premiumSwift.includes('var progress: Double'));
 check('JSON number helper exists so season/premium survive NSNumber boxing',
   modelsSwift.includes('static func int(') && localCore.includes('JSONValue.int(json["season"])'));
 check('catalog slugs map to IMDb so fallback posters can play',
@@ -472,9 +472,9 @@ check('Swift tests mock Torrentio and assert a stream URL',
   standaloneTests.includes('testPlaybackReturnsStreamURLForCatalogSlug') &&
   standaloneTests.includes('testPlaybackReturnsStreamURLForSearchTitle') &&
   standaloneTests.includes('testPlaybackReturnsStreamURLForContinueWatchingId') &&
-  standaloneTests.includes('testCatalogSlugAsksForRealDebridWhenNoToken') &&
+  standaloneTests.includes('testCatalogSlugAsksForPremiumWhenNoToken') &&
   standaloneTests.includes('MockPlaybackProtocol') &&
-  standaloneTests.includes('https://cdn.example/fight-club.mp4'));
+  standaloneTests.includes('https://cdn.premium.test/fight-club.mp4'));
 check('phoneCanPlay accepts M4V, MOV and Apple HLS MIME',
   modelsSwift.includes('video/x-m4v') && modelsSwift.includes('video/quicktime') &&
   modelsSwift.includes('mpegurl') && standaloneTests.includes('testPhonePlaybackAcceptsM4vMovAndAppleHls'));
@@ -706,7 +706,7 @@ check('scripts/fetch-packages.ps1 ships the IPA next to the other device package
   const testUrl = /TEST_CHANNEL_URL = '([^']+)'/.exec(desktopLive)?.[1] ?? '';
   check('iPhone accounts are the private service: no local ledger, no password hashing, no developer code',
     accounts.includes('tvmAccountsURL') && accounts.includes('/v1/signin') && accounts.includes('/v1/register') &&
-    accounts.includes('/v1/me/rd-token') && accounts.includes('/v1/me/terms') &&
+    accounts.includes('/v1/me/premium-key') && accounts.includes('/v1/me/terms') &&
     !accounts.includes('CommonCrypto') && !accounts.includes('passwordHash') && !accounts.includes('accounts.json') &&
     !accounts.includes('signInDev') && !core.includes('TVMDevUnlock'),
     'TVMAccounts.swift must only talk to the accounts service');

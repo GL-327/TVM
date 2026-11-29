@@ -79,7 +79,7 @@ struct VersionInfo: Equatable {
 }
 
 struct RankedVersion {
-    var stream: RdStream
+    var stream: PremiumStream
     var version: VersionInfo
 }
 
@@ -236,7 +236,7 @@ enum TVMVersions {
         return true
     }
 
-    static func describeVersion(_ stream: RdStream, seconds: Double?) -> VersionInfo {
+    static func describeVersion(_ stream: PremiumStream, seconds: Double?) -> VersionInfo {
         let release = stream.details.isEmpty ? "\(stream.name) \(stream.title)".trimmingCharacters(in: .whitespaces) : stream.details
         let height: Int?
         if matches(release, #"\b(?:4k|uhd|2160p)\b"#) {
@@ -303,8 +303,8 @@ enum TVMVersions {
 
         let cleanUrl = stream.url.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
         let scrubbedUrl: String
-        if let rRegex = try? NSRegularExpression(pattern: "realdebrid=[^/]+", options: .caseInsensitive) {
-            scrubbedUrl = rRegex.stringByReplacingMatches(in: cleanUrl, range: NSRange(cleanUrl.startIndex..., in: cleanUrl), withTemplate: "realdebrid")
+        if let rRegex = try? NSRegularExpression(pattern: "/[a-z0-9_-]+=[^/]+", options: .caseInsensitive) {
+            scrubbedUrl = rRegex.stringByReplacingMatches(in: cleanUrl, range: NSRange(cleanUrl.startIndex..., in: cleanUrl), withTemplate: "/premium")
         } else {
             scrubbedUrl = cleanUrl
         }
@@ -335,7 +335,7 @@ enum TVMVersions {
                        hevc: client?.hevc ?? true, hdr: client?.hdr ?? false, mkv: client?.mkv ?? true)
     }
 
-    static func rankForPhone(_ streams: [RdStream], prefs: TVMPrefs, originalLanguage: String?, runtime: Double?, maxHeight: Int, client: PlaybackClient? = nil) -> [RankedVersion] {
+    static func rankForPhone(_ streams: [PremiumStream], prefs: TVMPrefs, originalLanguage: String?, runtime: Double?, maxHeight: Int, client: PlaybackClient? = nil) -> [RankedVersion] {
         let safe = streams.filter { stream in
             let version = describeVersion(stream, seconds: runtime)
             let filename = "\(stream.title) \(stream.details) \(stream.url)"
@@ -345,7 +345,7 @@ enum TVMVersions {
     }
 
     static func rankVersions(
-        _ streams: [RdStream],
+        _ streams: [PremiumStream],
         prefs: TVMPrefs,
         originalLanguage: String?,
         runtime: Double?,

@@ -209,7 +209,7 @@ export function maxFallbackHub(): AppHubPayload {
     layout: 'max',
     wordmark: 'max',
     logo: '',
-    disclaimer: 'Not the licensed Max app. Playback uses TVM Stream / Real-Debrid.',
+    disclaimer: 'Not the licensed Max app. Playback uses TVM Stream / TVM Premium.',
     hero: lead === undefined ? null : toMediaItem(lead),
     continueWatching: [],
     rails: [

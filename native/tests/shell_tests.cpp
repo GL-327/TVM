@@ -158,7 +158,7 @@ TEST(settings_lists_the_web_rows_in_order) {
         "Picture", "Performance mode", "Look", "Theme", "Font", "Reduce transparency", "Reduce motion",
         "Accent colour", "Poster titles",
         "Language", "App language",
-        "Home", "Hero previews", "Spotlight events", "Home rows",
+        "Home", "Hero previews", "Menu sounds", "Spotlight events", "Home rows",
     };
     for (const auto& [id, label] : tvm::ui::HomeSections()) expected.push_back(label);
     const std::vector<std::string> tail = {
@@ -169,7 +169,7 @@ TEST(settings_lists_the_web_rows_in_order) {
         "Home and activity", "Coming up", "Surprise me", "Automatic collections", "Announcements", "Watch stats",
         "Playback webhook", "Webhook URL",
         "Live TV", "Live TV login", "Live TV playlist",
-        "Real-Debrid", "Real-Debrid",
+        "TVM Premium", "TVM Premium",
         "Downloads", "Downloads",
         // What's new is the native build's way to the changelog, which the web shows only after it updates itself.
         "Updates", "Update now", "Updates", "Check for updates on launch", "What's new",
@@ -273,7 +273,7 @@ TEST(settings_surfaces_developer_diagnostics_when_dev_account_active) {
     tvm::ui::DeveloperDiagnostics diag;
     diag.active = true;
     diag.buildVersion = "v1.0.0 · Native Windows";
-    diag.rdTokenSource = "account";
+    diag.premiumKeySource = "account";
     settings.SetDeveloperDiagnostics(diag);
 
     const std::vector<std::string> labels = settings.RowLabels();
@@ -286,7 +286,7 @@ TEST(settings_surfaces_developer_diagnostics_when_dev_account_active) {
     REQUIRE(std::find(labels.begin(), labels.end(), "Copy diagnostics") != labels.end());
     REQUIRE(std::find(labels.begin(), labels.end(), "Quick cache refresh") != labels.end());
     REQUIRE_EQ(settings.DetailOf("dev-build"), std::string("v1.0.0 · Native Windows"));
-    REQUIRE_EQ(settings.DetailOf("dev-rd-source"), std::string("account"));
+    REQUIRE_EQ(settings.DetailOf("dev-premium-source"), std::string("account"));
     REQUIRE_EQ(settings.DetailOf("dev-glass"), std::string("Liquid Glass"));
 
     settings.ActivateItem("show-fps", 0.0);

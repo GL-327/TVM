@@ -8,7 +8,7 @@ import { createRemoteAccountsService } from './remoteAccounts.ts';
 import { mockAccountsApi } from './remoteAccountsTestSupport.ts';
 import { TERMS_VERSION } from './terms.ts';
 import { readSealed } from './vault.ts';
-import { createRealDebrid } from './realdebrid.ts';
+import { createPremium } from './premium.ts';
 import { writeSecret } from './secrets.ts';
 import { rdTokenPath } from '../update/paths.ts';
 
@@ -50,7 +50,7 @@ describe('private accounts provider', () => {
     expect(await f.accounts.rdTokenFor('admin-session')).toBe('owner-rd');
     f.rd.set(f.member.id, 'rotated-rd'); f.advance(599_999);
     expect(await f.accounts.rdTokenFor('member-session')).toBe('first-rd');
-    expect(f.api.mock.calls.filter(([url]) => String(url).endsWith('/rd-token'))).toHaveLength(2);
+    expect(f.api.mock.calls.filter(([url]) => String(url).endsWith('/premium-key'))).toHaveLength(2);
     f.advance(1);
     expect(f.accounts.cachedRdTokenFor('member-session')).toBeNull();
     expect(await f.accounts.rdTokenFor('member-session')).toBe('rotated-rd');
@@ -122,7 +122,7 @@ describe('private accounts provider', () => {
   });
   it('does not use old device or environment RD secrets with an account provider', async () => {
     const f = fixture(); writeSecret(rdTokenPath(f.dataDir), 'old-device-key');
-    const rd = createRealDebrid({ dataDir: f.dataDir, env: { TVM_RD_TOKEN: 'old-env-key' }, accountToken: () => null });
+    const rd = createPremium({ dataDir: f.dataDir, env: { TVM_RD_TOKEN: 'old-env-key' }, accountToken: () => null });
     expect(rd.configured()).toBe(false); expect(rd.tokenValue()).toBeNull();
     expect(await rd.status()).toMatchObject({ configured: false });
   });

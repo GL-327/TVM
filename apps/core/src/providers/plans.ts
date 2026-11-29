@@ -151,7 +151,7 @@ export const PLAN_CATALOG: readonly PlanDefinition[] = [
     weeklySeconds: 12 * 60 * 60,
     profilesMax: 1,
     skipRecap: false,
-    extras: ['TVM Stream only', 'Shared Real-Debrid pool when you add it', 'Ads do not use watch hours'],
+    extras: ['TVM Stream only', 'Shared TVM Premium pool when you add it', 'Ads do not use watch hours'],
     badges: [],
   }),
   priced({

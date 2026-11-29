@@ -1,5 +1,6 @@
 package com.tvm.privateclient
 
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -9,7 +10,7 @@ import org.json.JSONObject
 
 /**
  * Where the private accounts service lives. The service holds accounts, sign-ins
- * and Real-Debrid keys; this public app holds none of them. Must match
+ * and TVM Premium keys; this public app holds none of them. Must match
  * ACCOUNTS_URL in apps/core/src/config.ts.
  */
 const val TVM_ACCOUNTS_URL = "https://tvm-accounts.tvm-accounts.workers.dev"
@@ -85,7 +86,7 @@ sealed class AccountLookup {
  * Accounts on the phone. The accounts live in TVM's private service
  * (TVM_ACCOUNTS_URL); this class only talks to it. The phone keeps the session
  * token, in secure storage, and nothing else: no password, no ledger, no
- * Real-Debrid key on disk. A member's Real-Debrid key is fetched from the
+ * TVM Premium key on disk. A member's TVM Premium key is fetched from the
  * service when it is needed and held in memory for a few minutes.
  *
  * The local /api/account routes keep the shape the interface already uses, so
@@ -102,16 +103,17 @@ class TvmAccounts(
     private val origin: String = TVM_ACCOUNTS_URL,
     private val now: () -> Long = System::currentTimeMillis,
     private val adminVault: TvmSessionVault = MemorySessionVault(),
+    private val premiumConfigFile: File? = null,
 ) {
     companion object {
         private const val TIMEOUT_MS = 15_000
         /** How long an answer about an account is trusted before the service is asked again. */
         const val ACCOUNT_TTL_MS = 30_000L
-        /** How long a fetched Real-Debrid key stays in memory (bounded under 1 minute for rotations). */
-        const val RD_TTL_MS = 45_000L
+        /** How long a fetched TVM Premium key stays in memory (bounded under 1 minute for rotations). */
+        const val PREMIUM_KEY_TTL_MS = 45_000L
         /** An empty or failed key fetch is retried promptly. */
-        private const val RD_NULL_TTL_MS = 5_000L
-        private const val RD_FAILURE_TTL_MS = RD_NULL_TTL_MS
+        private const val PREMIUM_KEY_NULL_TTL_MS = 5_000L
+        private const val PREMIUM_KEY_FAILURE_TTL_MS = PREMIUM_KEY_NULL_TTL_MS
         /** Public config TTL (5 min on success, 15s on failure). */
         const val CONFIG_TTL_MS = 5 * 60_000L
         private const val CONFIG_ERROR_TTL_MS = 15_000L
@@ -122,7 +124,8 @@ class TvmAccounts(
 
     private val lock = Any()
     private val accountCache = HashMap<String, CachedAccount>()
-    private val rdCache = HashMap<String, CachedKey>()
+    private val premiumKeyCache = HashMap<String, CachedKey>()
+    private var cachedPremiumConfig: PremiumConfig? = readCachedPremiumConfig()
     private var configCache: JSONObject = defaultConfig()
     private var configExpires: Long = Long.MIN_VALUE
 
@@ -156,6 +159,30 @@ class TvmAccounts(
         return reply.first to parsed
     }
 
+    private fun readCachedPremiumConfig(): PremiumConfig? {
+        val file = premiumConfigFile ?: return null
+        return runCatching {
+            if (!file.isFile) return null
+            PremiumConfig.parse(JSONObject(file.readText(Charsets.UTF_8)))
+        }.getOrNull()
+    }
+
+    private fun writeCachedPremiumConfig(config: PremiumConfig) {
+        val file = premiumConfigFile ?: return
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText(config.json().toString(), Charsets.UTF_8)
+        }
+    }
+
+    fun premiumConfig(): PremiumConfig? = synchronized(lock) { cachedPremiumConfig }
+
+    fun ensurePremiumConfig(): PremiumConfig? {
+        premiumConfig()?.let { return it }
+        config(force = true)
+        return premiumConfig()
+    }
+
     private fun defaultConfig(): JSONObject = JSONObject().apply {
         put("announcement", JSONObject.NULL)
         put("minVersion", JSONObject.NULL)
@@ -163,6 +190,7 @@ class TvmAccounts(
         put("openSignups", false)
         put("mail", false)
         put("maintenance", Json.obj("on" to false, "message" to ""))
+        put("premium", cachedPremiumConfig?.json() ?: JSONObject.NULL)
     }
 
     private fun safeHttpUrl(raw: String?): String? {
@@ -199,6 +227,16 @@ class TvmAccounts(
         val maint = raw.optJSONObject("maintenance")
         val maintOn = maint?.optBoolean("on", false) == true
         val maintMsg = (maint?.opt("message") as? String)?.trim() ?: ""
+        val parsedPremium = PremiumConfig.parse(raw.opt("premium"))
+        val effectivePremium = synchronized(lock) {
+            if (parsedPremium != null) {
+                cachedPremiumConfig = parsedPremium
+                writeCachedPremiumConfig(parsedPremium)
+                parsedPremium
+            } else {
+                cachedPremiumConfig
+            }
+        }
         return JSONObject().apply {
             put("announcement", announcement ?: JSONObject.NULL)
             put("minVersion", minVersion ?: JSONObject.NULL)
@@ -206,6 +244,7 @@ class TvmAccounts(
             put("openSignups", raw.optBoolean("openSignups", false))
             put("mail", raw.optBoolean("mail", false))
             put("maintenance", Json.obj("on" to maintOn, "message" to maintMsg))
+            put("premium", effectivePremium?.json() ?: JSONObject.NULL)
         }
     }
 
@@ -273,7 +312,8 @@ class TvmAccounts(
             put("termsVersion", version ?: JSONObject.NULL)
             put("termsAcceptedAt", if (version != null) service.text("createdAt") else JSONObject.NULL)
             put("emailVerified", service.optBoolean("emailVerified"))
-            put("hasRdToken", service.optBoolean("hasRdToken"))
+            val hasKey = if (service.has("hasPremiumKey")) service.optBoolean("hasPremiumKey") else service.optBoolean("hasRdToken")
+            put("hasPremiumKey", hasKey)
         }
     }
 
@@ -310,7 +350,7 @@ class TvmAccounts(
         return out.put("ok", true).put("reason", JSONObject.NULL)
     }
 
-    /** Never includes a password or a Real-Debrid key. */
+    /** Never includes a password or a TVM Premium key. */
     fun publicOf(account: JSONObject): JSONObject = JSONObject().apply {
         put("id", account.text("id"))
         put("email", account.text("email"))
@@ -325,7 +365,9 @@ class TvmAccounts(
         put("emailVerified", account.optBoolean("emailVerified"))
         // Phones never send a code.
         put("emailCodeSent", false)
-        put("rdKey", account.optBoolean("hasRdToken"))
+        val hasKey = account.optBoolean("hasPremiumKey")
+        put("premiumKey", hasKey)
+        put("rdKey", hasKey)
     }
 
     // ---- Actions ----------------------------------------------------------
@@ -407,7 +449,9 @@ class TvmAccounts(
         runCatching { adminVault.write(null) }
         synchronized(lock) {
             accountCache.clear()
-            rdCache.clear()
+            premiumKeyCache.clear()
+            cachedPremiumConfig = null
+            runCatching { premiumConfigFile?.delete() }
             configCache = defaultConfig()
             configExpires = Long.MIN_VALUE
         }
@@ -416,29 +460,29 @@ class TvmAccounts(
     fun invalidateCaches() {
         synchronized(lock) {
             accountCache.clear()
-            rdCache.clear()
+            premiumKeyCache.clear()
             configExpires = Long.MIN_VALUE
         }
     }
 
-    fun cachedRdTokenFor(token: String?): String? {
+    fun cachedPremiumKeyFor(token: String?): String? {
         if (token.isNullOrEmpty()) return null
         synchronized(lock) {
-            val cached = rdCache[token] ?: return null
+            val cached = premiumKeyCache[token] ?: return null
             if (cached.expires <= now()) {
-                rdCache.remove(token)
+                premiumKeyCache.remove(token)
                 return null
             }
             return cached.token
         }
     }
 
-    fun forgetRdToken(token: String?, rejected: String? = null) {
+    fun forgetPremiumKey(token: String?, rejected: String? = null) {
         if (token.isNullOrEmpty()) return
         synchronized(lock) {
-            val cached = rdCache[token]
+            val cached = premiumKeyCache[token]
             if (rejected == null || cached?.token == rejected) {
-                rdCache.remove(token)
+                premiumKeyCache.remove(token)
             }
         }
     }
@@ -446,7 +490,7 @@ class TvmAccounts(
     private fun forget(token: String) {
         synchronized(lock) {
             accountCache.remove(token)
-            rdCache.remove(token)
+            premiumKeyCache.remove(token)
         }
     }
 
@@ -479,8 +523,8 @@ class TvmAccounts(
         synchronized(lock) {
             accountCache[token] = CachedAccount(mapped, now())
             // A change on the service (switched off, key removed, or cached null) must not leave stale state blocking a rotated key.
-            if (!mapped.optBoolean("activated") || !mapped.optBoolean("hasRdToken") || rdCache[token]?.token == null) {
-                rdCache.remove(token)
+            if (!mapped.optBoolean("activated") || !mapped.optBoolean("hasPremiumKey") || premiumKeyCache[token]?.token == null) {
+                premiumKeyCache.remove(token)
             }
         }
         return AccountLookup.Found(mapped)
@@ -488,37 +532,37 @@ class TvmAccounts(
 
     fun resolve(token: String?): JSONObject? = (lookup(token) as? AccountLookup.Found)?.account
 
-    /** The account's own Real-Debrid key for this session, if it has one. Fetched on demand, held in memory only. */
+    /** The shared TVM Premium key for this session, if the account is allowed to use it. Held in memory only. */
     @JvmOverloads
-    fun rdTokenFor(token: String?, fresh: Boolean = false): String? {
+    fun premiumKeyFor(token: String?, fresh: Boolean = false): String? {
         if (token.isNullOrEmpty()) return null
         val account = resolve(token) ?: return null
-        if (!account.optBoolean("activated") || !account.optBoolean("hasRdToken")) return null
+        if (!account.optBoolean("activated") || !account.optBoolean("hasPremiumKey")) return null
         if (fresh) {
-            synchronized(lock) { rdCache.remove(token) }
+            synchronized(lock) { premiumKeyCache.remove(token) }
         }
-        val cached = synchronized(lock) { rdCache[token] }
+        val cached = synchronized(lock) { premiumKeyCache[token] }
         if (cached != null && cached.expires > now()) return cached.token
         return try {
-            val (status, body) = call("GET", "/v1/me/rd-token", token, null)
+            val (status, body) = call("GET", "/v1/me/premium-key", token, null)
             when (status) {
                 200 -> {
                     val key = body.text("token").ifEmpty { null }
-                    val ttl = if (key == null) RD_NULL_TTL_MS else RD_TTL_MS
-                    synchronized(lock) { rdCache[token] = CachedKey(key, now() + ttl) }
+                    val ttl = if (key == null) PREMIUM_KEY_NULL_TTL_MS else PREMIUM_KEY_TTL_MS
+                    synchronized(lock) { premiumKeyCache[token] = CachedKey(key, now() + ttl) }
                     key
                 }
                 401, 403 -> {
-                    synchronized(lock) { rdCache.remove(token) }
+                    synchronized(lock) { premiumKeyCache.remove(token) }
                     null
                 }
                 else -> {
-                    synchronized(lock) { rdCache[token] = CachedKey(null, now() + RD_FAILURE_TTL_MS) }
+                    synchronized(lock) { premiumKeyCache[token] = CachedKey(null, now() + PREMIUM_KEY_FAILURE_TTL_MS) }
                     null
                 }
             }
         } catch (error: AccountsException) {
-            synchronized(lock) { rdCache[token] = CachedKey(null, now() + RD_FAILURE_TTL_MS) }
+            synchronized(lock) { premiumKeyCache[token] = CachedKey(null, now() + PREMIUM_KEY_FAILURE_TTL_MS) }
             null
         }
     }
@@ -596,7 +640,7 @@ class TvmAccounts(
             val (status, text) = callRaw(method, "/v1/admin/$cleanPath", key, body?.toString())
             if (method != "GET") {
                 synchronized(lock) {
-                    rdCache.clear()
+                    premiumKeyCache.clear()
                     if (cleanPath == "config" || cleanPath.startsWith("config?")) configExpires = Long.MIN_VALUE
                 }
             }
@@ -620,27 +664,5 @@ class TvmAccounts(
         val mapped = local(account)
         synchronized(lock) { accountCache[token] = CachedAccount(mapped, now()) }
         publicOf(mapped)
-    }
-
-    /** Saves or clears this account's own Real-Debrid key on the service. */
-    fun setRdToken(token: String, key: String): Result<JSONObject> {
-        val trimmed = key.trim()
-        if (trimmed.length > 200 || trimmed.any { it.isWhitespace() }) {
-            return Result.failure(Exception("That does not look like a Real-Debrid key."))
-        }
-        return runCatching {
-            synchronized(lock) { rdCache.remove(token) }
-            val (status, body) = call("PUT", "/v1/me/rd-token", token, JSONObject().put("token", trimmed))
-            if (status == 401) {
-                forget(token)
-                throw AccountsException(401, "Sign in first.")
-            }
-            if (status != 200) throw failure(status, "That key could not be saved.")
-            val account = body.optJSONObject("account")
-                ?: throw AccountsException(503, "TVM accounts sent an answer this app does not understand.")
-            val mapped = local(account)
-            synchronized(lock) { accountCache[token] = CachedAccount(mapped, now()) }
-            publicOf(mapped)
-        }
     }
 }

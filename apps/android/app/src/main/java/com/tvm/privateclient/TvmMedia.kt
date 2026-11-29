@@ -25,7 +25,7 @@ private const val TAG = "TVMPlayer"
 class TvmMedia(
     private val store: TvmStore,
     private val catalog: TvmCatalog,
-    private val rd: TvmRealDebrid,
+    private val premium: TvmPremium,
     private val plans: TvmPlans,
     private val content: TvmContent? = null,
     val pinGuard: PinGuard = PinGuard(),
@@ -42,8 +42,7 @@ class TvmMedia(
 
     private class LibraryCache(
         val at: Long,
-        val torrents: List<RdTorrent>,
-        val downloads: List<RdDownload>,
+        val torrents: List<PremiumTorrent>,
         val items: List<MediaItem>,
     )
 
@@ -61,7 +60,7 @@ class TvmMedia(
     fun withPlaybackDetails(payload: JSONObject): JSONObject {
         if (payload.text("kind") != "stream" || payload.optBoolean("isLive")) return payload
         val filename = payload.text("filename")
-        val version = TvmVersions.describeVersion(RdStream(payload.text("url"), filename, "", null, null, 0, true, false, filename), null)
+        val version = TvmVersions.describeVersion(PremiumStream(payload.text("url"), filename, "", null, null, 0, true, false, filename), null)
         if (!payload.has("version")) payload.put("version", version.json())
         if (!payload.has("originalLanguage")) payload.put("originalLanguage", JSONObject.NULL)
         if (!payload.has("audioLanguages")) payload.put("audioLanguages", JSONArray(version.languages))
@@ -71,7 +70,7 @@ class TvmMedia(
     private fun directPlayback(result: Pair<Int, JSONObject>, download: DownloadPrefs?, client: PlaybackClient?, screenHeight: Int?, maxHeight: Int?): Pair<Int, JSONObject> {
         if (result.first != 200 || download != null) return result
         val filename = result.second.text("filename")
-        val stream = RdStream(result.second.text("url"), filename, "", null, null, 0, true, false, filename)
+        val stream = PremiumStream(result.second.text("url"), filename, "", null, null, 0, true, false, filename)
         val version = TvmVersions.describeVersion(stream, null)
         val prefs = TvmPrefs.load(store)
         val caps = TvmDeviceCodecs.caps
@@ -329,20 +328,22 @@ class TvmMedia(
         store.rememberMedia(listOf(cousin.copy(id = id)), profile)
     }
 
-    suspend fun status(): RdStatus = rd.status()
-
-    suspend fun setToken(token: String): RdStatus {
-        synchronized(lock) { libraryCache = null }
-        return rd.setToken(token)
-    }
+    suspend fun status(): PremiumStatus = premium.status()
 
     suspend fun home(): JSONObject {
-        var status: RdStatus = rd.status()
+        var status: PremiumStatus = premium.status()
         var library: List<MediaItem>
         try {
             library = loadLibrary()
         } catch (error: Throwable) {
-            status = status.copy(error = if (error is RdClientException.NeedsAuth) "needs-auth" else "unreachable")
+            status = status.copy(
+                error = when (error) {
+                    is PremiumClientException.NeedsAuth -> "needs-auth"
+                    is PremiumClientException.RateLimited -> "rate-limited"
+                    is PremiumClientException.NoConfig -> "no-config"
+                    else -> "unreachable"
+                },
+            )
             library = synchronized(lock) { libraryCache?.items ?: emptyList() }
         }
         val age = ageLevel()
@@ -428,8 +429,12 @@ class TvmMedia(
             ?: library.firstOrNull { TvmTitle.isDisplayTitle(it.title) }
             ?: library.firstOrNull()
 
+        val statusJson = status.json().apply {
+            put("source", if (status.configured) "shared" else JSONObject.NULL)
+        }
         return Json.obj(
-            "rd" to status.json(),
+            "premium" to statusJson,
+            "rd" to statusJson,
             "featured" to featured?.json(),
             "library" to Json.array(library.take(400).map { it.json() }),
             "continueWatching" to Json.array(continueWatching.map { it.json() }),
@@ -576,14 +581,18 @@ class TvmMedia(
      */
     suspend fun versions(id: String, season: Int?, episode: Int?, client: PlaybackClient?): Pair<Int, JSONObject> {
         val none: Pair<Int, JSONObject> = 200 to Json.obj("originalLanguage" to null, "versions" to Json.array(emptyList<JSONObject>()))
-        val token: String = rd.tokenValue() ?: return none
+        val token: String = premium.tokenValue() ?: return none
         val imdb = resolveImdb(id, null) ?: return none
         val parsed = TvmTitle.parsePlayId(id)
         val extra = TvmTitle.seasonEpisode(id)
         val meta = catalog.meta(imdb)
         val s = season ?: parsed?.season ?: extra?.season ?: if (meta?.item?.kind == "series") meta.children.firstOrNull()?.season else null
         val e = episode ?: parsed?.episode ?: extra?.episode ?: if (meta?.item?.kind == "series") meta.children.firstOrNull()?.episode else null
-        val streams = rd.torrentioStreams(token, imdb, s, e)
+        val streams = try {
+            premium.torrentioStreams(token, imdb, s, e)
+        } catch (_: Throwable) {
+            emptyList()
+        }
         val prefs = TvmPrefs.load(store)
         val original = catalog.originalLanguageFor(meta)
         val runtime = TvmVersions.runtimeSeconds(meta?.item?.runtime)
@@ -628,7 +637,7 @@ class TvmMedia(
         if (versionId == null && link != null && link.trim().isNotEmpty()) {
             return directPlayback(playFromLink(link, id), download, client, screenHeight, maxHeight)
         }
-        if (versionId == null && id != null && id.startsWith("rd:")) {
+        if (versionId == null && id != null && id.startsWith("pm:t:")) {
             val owned = resolveOwnedLink(id)
             if (owned != null) return directPlayback(playFromLink(owned, id), download, client, screenHeight, maxHeight)
             return 409 to Json.obj("kind" to "unavailable", "reason" to "not-in-library")
@@ -704,7 +713,7 @@ class TvmMedia(
             "layout" to spec.text("layout", "hub"),
             "wordmark" to spec.text("wordmark", name),
             "logo" to spec.text("icon", ""),
-            "disclaimer" to "Not the licensed $name app. Playback uses TVM Stream / Real-Debrid.",
+            "disclaimer" to "Not the licensed $name app. Playback uses TVM Stream / TVM Premium.",
             "hero" to hero?.json(),
             "continueWatching" to JSONArray(),
             "rails" to Json.array(
@@ -856,17 +865,19 @@ class TvmMedia(
         store.clearCacheFiles()
     }
 
-    /** A different Real-Debrid key is in use; its library is not this one. */
+    /** A different TVM Premium key is in use; its library is not this one. */
     fun forgetLibrary() {
         synchronized(lock) { libraryCache = null }
     }
 
     private suspend fun probeAuth(): JSONObject? {
-        if (!rd.configured()) return Json.obj("kind" to "unavailable", "reason" to "not-configured")
-        val status: RdStatus = rd.status()
+        if (!premium.configured()) return Json.obj("kind" to "unavailable", "reason" to "not-configured")
+        val status: PremiumStatus = premium.status()
+        if (status.error == "no-config") return Json.obj("kind" to "unavailable", "reason" to "no-config")
+        if (status.error == "rate-limited") return Json.obj("kind" to "unavailable", "reason" to "rate-limited")
         if (status.error == "needs-auth") return Json.obj("kind" to "unavailable", "reason" to "needs-auth")
-        if (status.error == null && !status.premium) {
-            return Json.obj("kind" to "unavailable", "reason" to "needs-auth")
+        if (status.error == "expired" || (status.error == null && !status.premium)) {
+            return Json.obj("kind" to "unavailable", "reason" to "expired")
         }
         return null
     }
@@ -877,15 +888,10 @@ class TvmMedia(
             // Resume only where the ratio rules say there is something to resume;
             // the value handed back is the raw position, not the ratio.
             val startAt: Double? = TvmTitle.resumePosition(entry)
-            var playUrl: String = link
-            var filename: String = runCatching { URI(link) }.getOrNull()?.path?.substringAfterLast('/') ?: "stream"
-            var mime = "application/octet-stream"
-            if (rd.needsUnrestrict(link)) {
-                val unrestricted: RdUnrestrict = rd.unrestrict(link)
-                playUrl = unrestricted.download
-                filename = unrestricted.filename
-                mime = unrestricted.mimeType ?: mime
-            }
+            val playUrl: String = link
+            val filename: String = runCatching { URI(link) }.getOrNull()?.path?.substringAfterLast('/')
+                ?.takeIf { it.isNotEmpty() } ?: "stream"
+            val mime = "application/octet-stream"
             if (HLS_SUFFIX.containsMatchIn(playUrl)) {
                 return streamReply(
                     playUrl,
@@ -896,12 +902,14 @@ class TvmMedia(
                     startAt,
                 )
             }
-            if (TvmPlayback.nativeCanOpen(playUrl)) {
+            if (TvmPlayback.nativeCanOpen(playUrl) && (premium.isDirectLink(playUrl) || !premium.isTorrentioHost(playUrl))) {
                 return streamReply(playUrl, TvmTitle.parseFilename(filename).title, filename, mime, "file", startAt)
             }
             return 409 to Json.obj("kind" to "unavailable", "reason" to "unsupported")
         } catch (error: Throwable) {
             if (isAuthFailure(error)) return 409 to Json.obj("kind" to "unavailable", "reason" to "needs-auth")
+            if (error is PremiumClientException.NoConfig) return 409 to Json.obj("kind" to "unavailable", "reason" to "no-config")
+            if (error is PremiumClientException.RateLimited) return 409 to Json.obj("kind" to "unavailable", "reason" to "rate-limited")
             return 409 to Json.obj("kind" to "unavailable", "reason" to "unsupported")
         }
     }
@@ -942,7 +950,7 @@ class TvmMedia(
         versionId: String? = null,
         client: PlaybackClient? = null,
     ): Pair<Int, JSONObject> {
-        val token: String = rd.tokenValue()
+        val token: String = premium.tokenValue()
             ?: return 409 to Json.obj("kind" to "unavailable", "reason" to "not-configured")
         if (TvmTitle.extractImdb(imdb) == null) {
             return 409 to Json.obj("kind" to "unavailable", "reason" to "empty")
@@ -961,7 +969,11 @@ class TvmMedia(
                 }
             }
         }
-        val streams: List<RdStream> = rd.torrentioStreams(token, imdb, seasonNo, episodeNo)
+        val streams: List<PremiumStream> = try {
+            premium.torrentioStreams(token, imdb, seasonNo, episodeNo)
+        } catch (_: PremiumClientException.NoConfig) {
+            return 409 to Json.obj("kind" to "unavailable", "reason" to "no-config")
+        }
         if (streams.isEmpty()) {
             if (download != null && versionId == null && catalogTitle != null) {
                 val matched = findLibraryPlayback(catalogTitle, seasonNo, episodeNo)
@@ -976,25 +988,25 @@ class TvmMedia(
         // then this device's decoders: copies it can play fully come first.
         // A download takes the quality asked for (within the plan); playing takes this screen's.
         val height: Int = capFor(download, screenHeight, maxHeight)
-        val label = { it: RdStream -> "${it.name} ${it.title}" }
+        val label = { it: PremiumStream -> "${it.name} ${it.title}" }
         // A download's audio language is a must: a copy marked as another
         // language, or as MULTi, is never taken instead.
-        val spoken: List<RdStream> = if (download == null) streams else streams.filter { TvmPlaybackChoice.languageOk("${label(it)} ${it.details}", download.language) }
+        val spoken: List<PremiumStream> = if (download == null) streams else streams.filter { TvmPlaybackChoice.languageOk("${label(it)} ${it.details}", download.language) }
         if (spoken.isEmpty()) return 409 to Json.obj("kind" to "unavailable", "reason" to "empty")
         // A copy that already failed here (decoder, no sound, never started)
         // is not offered again, so a retry moves on to another one.
         // A download never takes a taller copy than asked for.
-        val fresh: List<RdStream> = spoken.filter { rd.streamHeight(label(it)) <= height && !TvmPlaybackMemory.hasFailed(sourceKey(it)) }
+        val fresh: List<PremiumStream> = spoken.filter { premium.streamHeight(label(it)) <= height && !TvmPlaybackMemory.hasFailed(sourceKey(it)) }
         // A source whose file is named as another episode, or as a commentary
         // edition or other extra, is not this episode (TvmEpisodeMatch).
-        val proper: List<RdStream> = fresh.filter { TvmEpisodeMatch.fit(TvmEpisodeMatch.sourceFile(it.details.ifEmpty { it.title }), seasonNo, episodeNo) != TvmEpisodeMatch.Fit.WRONG }
+        val proper: List<PremiumStream> = fresh.filter { TvmEpisodeMatch.fit(TvmEpisodeMatch.sourceFile(it.details.ifEmpty { it.title }), seasonNo, episodeNo) != TvmEpisodeMatch.Fit.WRONG }
         // The picker and default playback share the same ordering and safety checks.
         val prefs = TvmPrefs.load(store)
         val original = catalog.originalLanguageFor(metadata)
         val runtime = TvmVersions.runtimeSeconds(metadata?.item?.runtime)
         val ranked = if (download == null) TvmVersions.rankForPhone(proper, prefs, original, runtime, minOf(height, TvmDeviceCodecs.screenHeight), client, TvmDeviceCodecs.caps)
             .filter { versionId == null || it.version.id == versionId }.take(8)
-        else TvmPlaybackChoice.order(proper, label, { rd.streamHeight(label(it)) }, TvmDeviceCodecs.caps).take(8).map { RankedVersion(it, TvmVersions.describeVersion(it, runtime)) }
+        else TvmPlaybackChoice.order(proper, label, { premium.streamHeight(label(it)) }, TvmDeviceCodecs.caps).take(8).map { RankedVersion(it, TvmVersions.describeVersion(it, runtime)) }
         Log.i(TAG, "sources for $imdb S${seasonNo}E${episodeNo}: ${streams.size} found, height cap $height, ${fresh.size} not failed here, ${proper.size} this episode, trying ${ranked.size}")
         var last: JSONObject = Json.obj("kind" to "unavailable", "reason" to if (fresh.isEmpty()) "unsupported" else "empty")
         // Provider filenames can contradict their listings; check the resolved file too.
@@ -1006,7 +1018,7 @@ class TvmMedia(
         }
         fun safeFile(result: Pair<Int, JSONObject>): Boolean {
             val filename = result.second.text("filename")
-            val version = TvmVersions.describeVersion(RdStream("", filename, "", null, null, 0, true, false, filename), runtime)
+            val version = TvmVersions.describeVersion(PremiumStream("", filename, "", null, null, 0, true, false, filename), runtime)
             val needs = TvmPlaybackChoice.needs(filename, version.height ?: 1080)
             val caps = TvmDeviceCodecs.caps
             return fitsScreen(result, download, screenHeight, maxHeight) && (version.height ?: 1080) <= minOf(height, TvmDeviceCodecs.screenHeight, client?.maxHeight ?: Int.MAX_VALUE, TvmVersions.qualityCap(prefs.quality)) &&
@@ -1015,8 +1027,8 @@ class TvmMedia(
         for (row in ranked) {
             val stream = row.stream
             if (stream.url.isNotEmpty()) {
-                val resolved: String? = rd.resolveRedirect(stream.url)
-                if (resolved != null && !rd.isTorrentioHost(resolved)) {
+                val resolved: String? = premium.resolveRedirect(stream.url)
+                if (resolved != null && !premium.isTorrentioHost(resolved)) {
                     val result = playFromLink(resolved, mediaId ?: imdb)
                     if (result.first == 200 && !rightFile(result, seasonNo, episodeNo)) continue
                     if (result.first == 200 && (if (download == null) !safeFile(result) else !downloadable(result, download))) continue
@@ -1044,7 +1056,7 @@ class TvmMedia(
         return 409 to last
     }
 
-    private fun playableSources(streams: List<RdStream>, season: Int?, episode: Int?): List<RdStream> = streams.filter {
+    private fun playableSources(streams: List<PremiumStream>, season: Int?, episode: Int?): List<PremiumStream> = streams.filter {
         !TvmPlaybackMemory.hasFailed(sourceKey(it)) && TvmEpisodeMatch.fit(TvmEpisodeMatch.sourceFile(it.details.ifEmpty { it.title }), season, episode) != TvmEpisodeMatch.Fit.WRONG
     }
 
@@ -1056,7 +1068,7 @@ class TvmMedia(
         maxHeight: Int? = null,
     ): Boolean {
         val name = result.second.text("filename", "")
-        return name.isEmpty() || rd.streamHeight(name) <= capFor(download, screenHeight, maxHeight)
+        return name.isEmpty() || premium.streamHeight(name) <= capFor(download, screenHeight, maxHeight)
     }
 
     private fun capFor(download: DownloadPrefs?, screenHeight: Int? = null, maxHeight: Int? = null): Int =
@@ -1069,15 +1081,15 @@ class TvmMedia(
     /** A library copy may be downloaded: its language and size fit what was asked. */
     private fun downloadable(result: Pair<Int, JSONObject>, download: DownloadPrefs): Boolean {
         val name = result.second.text("filename", "")
-        return TvmPlaybackChoice.languageOk(name, download.language) && rd.streamHeight(name) <= capFor(download)
+        return TvmPlaybackChoice.languageOk(name, download.language) && premium.streamHeight(name) <= capFor(download)
     }
 
     /** One copy of a title, the same across searches. */
-    private fun sourceKey(stream: RdStream): String =
+    private fun sourceKey(stream: PremiumStream): String =
         stream.infoHash?.takeIf { it.isNotEmpty() }?.let { "$it:${stream.fileIdx ?: 0}" } ?: stream.url
 
     /** Remembers which copy a stream URL came from, for TvmPlaybackMemory. */
-    private fun chosen(result: Pair<Int, JSONObject>, stream: RdStream, label: String): Pair<Int, JSONObject> {
+    private fun chosen(result: Pair<Int, JSONObject>, stream: PremiumStream, label: String): Pair<Int, JSONObject> {
         val url = result.second.text("url", "")
         if (url.isNotEmpty()) TvmPlaybackMemory.served(url, sourceKey(stream))
         Log.i(TAG, "playing: ${label.replace('\n', ' ').take(160)}")
@@ -1086,10 +1098,8 @@ class TvmMedia(
 
     /**
      * One file of a torrent: the episode (or film) asked for, never the whole
-     * torrent. A pack used to be added with every file selected and its first
-     * file played, which for a series is S01E01 whatever was asked for
-     * (TvmEpisodeMatch). A torrent with no file that fits is removed again,
-     * so it does not linger in the person's library.
+     * torrent. Adds the magnet via TVM Premium, waits for its file list, picks
+     * the matching file with TvmEpisodeMatch, and requests a direct download link.
      */
     private suspend fun playFromMagnet(
         hash: String,
@@ -1098,49 +1108,29 @@ class TvmMedia(
         episode: Int?,
         fileIdx: Int?,
     ): Pair<Int, JSONObject> {
-        val links: List<String>
-        var torrentId: String? = null
-        try {
-            val added: String = rd.addMagnet(hash)
-            torrentId = added
-            var info: RdTorrentInfo = rd.torrentInfo(added)
-            // A new magnet lists its files once Real-Debrid has read it.
-            for (step in 0 until 6) {
-                if (info.files.isNotEmpty()) break
-                Thread.sleep(500)
-                info = rd.torrentInfo(added)
-            }
+        return try {
+            val torrentId: Int = premium.createTorrent(hash)
+            val info: PremiumTorrent = premium.waitForTorrentReady(torrentId)
             val picked = TvmEpisodeMatch.pickFile(
-                info.files.map { TvmEpisodeMatch.File(it.id, it.path, it.bytes) },
+                info.files.map { TvmEpisodeMatch.File(it.id, it.name, it.size) },
                 season, episode, fileIdx,
             )
             if (picked == null) {
                 Log.i(TAG, "no file in this torrent is S${season}E${episode}; skipping it")
-                runCatching { rd.deleteTorrent(added) }
                 return 409 to Json.obj("kind" to "unavailable", "reason" to "empty")
             }
-            try {
-                rd.selectTorrentFiles(added, picked.id.toString())
-            } catch (_: Throwable) {
-                // Already-selected torrents answer 400; the links poll below decides.
+            val url = premium.requestDownload(torrentId, picked.id)
+            val result = playFromLink(url, mediaId)
+            if (result.first == 200 && !rightFile(result, season, episode)) {
+                return 409 to Json.obj("kind" to "unavailable", "reason" to "empty")
             }
-            links = rd.waitForTorrentLinks(added, files = picked.id.toString())
+            result
         } catch (error: Throwable) {
             if (isAuthFailure(error)) return 409 to Json.obj("kind" to "unavailable", "reason" to "needs-auth")
-            torrentId?.let { id -> runCatching { rd.deleteTorrent(id) } }
-            return 409 to Json.obj("kind" to "unavailable", "reason" to "empty")
+            if (error is PremiumClientException.NoConfig) return 409 to Json.obj("kind" to "unavailable", "reason" to "no-config")
+            if (error is PremiumClientException.RateLimited) return 409 to Json.obj("kind" to "unavailable", "reason" to "rate-limited")
+            409 to Json.obj("kind" to "unavailable", "reason" to "empty")
         }
-        var last: JSONObject = Json.obj("kind" to "unavailable", "reason" to "empty")
-        // Only the chosen file is selected, so its link is the only one; any
-        // other link (a torrent selected before) is checked by name below.
-        for (link in links.take(6)) {
-            val result = playFromLink(link, mediaId)
-            if (result.first == 200 && !rightFile(result, season, episode)) continue
-            if (result.first == 200) return result
-            last = result.second
-            if (last.text("reason", "") == "needs-auth") return result
-        }
-        return 409 to last
     }
 
     /** The file found is not another episode or an extra (TvmEpisodeMatch). */
@@ -1174,63 +1164,57 @@ class TvmMedia(
     }
 
     private suspend fun loadLibrary(): List<MediaItem> {
-        if (!rd.configured()) return emptyList()
+        if (!premium.configured()) return emptyList()
         val fresh: List<MediaItem>? = synchronized(lock) {
             val cache = libraryCache
             if (cache != null && System.currentTimeMillis() - cache.at < LIBRARY_TTL_MS) cache.items else null
         }
         if (fresh != null) return fresh
-        val downloads: List<RdDownload>
-        val torrents: List<RdTorrent>
-        try {
-            downloads = rd.downloads()
-            torrents = rd.torrents()
+        val torrents: List<PremiumTorrent> = try {
+            premium.torrents()
         } catch (error: Throwable) {
-            // A stale list beats an empty home screen when Real-Debrid blinks.
+            // A stale list beats an empty home screen when TVM Premium blinks.
             val cached: List<MediaItem>? = synchronized(lock) { libraryCache?.items }
             if (cached != null) return cached
             throw error
         }
         val items: MutableList<MediaItem> = mutableListOf()
         for (torrent in torrents) {
-            val ready: Boolean = torrent.status == "downloaded" || torrent.progress == 100.0
-            if (!ready || torrent.links.isEmpty()) continue
-            val parsed: MediaItem = TvmTitle.itemFromName("rd:t:${torrent.id}:0", torrent.filename) ?: continue
+            val ready: Boolean = torrent.downloadFinished || torrent.progress >= 1.0
+            if (!ready || torrent.files.isEmpty()) continue
+            val videos = torrent.files.filter { TvmEpisodeMatch.isVideo(it.name) }
+            val primary = videos.maxByOrNull { it.size } ?: torrent.files.first()
+            val itemId = "pm:t:${torrent.id}:${primary.id}"
+            val parsed: MediaItem = TvmTitle.itemFromName(itemId, torrent.name) ?: continue
             val item: MediaItem =
-                if (TvmTitle.looksLikePack(parsed.title, torrent.filename) || torrent.links.size > 1) {
+                if (TvmTitle.looksLikePack(parsed.title, torrent.name) || videos.size > 1) {
                     parsed.copy(kind = "series", season = null, episode = null)
                 } else {
                     parsed
                 }
             items.add(item)
         }
-        for (download in downloads) {
-            val item = TvmTitle.itemFromName("rd:d:${download.id}", download.filename, download.mimeType)
-            if (item != null) items.add(item)
-        }
         synchronized(lock) {
-            libraryCache = LibraryCache(System.currentTimeMillis(), torrents, downloads, items)
+            libraryCache = LibraryCache(System.currentTimeMillis(), torrents, items)
         }
         return items
     }
 
     private suspend fun loadChildren(id: String): List<MediaItem> {
-        if (!id.startsWith("rd:t:")) return emptyList()
-        val torrentId: String = torrentIdFrom(id)
-        val info: RdTorrentInfo = rd.torrentInfo(torrentId)
-        val selected: List<RdTorrentFile> = info.files.filter { it.selected == 1 }
+        if (!id.startsWith("pm:t:")) return emptyList()
+        val torrentId: Int = torrentIdFrom(id) ?: return emptyList()
+        val info: PremiumTorrent = premium.torrentInfo(torrentId) ?: return emptyList()
+        val videos = info.files.filter { TvmEpisodeMatch.isVideo(it.name) }.ifEmpty { info.files }
         val progress: Map<String, ProgressEntry> = store.progress(activeProfile())
         val out: MutableList<MediaItem> = mutableListOf()
-        for ((index, file) in selected.withIndex()) {
-            val name: String = TvmTitle.fileName(file.path)
-            val childId = "rd:t:$torrentId:$index"
+        for ((index, file) in videos.withIndex()) {
+            val name: String = TvmTitle.fileName(file.shortName ?: file.name)
+            val childId = "pm:t:$torrentId:${file.id}"
             val parsed: MediaItem =
                 TvmTitle.itemFromName(childId, name, null, TvmTitle.progressRatio(progress[childId])) ?: continue
             if (parsed.season == null) {
-                val season: Int? = TvmTitle.parseSeason(name) ?: TvmTitle.parseSeason(info.filename)
-                if (season != null || selected.size >= 2) {
-                    // A multi-file torrent with no markers is still an ordered run
-                    // of episodes; number it rather than show a wall of "file".
+                val season: Int? = TvmTitle.parseSeason(name) ?: TvmTitle.parseSeason(info.name)
+                if (season != null || videos.size >= 2) {
                     val episode: Int = parsed.episode ?: (index + 1)
                     out.add(parsed.copy(kind = "series", season = season ?: 1, episode = episode))
                     continue
@@ -1242,50 +1226,28 @@ class TvmMedia(
     }
 
     private suspend fun resolveOwnedLink(id: String): String? {
-        try {
-            loadLibrary()
+        if (!id.startsWith("pm:t:")) return null
+        val torrentId: Int = torrentIdFrom(id) ?: return null
+        val fileId: Int? = fileIdFrom(id)
+        return try {
+            premium.requestDownload(torrentId, fileId)
         } catch (_: Throwable) {
-            // The cached torrents/downloads below are still worth a look.
+            null
         }
-        val torrents: List<RdTorrent> = synchronized(lock) { libraryCache?.torrents ?: emptyList() }
-        val downloads: List<RdDownload> = synchronized(lock) { libraryCache?.downloads ?: emptyList() }
-        if (id.startsWith("rd:t:")) {
-            val torrentId: String = torrentIdFrom(id)
-            val index: Int = torrentIndexFrom(id)
-            val info: RdTorrentInfo? = try {
-                rd.torrentInfo(torrentId)
-            } catch (_: Throwable) {
-                null
-            }
-            if (info != null && index < info.links.size && info.links[index].isNotEmpty()) {
-                return info.links[index]
-            }
-            val torrent = torrents.firstOrNull { it.id == torrentId }
-            if (torrent != null && index < torrent.links.size) return torrent.links[index]
-            return null
-        }
-        val downloadId: String = if (id.startsWith("rd:d:")) id.drop(5) else id.drop(3)
-        return downloads.firstOrNull { it.id == downloadId }?.link
     }
 
-    private fun torrentIdFrom(id: String): String {
+    private fun torrentIdFrom(id: String): Int? {
         val rest: String = id.drop(5)
-        val cut: Int = rest.lastIndexOf(':')
-        if (cut >= 0) {
-            val suffix: String = rest.substring(cut + 1)
-            if (suffix.all { it.isDigit() }) return rest.substring(0, cut)
-        }
-        return rest
+        val cut: Int = rest.indexOf(':')
+        val part = if (cut >= 0) rest.substring(0, cut) else rest
+        return part.toIntOrNull()
     }
 
-    private fun torrentIndexFrom(id: String): Int {
+    private fun fileIdFrom(id: String): Int? {
         val rest: String = id.drop(5)
-        val cut: Int = rest.lastIndexOf(':')
-        if (cut >= 0) {
-            val value: Int? = rest.substring(cut + 1).toIntOrNull()
-            if (value != null) return value
-        }
-        return 0
+        val cut: Int = rest.indexOf(':')
+        if (cut < 0) return null
+        return rest.substring(cut + 1).toIntOrNull()
     }
 
     /**
@@ -1312,7 +1274,7 @@ class TvmMedia(
         val direct = matches.firstOrNull { !TvmTitle.looksLikePack(it.title, it.filename ?: "") && fits(it) }
         if (direct != null) return direct.id
         if (season == null || episode == null) return null
-        for (pack in matches.filter { it.id.startsWith("rd:t:") }.take(8)) {
+        for (pack in matches.filter { it.id.startsWith("pm:t:") }.take(8)) {
             val kids: List<MediaItem> = try {
                 loadChildren(pack.id)
             } catch (_: Throwable) {
@@ -1454,7 +1416,7 @@ class TvmMedia(
     }
 
     private fun isAuthFailure(error: Throwable): Boolean =
-        error is RdClientException.NeedsAuth || error is RdClientException.NotConfigured
+        error is PremiumClientException.NeedsAuth || error is PremiumClientException.NotConfigured
 
     private fun appTiles(): List<JSONObject> = listOf(
         tile("tvm-stream", "TVM Stream", "#2f6bff", "TVM", "/apps/tvm.png", "internal:library", "hub", false, true),
@@ -1518,7 +1480,7 @@ class TvmMedia(
         val RAIL_ID_RE: Regex = Regex("^[a-z0-9-]{1,40}$")
         val QUALITY_LADDER: List<Int> = listOf(480, 720, 1080, 1440, 2160)
 
-        /** Case-sensitive, as the Swift regex was: Real-Debrid emits lowercase. */
+        /** Case-sensitive, matching the Swift regex. */
         val HLS_SUFFIX: Regex = Regex("""\.m3u8(\?|$)""")
 
         val GENRE_RAILS: List<Triple<String, String, List<String>>> = listOf(

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TvmEngine14Test {
-    private fun stream(title: String, hash: String) = RdStream(
+    private fun stream(title: String, hash: String) = PremiumStream(
         url = "https://example.test/$hash",
         title = title,
         name = "Torrentio",

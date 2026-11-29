@@ -13,7 +13,7 @@ remote focus, firmware compatibility, hardware decoder support or LAN reachabili
 - [ ] Confirm wrong token is rejected, correct token loads Home, and restart remembers settings.
 - [ ] Exercise remote directions, OK, Back, search, details, episodes, profiles and watchlist.
 - [ ] Play a permitted HLS channel and a permitted on-demand MP4; verify sound, pause,
-  resume, seeking, progress saving and returning to Home. Test actual IPTV/debrid sources.
+  resume, seeking, progress saving and returning to Home. Test actual IPTV/TVM Premium sources.
 - [ ] Interrupt a stream: after 45 seconds the channel must show a recoverable message.
 - [ ] Check Home and Back while buffering; confirm returning does not leave audio playing.
 - [ ] Test artwork loading and scrolling on the target Roku model.
@@ -48,7 +48,7 @@ model, firmware, resolution and pass/fail for each step.
    library. Search opens the keyboard.
 4. OK on the profile orb: the You side panel opens. Walk every row. TVM Hub
    opens the Hub screen (see the TVM Hub script below). Sources lists studio hubs,
-   Real-Debrid, Live picks, Live TV playlist and Inputs; each one opens.
+   TVM Premium, Live picks, Live TV playlist and Inputs; each one opens.
 5. Back to Home. Down from the hero: Continue Watching is the first rail, wide
    cards with progress. Play something, press Back out of the player, then
    Back again. Focus returns to the same Continue Watching title even though it

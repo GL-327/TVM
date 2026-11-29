@@ -57,9 +57,9 @@ export function liveStreamPath(id: string): string {
  * Same-origin hop so the desktop player can load a remote live playlist
  * without CORS, and so panel credentials never reach the player.
  *
- * On-demand Real-Debrid media is deliberately not hopped: re-buffering a whole
+ * On-demand TVM Premium media is deliberately not hopped: re-buffering a whole
  * movie through Node starves the media element into a play→buffer loop, and
- * Real-Debrid already serves those URLs with permissive CORS.
+ * the media CDN already serves those URLs with permissive CORS.
  */
 export function hopRemoteHls(url: string, mimeType = ''): string {
   if (url.startsWith('/')) return url;

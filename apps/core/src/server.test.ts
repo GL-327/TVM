@@ -65,7 +65,7 @@ describe('core API', () => {
     expect(missing.status).toBe(400);
   });
 
-  it('returns an empty library when Real-Debrid is not configured', async () => {
+  it('returns an empty library when TVM Premium is not configured', async () => {
     const response = await fetch(`${baseUrl}/api/library`);
     expect(response.status).toBe(200);
     const body = (await response.json()) as { items: unknown[] };

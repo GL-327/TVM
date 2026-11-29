@@ -48,7 +48,7 @@ import {
   type DevOverrides,
   type PlanService,
 } from './providers/plans.ts';
-import { createRealDebrid } from './providers/realdebrid.ts';
+import { createPremium } from './providers/premium.ts';
 import { createSessionService, type SessionService } from './providers/session.ts';
 import { createStreamer, type StreamerService } from './providers/streamer.ts';
 import { serveExactStatic, serveStatic } from './static.ts';
@@ -564,6 +564,7 @@ async function handleApi(
     || path === '/api/admin/accounts.csv'
     || path === '/api/admin/config'
     || path === '/api/admin/rd/test'
+    || path === '/api/admin/premium/test'
     || path === '/api/admin/audit';
   if (accountsAdmin && (!('hasAdminKey' in accounts) || !accounts.hasAdminKey())) {
     sendJson(response, 403, { error: 'admin_required' });
@@ -610,10 +611,11 @@ async function handleApi(
   }
   const devRequest = (): boolean => requestAccount?.role === 'dev';
   // Existing media providers read synchronously. Fill the bounded memory cache
-  // before entering them, and never fall back to a device's saved RD key.
+  // before entering them, and never fall back to a device's saved premium key.
   if ('cachedRdTokenFor' in accounts && requestAccount?.activated && !offline
     && !/^\/api\/(account|admin|dev|profiles|prefs|progress|watchlist|privacy)(\/|$)/.test(path)
-    && path !== '/api/rd/status' && path !== '/api/rd/configured') {
+    && path !== '/api/rd/status' && path !== '/api/rd/configured'
+    && path !== '/api/premium/status' && path !== '/api/premium/configured') {
     await accounts.rdTokenFor(currentSessionToken());
   }
   const accountFailure = (error: unknown, fallback: number, message: string): void => {
@@ -807,14 +809,21 @@ async function handleApi(
     return true;
   }
 
-  if (path === '/api/rd/status' && request.method === 'GET') {
+  if ((path === '/api/premium/status' || path === '/api/rd/status') && request.method === 'GET') {
     const fresh = new URL(request.url ?? '/', `http://${CORE_HOST}`).searchParams.get('fresh') === '1';
-    const own = ('forgetRdToken' in accounts
-      ? await accounts.rdTokenFor(currentSessionToken(), fresh)
-      : await accounts.rdTokenFor(currentSessionToken())) !== null;
+    if ('forgetRdToken' in accounts) {
+      await accounts.rdTokenFor(currentSessionToken(), fresh);
+    } else {
+      await accounts.rdTokenFor(currentSessionToken());
+    }
     const status = await media.status(fresh);
-    // Keep the existing source field; signed-in keys now belong to the service.
-    sendJson(response, 200, { ...status, source: own ? 'account' : status.configured ? 'device' : null });
+    sendJson(response, 200, {
+      ...status,
+      username: null,
+      expiresAt: null,
+      plan: null,
+      source: status.configured ? 'shared' : null,
+    });
     return true;
   }
 
@@ -1064,7 +1073,7 @@ async function handleApi(
     return true;
   }
 
-  if (path === '/api/rd/configured' && request.method === 'GET') {
+  if ((path === '/api/premium/configured' || path === '/api/rd/configured') && request.method === 'GET') {
     const fresh = searchParams().get('fresh') === '1';
     if ('cachedRdTokenFor' in accounts && (fresh || requestAccount?.activated)) {
       await (accounts.rdTokenFor as (token: string | undefined, fresh?: boolean) => unknown)(currentSessionToken(), fresh);
@@ -1073,25 +1082,8 @@ async function handleApi(
     return true;
   }
 
-  if (path === '/api/rd/token' && request.method === 'PUT') {
-    try {
-      const body = (await readJson(request)) as { token?: unknown };
-      if (typeof body.token !== 'string') {
-        sendJson(response, 400, { error: 'token must be a string' });
-        return true;
-      }
-      const record = requestAccount;
-      if (record === null) { sendJson(response, 401, { error: 'Sign in first.' }); return true; }
-      if ('setOwnRdToken' in accounts) {
-        await accounts.setOwnRdToken(body.token);
-        if (record.activated) await accounts.rdTokenFor(currentSessionToken());
-      } else await accounts.setRdToken(record.id, body.token);
-      const status = await media.status(true);
-      const hasAccountKey = body.token.trim() !== '' || (await accounts.rdTokenFor(currentSessionToken())) !== null;
-      sendJson(response, 200, { ...status, source: hasAccountKey ? 'account' : null });
-    } catch (error) {
-      accountFailure(error, 400, 'token rejected');
-    }
+  if ((path === '/api/premium/token' || path === '/api/rd/token') && (request.method === 'PUT' || request.method === 'POST')) {
+    sendJson(response, 410, { error: 'gone', message: 'Own keys are no longer supported.' });
     return true;
   }
 
@@ -1416,7 +1408,7 @@ async function handleApi(
     if (result.kind === 'stream' && progressId(id ?? '')) {
       media.playbackEvent?.({ event: 'play', id: id!, title: result.title });
     }
-    // Routing Real-Debrid media through Core re-buffers every byte in Node and
+    // Routing TVM Premium media through Core re-buffers every byte in Node and
     // was the desktop play→buffer loop. Live channels already come back as
     // /api/live/proxy/... from the reflector; on-demand keeps its upstream URL.
     sendJson(response, result.kind === 'stream' ? 200 : 409, withPublicUrl(request, result, listenPort));
@@ -1966,18 +1958,8 @@ async function handleApi(
     return true;
   }
 
-  if (path === '/api/admin/accounts/rd' && request.method === 'POST') {
-    if (!devRequest()) {
-      sendJson(response, 403, { error: 'developer_required' });
-      return true;
-    }
-    try {
-      const body = (await readJson(request)) as { id?: unknown; token?: unknown };
-      if (typeof body.id !== 'string' || typeof body.token !== 'string') throw new Error('Choose an account.');
-      sendJson(response, 200, await accounts.setRdToken(body.id, body.token));
-    } catch (error) {
-      accountFailure(error, 400, 'That key could not be saved.');
-    }
+  if ((path === '/api/admin/accounts/premium' || path === '/api/admin/accounts/rd') && request.method === 'POST') {
+    sendJson(response, 410, { error: 'gone', message: 'Own keys are no longer supported.' });
     return true;
   }
 
@@ -2041,7 +2023,7 @@ async function handleApi(
     return true;
   }
 
-  if (path === '/api/admin/rd/test' && request.method === 'POST') {
+  if ((path === '/api/admin/premium/test' || path === '/api/admin/rd/test') && request.method === 'POST') {
     if (!devRequest()) { sendJson(response, 403, { error: 'admin_required' }); return true; }
     await forwardAdmin('rd/test', 'POST', await readJson(request));
     return true;
@@ -2407,13 +2389,18 @@ export function createCoreServer(options: CoreOptions = {}): Server {
       content,
       dataDir,
       env,
-      rd: createRealDebrid({
+      premium: createPremium({
         dataDir,
         env,
         accountToken: () => 'cachedRdTokenFor' in accounts ? accounts.cachedRdTokenFor(currentSessionToken()) : accounts.rdTokenFor(currentSessionToken()),
+        keySource: () => 'cachedPremiumSourceFor' in accounts
+          ? accounts.cachedPremiumSourceFor(currentSessionToken())
+          : (accounts.rdTokenFor(currentSessionToken()) ? 'own' : null),
         onUnauthorized: (rejected) => {
           if ('forgetRdToken' in accounts) accounts.forgetRdToken(currentSessionToken(), rejected);
         },
+        config: () => 'premiumConfig' in accounts ? accounts.premiumConfig() : null,
+        ensureConfig: () => 'ensurePremiumConfig' in accounts ? accounts.ensurePremiumConfig() : Promise.resolve(null),
       }),
       streamer,
       plan: () => plans.status(),

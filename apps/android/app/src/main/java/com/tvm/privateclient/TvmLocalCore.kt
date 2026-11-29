@@ -25,7 +25,7 @@ import kotlin.concurrent.thread
 class TvmLocalCore(
     val store: TvmStore,
     val catalog: TvmCatalog,
-    val rd: TvmRealDebrid,
+    val premium: TvmPremium,
     val plans: TvmPlans,
     val media: TvmMedia,
     app: TvmAppBundle = TvmAppBundle.None,
@@ -39,8 +39,14 @@ class TvmLocalCore(
     guideCacheDir: File = store.file("cache/guide"),
     syncHttp: TvmSyncHttp? = null,
     syncNow: () -> Long = System::currentTimeMillis,
+    private val accounts: TvmAccounts = TvmAccounts(
+        bundledAccess,
+        accountsHttp,
+        sessionVault,
+        adminVault = adminVault,
+        premiumConfigFile = store.file("cache/premium-config.json"),
+    ),
 ) {
-    private val accounts = TvmAccounts(bundledAccess, accountsHttp, sessionVault, adminVault = adminVault)
     private val resolvedSyncHttp: TvmSyncHttp = syncHttp ?: if (accountsHttp === TvmAccountsHttp.Default) {
         TvmSyncHttp.Default
     } else {
@@ -156,16 +162,25 @@ class TvmLocalCore(
             syncNow: () -> Long = System::currentTimeMillis,
         ): TvmLocalCore {
             val store = TvmStore(root)
-            RdKeychain.attach(root)
             XtreamKeychain.attach(root)
+            val accounts = TvmAccounts(
+                bundledAccess,
+                accountsHttp,
+                sessionVault,
+                adminVault = adminVault,
+                premiumConfigFile = store.file("cache/premium-config.json"),
+            )
             val content = TvmContent(store, bundledContent, http)
             val pinGuard = PinGuard()
             val catalog = TvmCatalog(store, bundledCatalog)
-            val rd = TvmRealDebrid(RdKeychain)
+            val premium = TvmPremium(
+                configProvider = { accounts.premiumConfig() },
+                ensureConfigProvider = { accounts.ensurePremiumConfig() },
+            )
             val plans = TvmPlans(root)
-            val media = TvmMedia(store, catalog, rd, plans, content, pinGuard)
+            val media = TvmMedia(store, catalog, premium, plans, content, pinGuard)
             val reviews = TvmReviews(media::item)
-            return TvmLocalCore(store, catalog, rd, plans, media, app, bundledAccess, http, content, reviews, accountsHttp, sessionVault, adminVault, guideCacheDir, syncHttp, syncNow)
+            return TvmLocalCore(store, catalog, premium, plans, media, app, bundledAccess, http, content, reviews, accountsHttp, sessionVault, adminVault, guideCacheDir, syncHttp, syncNow, accounts)
         }
     }
 
@@ -232,10 +247,11 @@ class TvmLocalCore(
         headers: Map<String, String> = emptyMap(),
     ): HttpReply {
         media.applyProfileHeader(headers["x-tvm-profile"])
-        // An account's own Real-Debrid key wins over the one saved on the phone.
+        // The shared TVM Premium key comes only from the accounts service for this session.
         // Skipped for stream segments and artwork, which never touch it.
         if (!path.startsWith("/api/live/proxy/") && path != "/api/art") {
-            if (rd.useAccountToken(accounts.rdTokenFor(bearerToken(headers)))) media.forgetLibrary()
+            val freshKey = query["fresh"] == "1"
+            if (premium.useAccountToken(accounts.premiumKeyFor(bearerToken(headers), fresh = freshKey))) media.forgetLibrary()
         }
 
         if (path == "/api/health" && method == "GET") {
@@ -310,29 +326,14 @@ class TvmLocalCore(
         }
         if (path == "/api/update/token" && method == "PUT") return HttpReply.json(200, Json.obj("configured" to false))
 
-        if (path == "/api/rd/status" && method == "GET") return HttpReply.json(200, rdStatusJson(media.status()))
-        if (path == "/api/rd/configured" && method == "GET") {
-            return HttpReply.json(200, Json.obj("configured" to rd.configured()))
+        if ((path == "/api/premium/status" || path == "/api/rd/status") && method == "GET") {
+            return HttpReply.json(200, premiumStatusJson(media.status()))
         }
-        if (path == "/api/rd/token" && method == "PUT") {
-            val token = json.opt("token") as? String
-                ?: return HttpReply.json(400, Json.obj("error" to "token must be a string"))
-            // A member's key goes on their account at the service. The owner's key is the phone's.
-            val sessionToken = bearerToken(headers)
-            val self = accounts.resolve(sessionToken)
-            if (sessionToken != null && self != null && self.text("role") != "dev") {
-                val saved = accounts.setRdToken(sessionToken, token)
-                if (saved.isFailure) {
-                    return HttpReply.json(400, Json.obj("error" to (saved.exceptionOrNull()?.message ?: "token rejected")))
-                }
-                if (rd.useAccountToken(accounts.rdTokenFor(bearerToken(headers)))) media.forgetLibrary()
-                return HttpReply.json(200, rdStatusJson(media.status()))
-            }
-            return try {
-                HttpReply.json(200, rdStatusJson(media.setToken(token)))
-            } catch (problem: Exception) {
-                HttpReply.json(400, Json.obj("error" to (problem.message ?: "token rejected")))
-            }
+        if ((path == "/api/premium/configured" || path == "/api/rd/configured") && method == "GET") {
+            return HttpReply.json(200, Json.obj("configured" to premium.configured()))
+        }
+        if ((path == "/api/premium/token" || path == "/api/rd/token") && (method == "PUT" || method == "POST")) {
+            return HttpReply.json(410, Json.obj("error" to "managed_by_account"))
         }
 
         if (path == "/api/changelog" && method == "GET") {
@@ -745,23 +746,26 @@ class TvmLocalCore(
             }
         }
         if (path == "/api/admin/config" || path == "/api/admin/audit" || path == "/api/admin/accounts.csv" ||
-            path == "/api/admin/rd/test" || path == "/api/admin/accounts" || path == "/api/admin/accounts/bulk" ||
+            path == "/api/admin/premium/test" || path == "/api/admin/rd/test" || path == "/api/admin/accounts" || path == "/api/admin/accounts/bulk" ||
             ADMIN_ACCOUNT_PATH.matches(path)
         ) {
             val allowed = when {
                 path == "/api/admin/config" -> method == "GET" || method == "PUT"
-                path == "/api/admin/rd/test" || path == "/api/admin/accounts/bulk" -> method == "POST"
+                path == "/api/admin/premium/test" || path == "/api/admin/rd/test" || path == "/api/admin/accounts/bulk" -> method == "POST"
                 path.endsWith("/profile") || path.endsWith("/password") || path.endsWith("/tier") -> method == "POST"
                 path.contains("/sessions/") -> method == "DELETE"
                 else -> method == "GET"
             }
             if (!allowed) return HttpReply.json(405, Json.obj("error" to "method_not_allowed"))
-            var v1 = path.removePrefix("/api/admin/")
+            var v1 = if (path == "/api/admin/premium/test") "rd/test" else path.removePrefix("/api/admin/")
             if (method == "GET" && query.isNotEmpty()) {
                 val keep = listOf("offset", "type", "search", "state").filter { !query[it].isNullOrEmpty() }
                 if (keep.isNotEmpty()) v1 += "?" + keep.joinToString("&") { "$it=" + java.net.URLEncoder.encode(query[it]!!, "UTF-8") }
             }
             return accounts.mirrorAdmin(bearerToken(headers), v1, method, if (method == "GET" || method == "DELETE") null else json)
+        }
+        if ((path == "/api/admin/accounts/premium" || path == "/api/admin/accounts/rd") && method == "POST") {
+            return HttpReply.json(410, Json.obj("error" to "managed_by_account"))
         }
         if (path == "/api/admin/accounts" || path.startsWith("/api/admin/accounts/")) {
             return HttpReply.json(403, Json.obj("error" to "use_dashboard"))
@@ -907,13 +911,9 @@ class TvmLocalCore(
         return if (status == 429 || status == 503 || status == 401) status else otherwise
     }
 
-    /** Whose key this is: the account's own, or the one saved on the phone. */
-    private fun rdStatusJson(status: RdStatus): JSONObject = status.json().apply {
-        put("source", when {
-            rd.hasAccountToken() -> "account"
-            status.configured -> "device"
-            else -> JSONObject.NULL
-        })
+    /** TVM Premium is always managed by the accounts service (shared key). */
+    private fun premiumStatusJson(status: PremiumStatus): JSONObject = status.json().apply {
+        put("source", if (status.configured) "shared" else JSONObject.NULL)
     }
 
     /** A real live broadcast for checking the proxy with, listed while the dev account is signed in. */

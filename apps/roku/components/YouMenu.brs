@@ -1,6 +1,6 @@
 ' "You" menu: a glass side panel opened from the profile orb. Root page lists
 ' TVM Hub, Switch profile, Settings, Account & Plan and Sources. Sources is a
-' second page (studio hubs and apps, Real-Debrid, Live picks, Live playlist,
+' second page (studio hubs and apps, TVM Premium, Live picks, Live playlist,
 ' Inputs) so everything the old 17-button ribbon reached stays reachable.
 sub init()
   m.top.focusable = true
@@ -50,7 +50,7 @@ sub buildPage()
   rowW = 512
   rowH = 84
   pitch = 88
-  icons = { hub: "inputs", settings: "settings", account: "profile", sources: "live", services: "apps", apps: "apps", realdebrid: "profile", "live-picks": "live", "live-playlist": "live", inputs: "inputs" }
+  icons = { hub: "inputs", settings: "settings", account: "profile", sources: "live", services: "apps", apps: "apps", premium: "profile", "live-picks": "live", "live-playlist": "live", inputs: "inputs" }
   profileName = ""
   if m.global.hasField("profileName") then profileName = asText(m.global.profileName)
   if profileName = "" then profileName = "Profile"

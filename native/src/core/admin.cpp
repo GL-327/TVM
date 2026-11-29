@@ -95,7 +95,7 @@ std::vector<Account> ListAccounts(const paths::fs::path& dataDir, const std::str
         account.termsAcceptedAt = Text(raw, "termsAcceptedAt");
         account.emailVerifiedAt = Text(raw, "emailVerifiedAt");
         account.emailCodeSent = raw.contains("emailCode") && raw["emailCode"].is_object();
-        account.hasRdKey = !Text(raw, "rdToken").empty();
+        account.hasPremiumKey = !Text(raw, "premiumKey").empty();
         account.lastSeenAt = Text(raw, "lastSeenAt");
         account.signIns = raw.value("signIns", 0);
         account.lastClient = Text(raw, "lastClient");
@@ -171,17 +171,6 @@ void SetNote(const paths::fs::path& dataDir, const std::string& id, const std::s
     nlohmann::json ledger = ReadLedger(dataDir);
     nlohmann::json& record = Member(ledger, id);
     record["note"] = NullOr(note.substr(0, 500));
-    WriteLedger(dataDir, ledger);
-}
-
-void SetRdToken(const paths::fs::path& dataDir, const std::string& id, const std::string& token) {
-    const std::string trimmed = util::Trim(token);
-    if (trimmed.size() > 200 || trimmed.find_first_of(" \t\r\n") != std::string::npos) {
-        throw std::runtime_error("That does not look like a Real-Debrid key.");
-    }
-    nlohmann::json ledger = ReadLedger(dataDir);
-    nlohmann::json& record = Member(ledger, id);
-    record["rdToken"] = NullOr(trimmed);
     WriteLedger(dataDir, ledger);
 }
 

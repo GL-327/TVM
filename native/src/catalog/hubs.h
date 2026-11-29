@@ -2,7 +2,7 @@
 
 // The service hubs: Netflix, Prime Video, HBO Max, Apple TV, Disney+, Hulu and Peacock as TVM catalogues,
 // each in its own colours, from apps/core/src/providers/apps.ts and hubSeeds.ts. They are not the licensed
-// apps: every title plays through TVM Stream and Real-Debrid.
+// apps: every title plays through TVM Stream and TVM Premium.
 //
 // A hub's rails are its originals (series in the catalogue whose network TVMaze names as the service, then
 // the seed list), its films and its series (the seed lists), Trending Now and Because you watched. The Node

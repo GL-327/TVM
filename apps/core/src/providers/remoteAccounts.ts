@@ -4,12 +4,13 @@ import { currentSessionToken } from '../requestContext.ts';
 import { accountUsable, publicAccount, type AccountRecord, type AccountTier, type AdminAccount, type AccountsService } from './accounts.ts';
 import { deleteSecret } from './secrets.ts';
 import type { SyncItem } from '../sync/schema.ts';
+import { parsePremiumConfig, readCachedPremiumConfig, writeCachedPremiumConfig, type PremiumConfig } from './premium.ts';
 import { readSealed, writeSealed } from './vault.ts';
 
 interface ServiceAccount {
   id: string; email: string; displayName: string; role: 'member' | 'admin';
   status: 'waiting' | 'active' | 'suspended'; tier: AccountTier; liveTv: boolean;
-  emailVerified: boolean; termsVersion: string | null; hasRdToken: boolean; createdAt: string;
+  emailVerified: boolean; termsVersion: string | null; hasPremiumKey?: boolean; hasRdToken?: boolean; createdAt: string;
   rdUsername?: string | null; rdPremiumUntil?: string | null; rdCheckedAt?: string | null;
   note?: string | null; activatedAt?: string | null; lastSeenAt?: string | null; sessionCount?: number;
 }
@@ -21,14 +22,16 @@ export interface AccountsConfig {
   openSignups: boolean;
   mail: boolean;
   maintenance: { on: boolean; message: string };
+  premium: PremiumConfig | null;
 }
 
 export const DEFAULT_ACCOUNTS_CONFIG: AccountsConfig = {
   announcement: null, minVersion: null, flags: {}, openSignups: false, mail: false,
   maintenance: { on: false, message: '' },
+  premium: null,
 };
 
-function publicConfig(input: Partial<AccountsConfig>): AccountsConfig {
+function publicConfig(input: Partial<AccountsConfig>, fallbackPremium: PremiumConfig | null = null): AccountsConfig {
   const a = input.announcement;
   let link: string | undefined;
   if (typeof a?.link === 'string') {
@@ -42,6 +45,7 @@ function publicConfig(input: Partial<AccountsConfig>): AccountsConfig {
     on: m?.on === true,
     message: typeof m?.message === 'string' ? m.message.trim() : '',
   };
+  const premium = parsePremiumConfig(input.premium) ?? fallbackPremium;
   return {
     announcement: a && typeof a.id === 'string' && typeof a.text === 'string' &&
       ['info', 'warning', 'critical'].includes(a.level)
@@ -51,6 +55,7 @@ function publicConfig(input: Partial<AccountsConfig>): AccountsConfig {
     openSignups: input.openSignups === true,
     mail: input.mail === true,
     maintenance,
+    premium,
   };
 }
 
@@ -64,8 +69,9 @@ export class AccountsError extends Error {
   }
 }
 
-/** Convert only explicitly public fields. No passwords or RD tokens enter account records. */
+/** Convert only explicitly public fields. No passwords or premium keys enter account records. */
 function record(a: ServiceAccount): AccountRecord {
+  const hasKey = (a.hasPremiumKey ?? a.hasRdToken) === true;
   return {
     id: a.id, email: a.email, displayName: a.displayName, role: a.role === 'admin' ? 'dev' : 'member',
     activated: a.status === 'active', suspended: a.status === 'suspended',
@@ -73,17 +79,18 @@ function record(a: ServiceAccount): AccountRecord {
     activatedAt: a.activatedAt ?? null, lastSeenAt: a.lastSeenAt ?? null,
     termsVersion: a.termsVersion, termsAcceptedAt: a.termsVersion ? a.createdAt : null,
     emailVerifiedAt: a.emailVerified ? a.createdAt : null, emailCode: null,
-    // Presence marker for the existing rdKey boolean; never an actual credential.
-    rdToken: a.hasRdToken ? '[remote]' : null,
+    // Presence marker for the existing key boolean; never an actual credential.
+    rdToken: hasKey ? '[remote]' : null,
     passwordHash: '', passwordSalt: '', signIns: 0, lastClient: null, note: a.note ?? null,
   };
 }
 function adminAccount(a: ServiceAccount): AdminAccount {
   const r = record(a);
+  const hasKey = (a.hasPremiumKey ?? a.hasRdToken) === true;
   return { ...publicAccount(r), activatedAt: r.activatedAt, lastSeenAt: r.lastSeenAt,
     signIns: 0, lastClient: null, note: r.note, activeSessions: a.sessionCount ?? 0,
     emailVerifiedAt: r.emailVerifiedAt, rdUsername: a.rdUsername ?? null,
-    rdPremiumUntil: a.rdPremiumUntil ?? null, rdCheckedAt: a.rdCheckedAt ?? null, rdKeyHint: a.hasRdToken ? '••••' : null };
+    rdPremiumUntil: a.rdPremiumUntil ?? null, rdCheckedAt: a.rdCheckedAt ?? null, rdKeyHint: hasKey ? '••••' : null };
 }
 
 export function createRemoteAccountsService(options: {
@@ -95,7 +102,7 @@ export function createRemoteAccountsService(options: {
   const now = options.now ?? Date.now;
   const sessionPath = join(dataDir, 'secrets', 'account-sessions.enc');
   const keyPath = join(dataDir, 'secrets', 'accounts-admin-key.enc');
-  const rdCache = new Map<string, { token: string | null; expires: number; timer: NodeJS.Timeout }>();
+  const rdCache = new Map<string, { token: string | null; source: 'own' | 'universal' | null; expires: number; timer: NodeJS.Timeout }>();
   const rdPending = new Map<string, Promise<string | null>>();
   const forgetRd = (session: string): void => {
     rdPending.delete(session);
@@ -142,7 +149,8 @@ export function createRemoteAccountsService(options: {
     try {
       const result = await request<{ account: ServiceAccount }>('/v1/me', 'GET', undefined, token);
       const a = record(result.account);
-      if (a.suspended || !result.account.hasRdToken || !a.activated || rdCache.get(token)?.token === null) forgetRd(token);
+      const hasKey = (result.account.hasPremiumKey ?? result.account.hasRdToken) === true;
+      if (a.suspended || !hasKey || !a.activated || rdCache.get(token)?.token === null) forgetRd(token);
       return a.suspended ? null : a;
     } catch (error) {
       forgetRd(token);
@@ -157,7 +165,7 @@ export function createRemoteAccountsService(options: {
   };
   const admin = async <T>(path: string, method = 'GET', body?: unknown): Promise<T> =>
     request<T>(`/v1/admin/${path}`, method, body, await adminKey());
-  let config = DEFAULT_ACCOUNTS_CONFIG;
+  let config: AccountsConfig = { ...DEFAULT_ACCOUNTS_CONFIG, premium: readCachedPremiumConfig(dataDir) };
   let configExpires = -Infinity;
   let configPending: Promise<AccountsConfig> | undefined;
   let configGeneration = 0;
@@ -202,10 +210,11 @@ export function createRemoteAccountsService(options: {
       if (now() < configExpires) return Promise.resolve(config);
       if (configPending) return configPending;
       const generation = configGeneration;
-      const task = request<Partial<AccountsConfig>>('/v1/config').then(publicConfig).then(value => {
+      const task = request<Partial<AccountsConfig>>('/v1/config').then(raw => publicConfig(raw, config.premium)).then(value => {
         if (generation === configGeneration) {
           config = value;
           configExpires = now() + 60_000;
+          if (value.premium !== null) writeCachedPremiumConfig(dataDir, value.premium);
         }
         return value;
       }).catch(() => {
@@ -214,6 +223,14 @@ export function createRemoteAccountsService(options: {
       }).finally(() => { if (configPending === task) configPending = undefined; });
       configPending = task;
       return task;
+    },
+    premiumConfig(): PremiumConfig | null {
+      return config.premium ?? readCachedPremiumConfig(dataDir);
+    },
+    async ensurePremiumConfig(): Promise<PremiumConfig | null> {
+      if (config.premium !== null) return config.premium;
+      const loaded = await this.config();
+      return loaded.premium ?? readCachedPremiumConfig(dataDir);
     },
     async resendVerification(email?: unknown): Promise<void> {
       if (email === undefined) await exchange('/v1/me/verify/resend', 'POST', undefined, requiredSession());
@@ -278,6 +295,13 @@ export function createRemoteAccountsService(options: {
       if (cached.expires <= now()) { forgetRd(token); return null; }
       return cached.token;
     },
+    cachedPremiumSourceFor(token: string | undefined): 'own' | 'universal' | null {
+      if (!token) return null;
+      const cached = rdCache.get(token);
+      if (!cached) return null;
+      if (cached.expires <= now()) { forgetRd(token); return null; }
+      return cached.source;
+    },
     forgetRdToken(token: string | undefined, rejected?: string): void {
       if (token && (rejected === undefined || rdCache.get(token)?.token === rejected)) forgetRd(token);
     },
@@ -289,16 +313,17 @@ export function createRemoteAccountsService(options: {
       const pending = rdPending.get(token);
       if (pending) return pending;
       forgetRd(token);
-      const task = request<{ token: string | null }>('/v1/me/rd-token', 'GET', undefined, token).then(result => {
+      const task = request<{ token: string | null; source?: 'own' | 'universal' | null }>('/v1/me/premium-key', 'GET', undefined, token).then(result => {
         if (rdPending.get(token) !== task) return rdCache.get(token)?.token ?? null;
         const value = result.token?.trim() || null;
+        const source: 'own' | 'universal' | null = value === null ? null : result.source === 'universal' ? 'universal' : 'own';
         // Keep a real key for 10 minutes, but recheck a missing one after 30 seconds.
         const ttl = value === null ? 30_000 : 10 * 60_000;
         const timer = setTimeout(() => {
           if (rdCache.get(token)?.timer === timer) forgetRd(token);
         }, ttl);
         timer.unref();
-        rdCache.set(token, { token: value, expires: now() + ttl, timer });
+        rdCache.set(token, { token: value, source, expires: now() + ttl, timer });
         return value;
       }).catch((error: unknown) => {
         if (error instanceof AccountsError && [401, 403].includes(error.status)) return null;
@@ -312,7 +337,7 @@ export function createRemoteAccountsService(options: {
     async setOwnRdToken(token: string) {
       const session = requiredSession();
       forgetRd(session);
-      const result = await request<{ account: ServiceAccount }>('/v1/me/rd-token', 'PUT', { token: token.trim() }, session);
+      const result = await request<{ account: ServiceAccount }>('/v1/me/premium-key', 'POST', { token: token.trim() }, session);
       forgetRd(session);
       return publicAccount(record(result.account));
     },

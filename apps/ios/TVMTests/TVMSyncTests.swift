@@ -606,7 +606,7 @@ private final class FakeAccountsAndSyncService: TVMAccountsTransport, TVMSyncTra
                     "id": member.id, "email": member.email, "displayName": member.email,
                     "role": "member", "status": member.status, "tier": "stream",
                     "liveTv": false, "emailVerified": true, "termsVersion": TVMAccounts.termsVersion(),
-                    "hasRdToken": false, "createdAt": "2026-11-01T00:00:00.000Z",
+                    "hasPremiumKey": false, "createdAt": "2026-11-01T00:00:00.000Z",
                 ],
             ])
         }
@@ -625,7 +625,7 @@ private final class FakeAccountsAndSyncService: TVMAccountsTransport, TVMSyncTra
                     "id": member.id, "email": member.email, "displayName": member.email,
                     "role": "member", "status": member.status, "tier": "stream",
                     "liveTv": false, "emailVerified": true, "termsVersion": TVMAccounts.termsVersion(),
-                    "hasRdToken": false, "createdAt": "2026-11-01T00:00:00.000Z",
+                    "hasPremiumKey": false, "createdAt": "2026-11-01T00:00:00.000Z",
                 ],
             ])
         }

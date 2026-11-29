@@ -25,7 +25,7 @@ export interface OpenSessionInput {
   decision: Extract<PlaybackDecision, { mode: 'hls' }>;
   startAt?: number;
   durationSeconds?: number;
-  /** Upstream needs this UA or it 403s (Real-Debrid does not care, panels do). */
+  /** Upstream needs this UA or it 403s (premium CDNs do not care, live panels do). */
   userAgent?: string;
 }
 
@@ -275,7 +275,7 @@ export function createStreamSessions(options: StreamSessionOptions): StreamSessi
   return {
     open(input) {
       reap();
-      // One session per source: upstreams (Real-Debrid especially) reject
+      // One session per source: upstreams reject
       // concurrent connections to the same link, so a retry or remount must
       // adopt the ffmpeg that is already reading it rather than race it.
       for (const existing of sessions.values()) {
@@ -377,7 +377,7 @@ export function createStreamSessions(options: StreamSessionOptions): StreamSessi
   };
 }
 
-/** Same-origin tokens for direct-play files, so RD URLs and CORS stay server-side. */
+/** Same-origin tokens for direct-play files, so premium CDN URLs and CORS stay server-side. */
 export interface DirectRegistry {
   mint(url: string, mimeType: string): string;
   lookup(token: string): { url: string; mimeType: string } | null;

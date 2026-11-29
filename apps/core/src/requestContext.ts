@@ -3,7 +3,7 @@ import type { AccountRecord } from './providers/accounts.ts';
 
 /**
  * The account session a request came with, for code deep inside the request
- * that has no other way to know. Real-Debrid uses it to pick the account's own
+ * that has no other way to know. TVM Premium uses it to pick the account's own
  * key instead of threading an account through every media call.
  */
 const current = new AsyncLocalStorage<{ sessionToken: string | undefined; account?: AccountRecord | null; syncDirectory?: { base: string; path: string } }>();

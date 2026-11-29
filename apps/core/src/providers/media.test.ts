@@ -3,9 +3,33 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createMediaService } from './media.ts';
-import { createRealDebrid, pickHtml5Transcode, pickTranscode } from './realdebrid.ts';
+import { createPremium, type PremiumConfig } from './premium.ts';
 import { episodeLabel, httpAssetUrl, hueFor, isDisplayTitle, isHttpUrl, isVideoFile, looksLikePack, parseEpisode, parseEpisodeTitle, parseFilename, parseSeason } from './title.ts';
 import { artworkQueries } from './artwork.ts';
+
+const TEST_PREMIUM_CONFIG: PremiumConfig = {
+  api: 'https://api.premium.test/v1/api',
+  torrentio: 'premium',
+  linkHosts: ['cdn.premium.test'],
+};
+
+function okUser(overrides: Record<string, unknown> = {}) {
+  return new Response(
+    JSON.stringify({
+      success: true,
+      error: null,
+      detail: 'ok',
+      data: {
+        email: 'ada@example.com',
+        plan: 2,
+        is_subscribed: true,
+        premium_expires_at: '2099-01-01T00:00:00.000Z',
+        ...overrides,
+      },
+    }),
+    { status: 200 },
+  );
+}
 
 describe('filename parsing', () => {
   it('pulls a title and year out of a release name', () => {
@@ -77,45 +101,6 @@ describe('filename parsing', () => {
   });
 });
 
-describe('transcode picker', () => {
-  it('prefers progressive MP4 so Chromium owns the buffering', () => {
-    expect(
-      pickTranscode({
-        apple: { full: 'https://cdn.example/a.m3u8' },
-        liveMP4: { '1080': 'https://cdn.example/a.mp4' },
-      }),
-    ).toEqual({ url: 'https://cdn.example/a.mp4', mimeType: 'video/mp4' });
-  });
-
-  it('falls back to the apple playlist only when no progressive stream exists', () => {
-    expect(pickTranscode({ apple: { full: 'https://cdn.example/a.m3u8' } })).toEqual({
-      url: 'https://cdn.example/a.m3u8',
-      mimeType: 'application/vnd.apple.mpegurl',
-    });
-    expect(pickTranscode({ liveMP4: { '720': 'https://cdn.example/a.mp4' } })).toEqual({
-      url: 'https://cdn.example/a.mp4',
-      mimeType: 'video/mp4',
-    });
-  });
-
-  it('prefers HLS for the browser so Chromium is not handed a live MP4 transcode', () => {
-    expect(
-      pickHtml5Transcode({
-        apple: { full: 'https://cdn.example/a.m3u8' },
-        liveMP4: { '1080': 'https://cdn.example/a.mp4' },
-      }),
-    ).toEqual({ url: 'https://cdn.example/a.m3u8', mimeType: 'application/vnd.apple.mpegurl' });
-    expect(pickHtml5Transcode({ liveMP4: { '720': 'https://cdn.example/a.mp4' } })).toEqual({
-      url: 'https://cdn.example/a.mp4',
-      mimeType: 'video/mp4',
-    });
-    expect(pickHtml5Transcode({ liveMP4: { '1080': 'https://cdn.example/l/abc' } })).toEqual({
-      url: 'https://cdn.example/l/abc',
-      mimeType: 'video/mp2t',
-    });
-  });
-});
-
 describe('media service', () => {
   const dirs: string[] = [];
 
@@ -124,21 +109,33 @@ describe('media service', () => {
   });
 
   async function dataDir(): Promise<string> {
-    const dir = await mkdtemp(join(tmpdir(), 'tvm-rd-'));
+    const dir = await mkdtemp(join(tmpdir(), 'tvm-pm-'));
     dirs.push(dir);
     return dir;
   }
 
-  it('refuses playback when no token is stored', async () => {
+  function makePremium(dir: string, fetchImpl?: typeof fetch, env: NodeJS.ProcessEnv = { TVM_PREMIUM_KEY: 'secret-token' }) {
+    return createPremium({
+      dataDir: dir,
+      env,
+      config: () => TEST_PREMIUM_CONFIG,
+      fetch: fetchImpl ?? (async (input) => {
+        if (String(input).endsWith('/user/me')) return okUser();
+        return new Response('no', { status: 404 });
+      }),
+    });
+  }
+
+  it('refuses playback when no key is stored', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({ dataDir: dir, env: {} }),
+      premium: createPremium({ dataDir: dir, env: {}, config: () => TEST_PREMIUM_CONFIG }),
     });
-    expect(await media.play({ id: 'rd:1' })).toEqual({ kind: 'unavailable', reason: 'not-configured' });
+    expect(await media.play({ id: 'pm:t:1:1' })).toEqual({ kind: 'unavailable', reason: 'not-configured' });
   });
 
-  it('refuses playback when Real-Debrid rejects the token', async () => {
+  it('refuses playback when TVM Premium rejects the key', async () => {
     const dir = await dataDir();
     let torrentioHits = 0;
     const media = createMediaService({
@@ -147,78 +144,48 @@ describe('media service', () => {
         torrentioHits += 1;
         return new Response(JSON.stringify({ streams: [] }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'bad-token' },
-        fetch: async () => new Response('no', { status: 401 }),
-      }),
+      premium: makePremium(dir, async () => new Response('no', { status: 401 })),
     });
     expect(await media.play({ id: 'tt15398776' })).toEqual({ kind: 'unavailable', reason: 'needs-auth' });
     expect(torrentioHits).toBe(0);
   });
 
-  it('refuses playback when the Real-Debrid account is not premium', async () => {
+  it('refuses playback when the TVM Premium plan has run out', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async () =>
-          new Response(JSON.stringify({ username: 'ada', premium: 0, expiration: '' }), { status: 200 }),
-      }),
+      premium: makePremium(dir, async () => okUser({ plan: 0, is_subscribed: false, premium_expires_at: null })),
     });
-    expect(await media.play({ id: 'tt15398776' })).toEqual({ kind: 'unavailable', reason: 'needs-auth' });
+    expect(await media.play({ id: 'tt15398776' })).toEqual({ kind: 'unavailable', reason: 'expired' });
   });
 
-  it('never returns a token from status', async () => {
+  it('never returns a key, email, plan, or expiry from status', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async () =>
-          new Response(JSON.stringify({ username: 'ada', premium: 1, expiration: '' }), { status: 200 }),
-      }),
+      premium: makePremium(dir),
     });
     const status = await media.status();
     expect(status.configured).toBe(true);
-    expect(status.username).toBe('ada');
+    expect(status.username).toBeNull();
+    expect(status.expiresAt).toBeNull();
+    expect(status.plan).toBeNull();
+    expect(status.premium).toBe(true);
     expect(JSON.stringify(status)).not.toContain('secret-token');
+    expect(JSON.stringify(status)).not.toContain('ada@example.com');
   });
 
-  it('unrestricts a user-supplied link', async () => {
+  it('plays a direct premium CDN link', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            const body = String(init.body);
-            expect(body).toContain('https%3A%2F%2Fhoster.example%2Ffile');
-            return new Response(
-              JSON.stringify({
-                id: 'u1',
-                filename: 'Dune.Part.Two.2024.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/stream.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
-      }),
+      premium: makePremium(dir),
     });
 
-    const result = await media.play({ link: 'https://hoster.example/file' });
+    const result = await media.play({ link: 'https://edge1.cdn.premium.test/Dune.Part.Two.2024.mp4' });
     expect(result).toMatchObject({
       kind: 'stream',
-      url: 'https://cdn.example/stream.mp4',
+      url: 'https://edge1.cdn.premium.test/Dune.Part.Two.2024.mp4',
       title: 'Dune Part Two',
       filename: 'Dune.Part.Two.2024.mp4',
       mimeType: 'video/mp4',
@@ -231,32 +198,33 @@ describe('media service', () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input) => {
-          const url = String(input);
-          if (url.includes('/downloads') || url.includes('/torrents')) return new Response('[]', { status: 200 });
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.endsWith('/user/me')) return okUser();
+        if (url.includes('/torrents/mylist')) return Response.json({ success: true, error: null, detail: 'ok', data: [] });
+        return new Response('no', { status: 404 });
       }),
     });
-    expect(await media.play({ id: 'rd:missing' })).toEqual({ kind: 'unavailable', reason: 'not-in-library' });
+    expect(await media.play({ id: 'pm:t:missing' })).toEqual({ kind: 'unavailable', reason: 'not-in-library' });
     expect(await media.play({ id: 'tmdb:dune' })).toEqual({ kind: 'unavailable', reason: 'not-in-library' });
   });
 
-  it('plays an IMDb title through Torrentio then Real-Debrid', async () => {
+  it('plays an IMDb title through Torrentio using the configured key and linkHosts', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
       fetch: async (input) => {
         const url = String(input);
-        if (url.includes('torrentio.strem.fun') && url.includes('tt15398776')) {
+        if (url.includes('torrentio.strem.fun/premium=secret-token') && url.includes('tt15398776')) {
           return new Response(
             JSON.stringify({
               streams: [
                 { name: 'CAM', title: 'camrip', url: 'https://cdn.example/cam.mp4' },
-                { name: 'Torrentio\n1080p ⚡', title: 'Oppenheimer 1080p', url: 'https://real-debrid.com/d/OPP' },
+                {
+                  name: 'Torrentio\n1080p ⚡',
+                  title: 'Oppenheimer.2023.1080p.mp4',
+                  url: 'https://cdn.premium.test/d/Oppenheimer.2023.mp4',
+                },
               ],
             }),
             { status: 200 },
@@ -265,31 +233,12 @@ describe('media service', () => {
         if (url.includes('cinemeta')) return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
         return new Response(JSON.stringify({ results: [] }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            expect(String(init.body)).toContain('OPP');
-            return new Response(
-              JSON.stringify({
-                id: 'u9',
-                filename: 'Oppenheimer.2023.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/opp.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
-      }),
+      premium: makePremium(dir),
     });
     const result = await media.play({ id: 'tt15398776' });
     expect(result.kind).toBe('stream');
     if (result.kind === 'stream') {
-      expect(result.url).toBe('https://cdn.example/opp.mp4');
+      expect(result.url).toBe('https://cdn.premium.test/d/Oppenheimer.2023.mp4');
       expect(result.title).toBe('Oppenheimer');
     }
   });
@@ -305,32 +254,14 @@ describe('media service', () => {
           torrentioPath = url;
           return new Response(
             JSON.stringify({
-              streams: [{ name: 'Torrentio\n1080p ⚡', title: 'GoT 1080p', url: 'https://real-debrid.com/d/GOT' }],
+              streams: [{ name: 'Torrentio\n1080p ⚡', title: 'GoT 1080p', url: 'https://cdn.premium.test/GoT.S01E02.mp4' }],
             }),
             { status: 200 },
           );
         }
         return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            return new Response(
-              JSON.stringify({
-                id: 'u-got',
-                filename: 'GoT.S01E02.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/got.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
-      }),
+      premium: makePremium(dir),
     });
     const result = await media.play({ id: 'show-tt0944947:1:2' });
     expect(result.kind).toBe('stream');
@@ -354,34 +285,18 @@ describe('media service', () => {
           torrentioPath = url;
           return new Response(
             JSON.stringify({
-              streams: [{ name: 'Torrentio\n1080p ⚡', title: 'TLOU 1080p', url: 'https://real-debrid.com/d/TLOU' }],
+              streams: [{ name: 'Torrentio\n1080p ⚡', title: 'TLOU 1080p', url: 'https://cdn.premium.test/TLOU.S01E01.mp4' }],
             }),
             { status: 200 },
           );
         }
         return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.includes('/downloads') || url.includes('/torrents')) {
-            return new Response('[]', { status: 200 });
-          }
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            return new Response(
-              JSON.stringify({
-                id: 'u-tlou',
-                filename: 'TLOU.S01E01.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/tlou.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.endsWith('/user/me')) return okUser();
+        if (url.includes('/torrents/mylist')) return Response.json({ success: true, error: null, detail: 'ok', data: [] });
+        return new Response('no', { status: 404 });
       }),
     });
     const result = await media.play({
@@ -405,22 +320,18 @@ describe('media service', () => {
         }
         return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async () => new Response('no', { status: 404 }),
-      }),
+      premium: makePremium(dir),
     });
     expect(await media.play({ id: 'tt15398776' })).toEqual({ kind: 'unavailable', reason: 'empty' });
   });
 
-  it('lists released cinema recordings without a Debrid key while keeping playback credential-gated', async () => {
+  it('lists released cinema recordings without a premium key while keeping playback credential-gated', async () => {
     const dir = await dataDir();
     const calls: string[] = [];
     const id = 'tt32558705';
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({ dataDir: dir, env: {} }),
+      premium: createPremium({ dataDir: dir, env: {}, config: () => TEST_PREMIUM_CONFIG }),
       fetch: async (input) => {
         const url = String(input);
         calls.push(url);
@@ -456,28 +367,32 @@ describe('media service', () => {
         }
         return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async () => new Response('no', { status: 404 }),
-      }),
+      premium: makePremium(dir),
     });
     expect(await media.play({ id: 'tt15398776' })).toEqual({ kind: 'unavailable', reason: 'empty' });
   });
 
-  it('tries the next cached stream when the first Real-Debrid unrestrict fails', async () => {
+  it('tries the next cached stream when the first Torrentio resolve fails', async () => {
     const dir = await dataDir();
-    const unrestricted: string[] = [];
+    const resolved: string[] = [];
     const media = createMediaService({
       dataDir: dir,
       fetch: async (input) => {
         const url = String(input);
+        if (url.includes('/resolve/')) {
+          resolved.push(url);
+          if (url.includes('DEAD')) return new Response('gone', { status: 503 });
+          return new Response(null, {
+            status: 302,
+            headers: { location: 'https://cdn.premium.test/Oppenheimer.2023.mp4' },
+          });
+        }
         if (url.includes('torrentio.strem.fun') && url.includes('.json')) {
           return new Response(
             JSON.stringify({
               streams: [
-                { name: 'Torrentio\n1080p ⚡', title: 'Dead 1080p', url: 'https://real-debrid.com/d/DEAD' },
-                { name: 'Torrentio\n1080p ⚡', title: 'Live 1080p', url: 'https://real-debrid.com/d/LIVE' },
+                { name: 'Torrentio\n1080p ⚡', title: 'Dead 1080p', url: 'https://torrentio.strem.fun/premium=t/resolve/premium/DEAD/0' },
+                { name: 'Torrentio\n1080p ⚡', title: 'Live 1080p', url: 'https://torrentio.strem.fun/premium=t/resolve/premium/LIVE/0' },
               ],
             }),
             { status: 200 },
@@ -485,36 +400,15 @@ describe('media service', () => {
         }
         return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            const body = String(init.body);
-            unrestricted.push(body);
-            if (body.includes('DEAD')) return new Response('gone', { status: 503 });
-            return new Response(
-              JSON.stringify({
-                id: 'u-live',
-                filename: 'Oppenheimer.2023.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/live.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
-      }),
+      premium: makePremium(dir),
     });
     const result = await media.play({ id: 'tt15398776' });
-    expect(unrestricted.some((body) => body.includes('DEAD'))).toBe(true);
+    expect(resolved.some((u) => u.includes('DEAD'))).toBe(true);
     expect(result.kind).toBe('stream');
-    if (result.kind === 'stream') expect(result.url).toBe('https://cdn.example/live.mp4');
+    if (result.kind === 'stream') expect(result.url).toBe('https://cdn.premium.test/Oppenheimer.2023.mp4');
   });
 
-  it('resolves a Torrentio URL before unrestricting the Real-Debrid link', async () => {
+  it('resolves a Torrentio redirect directly to the premium CDN host', async () => {
     const dir = await dataDir();
     let resolved = false;
     const media = createMediaService({
@@ -525,7 +419,7 @@ describe('media service', () => {
           resolved = true;
           return new Response(null, {
             status: 302,
-            headers: { location: 'https://real-debrid.com/d/OPP' },
+            headers: { location: 'https://edge1.cdn.premium.test/d/OPP' },
           });
         }
         if (url.includes('torrentio.strem.fun') && url.includes('.json')) {
@@ -534,8 +428,8 @@ describe('media service', () => {
               streams: [
                 {
                   name: 'Torrentio\n1080p ⚡',
-                  title: 'Oppenheimer 1080p',
-                  url: 'https://torrentio.strem.fun/realdebrid=token/resolve/realdebrid/abc/file',
+                  title: 'Oppenheimer.2023.1080p.mp4',
+                  url: 'https://torrentio.strem.fun/premium=token/resolve/premium/abc/file',
                 },
               ],
             }),
@@ -544,31 +438,12 @@ describe('media service', () => {
         }
         return new Response(JSON.stringify({ metas: [], meta: {} }), { status: 200 });
       },
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            expect(String(init.body)).toContain('OPP');
-            expect(String(init.body)).not.toContain('torrentio');
-            return new Response(
-              JSON.stringify({
-                id: 'u9',
-                filename: 'Oppenheimer.2023.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/opp.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
-      }),
+      premium: makePremium(dir),
     });
     const result = await media.play({ id: 'tt15398776' });
     expect(resolved).toBe(true);
     expect(result.kind).toBe('stream');
+    if (result.kind === 'stream') expect(result.url).toBe('https://edge1.cdn.premium.test/d/OPP');
   });
 
   it('lists a finished torrent as a playable file', async () => {
@@ -576,33 +451,33 @@ describe('media service', () => {
     const media = createMediaService({
       dataDir: dir,
       fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input) => {
-          const url = String(input);
-          if (url.includes('/downloads')) return new Response('[]', { status: 200 });
-          if (url.includes('/torrents?')) {
-            return new Response(
-              JSON.stringify([
-                {
-                  id: 'abc',
-                  filename: 'The.Batman.2022.1080p.mkv',
-                  status: 'downloaded',
-                  progress: 100,
-                  links: ['https://real-debrid.com/d/XYZ'],
-                },
-              ]),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.endsWith('/user/me')) return okUser();
+        if (url.includes('/torrents/mylist')) {
+          return Response.json({
+            success: true,
+            error: null,
+            detail: 'ok',
+            data: [
+              {
+                id: 101,
+                hash: 'abc',
+                name: 'The.Batman.2022.1080p.mkv',
+                size: 2000,
+                download_finished: true,
+                progress: 1,
+                files: [{ id: 5, name: '/The.Batman.2022.1080p.mkv', short_name: 'The.Batman.2022.1080p.mkv', size: 2000 }],
+              },
+            ],
+          });
+        }
+        return new Response('no', { status: 404 });
       }),
     });
     const items = await media.library();
     expect(items).toHaveLength(1);
-    expect(items[0]?.id).toBe('rd:t:abc:0');
+    expect(items[0]?.id).toBe('pm:t:101:5');
     expect(items[0]?.playable).toBe(true);
     expect(items[0]?.title).toBe('The Batman');
   });
@@ -612,28 +487,31 @@ describe('media service', () => {
     const media = createMediaService({
       dataDir: dir,
       fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input) => {
-          const url = String(input);
-          if (url.includes('/downloads')) return new Response('[]', { status: 200 });
-          if (url.includes('/torrents?')) {
-            return new Response(
-              JSON.stringify([
-                {
-                  id: 'pack',
-                  filename: 'The.Boys.S01E01-08.2160p',
-                  status: 'downloaded',
-                  progress: 100,
-                  links: ['https://real-debrid.com/d/A', 'https://real-debrid.com/d/B'],
-                },
-              ]),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.endsWith('/user/me')) return okUser();
+        if (url.includes('/torrents/mylist')) {
+          return Response.json({
+            success: true,
+            error: null,
+            detail: 'ok',
+            data: [
+              {
+                id: 202,
+                hash: 'pack',
+                name: 'The.Boys.S01E01-08.2160p',
+                size: 8000,
+                download_finished: true,
+                progress: 1,
+                files: [
+                  { id: 1, name: '/The.Boys.S01E01.mkv', short_name: 'The.Boys.S01E01.mkv', size: 4000 },
+                  { id: 2, name: '/The.Boys.S01E02.mkv', short_name: 'The.Boys.S01E02.mkv', size: 4000 },
+                ],
+              },
+            ],
+          });
+        }
+        return new Response('no', { status: 404 });
       }),
     });
     const items = await media.library();
@@ -643,197 +521,122 @@ describe('media service', () => {
     expect(items[0]?.title).toBe('The Boys');
   });
 
-  it('plays a catalog title by matching the owned Real-Debrid file', async () => {
+  it('plays a catalog title by matching the owned premium library file', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
       fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.includes('/downloads')) return new Response('[]', { status: 200 });
-          if (url.includes('/torrents/info/abc')) {
-            return new Response(
-              JSON.stringify({
-                id: 'abc',
-                filename: 'The.Batman.2022.1080p.mkv',
-                status: 'downloaded',
-                progress: 100,
-                links: ['https://real-debrid.com/d/XYZ'],
-                files: [{ id: 1, path: '/The.Batman.2022.1080p.mkv', bytes: 1, selected: 1 }],
-              }),
-              { status: 200 },
-            );
-          }
-          if (url.includes('/torrents?')) {
-            return new Response(
-              JSON.stringify([
-                {
-                  id: 'abc',
-                  filename: 'The.Batman.2022.1080p.mkv',
-                  status: 'downloaded',
-                  progress: 100,
-                  links: ['https://real-debrid.com/d/XYZ'],
-                },
-              ]),
-              { status: 200 },
-            );
-          }
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            return new Response(
-              JSON.stringify({
-                id: 'u3',
-                filename: 'The.Batman.2022.1080p.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/batman.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.endsWith('/user/me')) return okUser();
+        if (url.includes('/torrents/mylist')) {
+          return Response.json({
+            success: true,
+            error: null,
+            detail: 'ok',
+            data: [
+              {
+                id: 101,
+                hash: 'abc',
+                name: 'The.Batman.2022.1080p.mp4',
+                size: 2000,
+                download_finished: true,
+                progress: 1,
+                files: [{ id: 5, name: '/The.Batman.2022.1080p.mp4', short_name: 'The.Batman.2022.1080p.mp4', size: 2000 }],
+              },
+            ],
+          });
+        }
+        if (url.includes('/torrents/requestdl')) {
+          expect(url).toContain('torrent_id=101');
+          expect(url).toContain('file_id=5');
+          return Response.json({ success: true, error: null, detail: 'ok', data: 'https://cdn.premium.test/batman.mp4' });
+        }
+        return new Response('no', { status: 404 });
       }),
     });
     const result = await media.play({ id: 'the-batman', title: 'The Batman' });
     expect(result.kind).toBe('stream');
     if (result.kind === 'stream') {
-      expect(result.url).toBe('https://cdn.example/batman.mp4');
+      expect(result.url).toBe('https://cdn.premium.test/batman.mp4');
       expect(result.title).toBe('The Batman');
     }
   });
 
-  it('plays a torrent file by unrestricting the matching link', async () => {
+  it('plays a torrent file via requestdl and falls back when createstream is unavailable', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
       fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input, init) => {
-          const url = String(input);
-          if (url.includes('/downloads')) return new Response('[]', { status: 200 });
-          if (url.includes('/torrents/info/abc')) {
-            return new Response(
-              JSON.stringify({
-                id: 'abc',
-                filename: 'The.Batman.2022.1080p.mkv',
-                status: 'downloaded',
-                progress: 100,
-                links: ['https://real-debrid.com/d/XYZ'],
-                files: [{ id: 1, path: '/The.Batman.2022.1080p.mkv', bytes: 1, selected: 1 }],
-              }),
-              { status: 200 },
-            );
-          }
-          if (url.includes('/torrents?')) {
-            return new Response(
-              JSON.stringify([
-                {
-                  id: 'abc',
-                  filename: 'The.Batman.2022.1080p.mkv',
-                  status: 'downloaded',
-                  progress: 100,
-                  links: ['https://real-debrid.com/d/XYZ'],
-                },
-              ]),
-              { status: 200 },
-            );
-          }
-          if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-            const body = String(init.body);
-            expect(body).toContain('https%3A%2F%2Freal-debrid.com%2Fd%2FXYZ');
-            return new Response(
-              JSON.stringify({
-                id: 'u3',
-                filename: 'The.Batman.2022.1080p.mp4',
-                mimeType: 'video/mp4',
-                download: 'https://cdn.example/batman.mp4',
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.endsWith('/user/me')) return okUser();
+        if (url.includes('/torrents/mylist')) {
+          return Response.json({
+            success: true,
+            error: null,
+            detail: 'ok',
+            data: [
+              {
+                id: 101,
+                hash: 'abc',
+                name: 'The.Batman.2022.1080p.mkv',
+                size: 2000,
+                download_finished: true,
+                progress: 1,
+                files: [{ id: 5, name: '/The.Batman.2022.1080p.mkv', short_name: 'The.Batman.2022.1080p.mkv', size: 2000 }],
+              },
+            ],
+          });
+        }
+        if (url.includes('/stream/createstream')) return new Response('pro only', { status: 403 });
+        if (url.includes('/torrents/requestdl')) {
+          return Response.json({ success: true, error: null, detail: 'ok', data: 'https://cdn.premium.test/batman.mp4' });
+        }
+        return new Response('no', { status: 404 });
       }),
     });
-    const result = await media.play({ id: 'rd:t:abc:0' });
+    const result = await media.play({ id: 'pm:t:101:5' });
     expect(result.kind).toBe('stream');
     if (result.kind === 'stream') {
-      expect(result.url).toBe('https://cdn.example/batman.mp4');
+      expect(result.url).toBe('https://cdn.premium.test/batman.mp4');
       expect(result.engine).toBe('html5');
       expect(result.title).toBe('The Batman');
     }
   });
 
-  it('keeps downloads if the torrent list fails', async () => {
+  it('lists files inside a torrent pack', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
       fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input) => {
-          const url = String(input);
-          if (url.includes('/downloads')) {
-            return new Response(
-              JSON.stringify([
-                {
-                  id: 'dl1',
-                  filename: 'Arrival.2016.1080p.mp4',
-                  mimeType: 'video/mp4',
-                  link: 'https://real-debrid.com/d/ARR',
-                },
-              ]),
-              { status: 200 },
-            );
-          }
-          if (url.includes('/torrents')) return new Response('no', { status: 500 });
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.includes('/torrents/mylist?id=301')) {
+          return Response.json({
+            success: true,
+            error: null,
+            detail: 'ok',
+            data: {
+              id: 301,
+              hash: 'pack1',
+              name: 'Show.S01',
+              size: 5000,
+              download_finished: true,
+              progress: 1,
+              files: [
+                { id: 10, name: '/Show.S01E01.mkv', short_name: 'Show.S01E01.mkv', size: 2500 },
+                { id: 11, name: '/Show.S01E02.mkv', short_name: 'Show.S01E02.mkv', size: 2500 },
+                { id: 12, name: '/notes.txt', short_name: 'notes.txt', size: 10 },
+              ],
+            },
+          });
+        }
+        return new Response('no', { status: 404 });
       }),
     });
-    const items = await media.library();
-    expect(items).toHaveLength(1);
-    expect(items[0]?.id).toBe('rd:d:dl1');
-  });
-
-  it('lists selected files inside a torrent pack', async () => {
-    const dir = await dataDir();
-    const media = createMediaService({
-      dataDir: dir,
-      fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input) => {
-          const url = String(input);
-          if (url.includes('/torrents/info/pack1')) {
-            return new Response(
-              JSON.stringify({
-                id: 'pack1',
-                filename: 'Show.S01',
-                status: 'downloaded',
-                progress: 100,
-                links: ['https://real-debrid.com/d/A', 'https://real-debrid.com/d/B'],
-                files: [
-                  { id: 1, path: '/Show.S01E01.mkv', bytes: 1, selected: 1 },
-                  { id: 2, path: '/Show.S01E02.mkv', bytes: 1, selected: 1 },
-                  { id: 3, path: '/sample.mkv', bytes: 1, selected: 0 },
-                ],
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
-      }),
-    });
-    const items = await media.children('rd:t:pack1:0');
-    expect(items.map((item) => item.id)).toEqual(['rd:t:pack1:0', 'rd:t:pack1:1']);
+    const items = await media.children('pm:t:301');
+    expect(items.map((item) => item.id)).toEqual(['pm:t:301:10', 'pm:t:301:11']);
     expect(items[1]?.filename).toBe('Show.S01E02.mkv');
     expect(items[1]?.season).toBe(1);
     expect(items[1]?.episode).toBe(2);
@@ -844,33 +647,32 @@ describe('media service', () => {
     const media = createMediaService({
       dataDir: dir,
       fetch: async () => new Response(JSON.stringify({ results: [] }), { status: 200 }),
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async (input) => {
-          const url = String(input);
-          if (url.includes('/torrents/info/pack2')) {
-            return new Response(
-              JSON.stringify({
-                id: 'pack2',
-                filename: 'The.Boys.S02.Complete',
-                status: 'downloaded',
-                progress: 100,
-                links: ['https://real-debrid.com/d/A', 'https://real-debrid.com/d/B', 'https://real-debrid.com/d/C'],
-                files: [
-                  { id: 1, path: '/The.Boys.S02.E01.mkv', bytes: 1, selected: 1 },
-                  { id: 2, path: '/Episode 2.mkv', bytes: 1, selected: 1 },
-                  { id: 3, path: '/The.Boys.S02 E03.mkv', bytes: 1, selected: 1 },
-                ],
-              }),
-              { status: 200 },
-            );
-          }
-          return new Response('no', { status: 404 });
-        },
+      premium: makePremium(dir, async (input) => {
+        const url = String(input);
+        if (url.includes('/torrents/mylist?id=302')) {
+          return Response.json({
+            success: true,
+            error: null,
+            detail: 'ok',
+            data: {
+              id: 302,
+              hash: 'pack2',
+              name: 'The.Boys.S02.Complete',
+              size: 9000,
+              download_finished: true,
+              progress: 1,
+              files: [
+                { id: 1, name: '/The.Boys.S02.E01.mkv', short_name: 'The.Boys.S02.E01.mkv', size: 3000 },
+                { id: 2, name: '/Episode 2.mkv', short_name: 'Episode 2.mkv', size: 3000 },
+                { id: 3, name: '/The.Boys.S02 E03.mkv', short_name: 'The.Boys.S02 E03.mkv', size: 3000 },
+              ],
+            },
+          });
+        }
+        return new Response('no', { status: 404 });
       }),
     });
-    const items = await media.children('rd:t:pack2');
+    const items = await media.children('pm:t:302');
     expect(items.map((item) => [item.season, item.episode])).toEqual([
       [2, 1],
       [2, 2],
@@ -878,26 +680,21 @@ describe('media service', () => {
     ]);
   });
 
-  it('clears a stored token even if an env token is set', async () => {
+  it('rejects setToken because own keys are no longer allowed', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({
-        dataDir: dir,
-        env: { TVM_RD_TOKEN: 'secret-token' },
-        fetch: async () => new Response(JSON.stringify({ username: 'ada', premium: 1, expiration: '' }), { status: 200 }),
-      }),
+      premium: makePremium(dir),
     });
     expect((await media.status()).configured).toBe(true);
-    expect((await media.setToken('')).configured).toBe(false);
-    expect((await media.status()).configured).toBe(false);
+    await expect(media.setToken('any-key')).rejects.toThrow(/no longer supported/i);
   });
 
-  it('stores a watchlist item without a token', async () => {
+  it('stores a watchlist item without a key', async () => {
     const dir = await dataDir();
     const media = createMediaService({
       dataDir: dir,
-      rd: createRealDebrid({ dataDir: dir, env: {} }),
+      premium: createPremium({ dataDir: dir, env: {}, config: () => TEST_PREMIUM_CONFIG }),
     });
     const items = media.addToWatchlist({
       id: 'dune-part-two',
@@ -916,22 +713,6 @@ describe('media service', () => {
     expect(media.watchlist()[0]?.id).toBe('dune-part-two');
     expect(media.removeFromWatchlist('dune-part-two')).toEqual([]);
   });
-
-  const rdWithFile = (dir: string, filename: string, download: string) =>
-    createRealDebrid({
-      dataDir: dir,
-      env: { TVM_RD_TOKEN: 'secret-token' },
-      fetch: async (input, init) => {
-        const url = String(input);
-        if (url.endsWith('/unrestrict/link') && init?.method === 'POST') {
-          return new Response(
-            JSON.stringify({ id: 'u1', filename, mimeType: 'video/mp4', download, streamable: 1 }),
-            { status: 200 },
-          );
-        }
-        return new Response('no', { status: 404 });
-      },
-    });
 
   const stubStreamer = (resolved: Parameters<typeof Object.assign>[0]) => {
     const calls: Array<{ url: string; maxHeight: number; startAt?: number }> = [];
@@ -959,13 +740,13 @@ describe('media service', () => {
     });
     const media = createMediaService({
       dataDir: dir,
-      rd: rdWithFile(dir, 'The.Boys.S01E01.mkv', 'https://cdn.example/raw.mkv'),
+      premium: makePremium(dir),
       streamer: streamer as never,
       plan: () => ({ id: 'premium', maxHeight: 1080, profilesMax: 4 }),
     });
 
-    const result = await media.play({ link: 'https://real-debrid.com/d/BOYS' });
-    expect(calls).toEqual([{ url: 'https://cdn.example/raw.mkv', maxHeight: 1080 }]);
+    const result = await media.play({ link: 'https://cdn.premium.test/The.Boys.S01E01.mkv' });
+    expect(calls).toEqual([{ url: 'https://cdn.premium.test/The.Boys.S01E01.mkv', maxHeight: 1080 }]);
     expect(result).toMatchObject({
       kind: 'stream',
       url: '/api/stream/hls/abc123/index.m3u8',
@@ -983,30 +764,30 @@ describe('media service', () => {
   it('downloads the complete original file without starting an HLS conversion', async () => {
     const dir = await dataDir();
     const { streamer, calls } = stubStreamer({ url: '/unused', mimeType: 'video/mp4', transport: 'direct' });
-    const media = createMediaService({ dataDir: dir, rd: rdWithFile(dir, 'Film.1080p.English.mkv', 'https://cdn.example/original.mkv'), streamer: streamer as never });
-    const result = await media.play({ link: 'https://real-debrid.com/d/FILM', download: { language: 'en', maxHeight: 1080 } });
-    expect(result).toMatchObject({ kind: 'stream', url: 'https://cdn.example/original.mkv', transport: 'file', filename: 'Film.1080p.English.mkv' });
+    const media = createMediaService({ dataDir: dir, premium: makePremium(dir), streamer: streamer as never });
+    const result = await media.play({ link: 'https://cdn.premium.test/Film.1080p.English.mkv', download: { language: 'en', maxHeight: 1080 } });
+    expect(result).toMatchObject({ kind: 'stream', url: 'https://cdn.premium.test/Film.1080p.English.mkv', transport: 'file', filename: 'Film.1080p.English.mkv' });
     expect(calls).toHaveLength(0);
-    const wrongLanguage = await media.play({ link: 'https://real-debrid.com/d/FILM', download: { language: 'ja', maxHeight: 1080 } });
+    const wrongLanguage = await media.play({ link: 'https://cdn.premium.test/Film.1080p.English.mkv', download: { language: 'ja', maxHeight: 1080 } });
     expect(wrongLanguage.kind).toBe('unavailable');
-    const aboveCap = await media.play({ link: 'https://real-debrid.com/d/FILM', download: { language: 'original', maxHeight: 720 } });
+    const aboveCap = await media.play({ link: 'https://cdn.premium.test/Film.1080p.English.mkv', download: { language: 'original', maxHeight: 720 } });
     expect(aboveCap.kind).toBe('unavailable');
   });
 
   it('hands the original HEVC file to desktop decoding and preserves an explicit recovery position', async () => {
     const dir = await dataDir();
     const { streamer, calls } = stubStreamer({ url: '/unused', mimeType: 'video/mp4', transport: 'direct' });
-    const media = createMediaService({ dataDir: dir, rd: rdWithFile(dir, 'Film.2160p.HEVC.mkv', 'https://cdn.example/original.mkv'), streamer: streamer as never });
-    const result = await media.play({ link: 'https://real-debrid.com/d/FILM', native: true, startAt: 173.25 });
-    expect(result).toMatchObject({ kind: 'stream', url: 'https://cdn.example/original.mkv', transport: 'file', engine: 'native', startAt: 173.25 });
+    const media = createMediaService({ dataDir: dir, premium: makePremium(dir), streamer: streamer as never });
+    const result = await media.play({ link: 'https://cdn.premium.test/Film.2160p.HEVC.mkv', native: true, startAt: 173.25 });
+    expect(result).toMatchObject({ kind: 'stream', url: 'https://cdn.premium.test/Film.2160p.HEVC.mkv', transport: 'file', engine: 'native', startAt: 173.25 });
     expect(calls).toHaveLength(0);
   });
 
   it('shares overlapping playback resolution instead of spawning competing conversions', async () => {
     const dir = await dataDir();
     const { streamer, calls } = stubStreamer({ url: '/api/stream/direct/one', mimeType: 'video/mp4', transport: 'direct' });
-    const media = createMediaService({ dataDir: dir, rd: rdWithFile(dir, 'Film.mp4', 'https://cdn.example/original.mp4'), streamer: streamer as never });
-    const input = { link: 'https://real-debrid.com/d/FILM' };
+    const media = createMediaService({ dataDir: dir, premium: makePremium(dir), streamer: streamer as never });
+    const input = { link: 'https://cdn.premium.test/Film.mp4' };
     const results = await Promise.all([media.play(input), media.play(input)]);
     expect(results[0]).toEqual(results[1]);
     expect(calls).toHaveLength(1);
@@ -1024,11 +805,11 @@ describe('media service', () => {
     });
     const media = createMediaService({
       dataDir: dir,
-      rd: rdWithFile(dir, 'Dune.Part.Two.2024.mp4', 'https://cdn.example/dune.mp4'),
+      premium: makePremium(dir),
       streamer: streamer as never,
     });
 
-    const result = await media.play({ link: 'https://real-debrid.com/d/DUNE' });
+    const result = await media.play({ link: 'https://cdn.premium.test/Dune.Part.Two.2024.mp4' });
     expect(result.kind).toBe('stream');
     if (result.kind === 'stream') {
       expect(result.url).toBe('/api/stream/direct/tok9');
@@ -1048,11 +829,11 @@ describe('media service', () => {
     };
     const media = createMediaService({
       dataDir: dir,
-      rd: rdWithFile(dir, 'Weird.Codec.wtv', 'https://cdn.example/raw.wtv'),
+      premium: makePremium(dir),
       streamer: streamer as never,
     });
 
-    const result = await media.play({ link: 'https://real-debrid.com/d/WTV' });
+    const result = await media.play({ link: 'https://cdn.premium.test/Weird.Codec.wtv' });
     expect(result).toEqual({ kind: 'unavailable', reason: 'needs-converter' });
   });
 
@@ -1066,11 +847,11 @@ describe('media service', () => {
     };
     const media = createMediaService({
       dataDir: dir,
-      rd: rdWithFile(dir, 'Weird.Codec.wtv', 'https://cdn.example/raw.wtv'),
+      premium: makePremium(dir),
       streamer: streamer as never,
     });
 
-    const result = await media.play({ link: 'https://real-debrid.com/d/WTV' });
+    const result = await media.play({ link: 'https://cdn.premium.test/Weird.Codec.wtv' });
     expect(result).toEqual({ kind: 'unavailable', reason: 'unsupported' });
   });
 });

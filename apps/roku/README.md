@@ -26,13 +26,13 @@ Windows desktop uses the C++ renderer. The shared browser UI remains in `apps/ui
    the You menu; other screens keep the older ribbon for now.
 6. Plays a stream Core returns from `POST /api/playback` on the Roku `Video`
    node, with custom overlay chrome (±10s, auto-hide). Progress is posted to
-   `POST /api/progress`. Without Real-Debrid, Core still answers `unavailable`
-   — paste a token on the Real-Debrid screen.
+   `POST /api/progress`. Without TVM Premium enabled on your account, Core still answers `unavailable`
+   — check status on the TVM Premium screen.
 7. Saves titles with `PUT /api/watchlist`. Details is a full-bleed backdrop
    with poster, IMDb score, seasons/episodes for series, Play / My List / Back.
 8. Apps tiles open **TVM mock studio hubs**, not the licensed Netflix/etc.
    channels. `GET /api/apps/:id` returns originals (TVMaze network match +
-   curated films). Playback is still TVM Stream / Real-Debrid.
+   curated films). Playback is still TVM Stream / TVM Premium.
 
 Layout for the **sideloaded channel** is a 3840×2160 SceneGraph canvas, scaled
 on the box with `min(uiWidth/3840, uiHeight/2160)`. That is not the PC preview.
@@ -151,10 +151,10 @@ HTTP. This is not a Channel Store or HTTPS release.
 
 ## Accounts and TVM Extras
 
-Sign-in, registration, session checks, accepted terms and the Real-Debrid token
+Sign-in, registration, session checks, accepted terms and the TVM Premium key
 use `https://tvm-accounts.tvm-accounts.workers.dev` directly from ApiTask over
 HTTPS. Only the session token is kept in the Roku registry. The channel deletes
-the previous local account ledger, local sessions and device RD token when it
+the previous local account ledger, local sessions and legacy device key when it
 first runs an on-device request. Old local accounts must register with the
 private service and wait for the owner to activate them. There is no developer
 access code or local activation route. Email verification is managed by the
@@ -246,7 +246,7 @@ After sideload:
    an inspector, a remote for other devices and Add device; Settings has a
    demo-data switch for use without Core),
    Switch profile, Settings, Account & Plan and Sources. Sources holds studio
-   hubs and apps, Real-Debrid, Live picks, the Live TV playlist and Inputs.
+   hubs and apps, TVM Premium, Live picks, the Live TV playlist and Inputs.
    Movies and Series are the library filtered by kind. Search opens the
    keyboard. Back closes the menu (Back inside Sources returns to You).
 6. Back order: overlay, then screen. From the player, Back returns to
@@ -254,7 +254,7 @@ After sideload:
    the same tile, even if Continue Watching reordered in the meantime.
 7. Settings has Reduce Motion and Reduce Transparency rows (stored on the
    device, applied everywhere). Settings can sign out of the TVM account (with a confirm step), edit the Core
-   URL and device access token, open the Real-Debrid
+   URL and device access token, open the TVM Premium
    screen, set a live playlist, open Profiles, and show network status. Display
    reports the 4K canvas scale. Billing, updates, cache wipe and factory reset
    stay on the computer.

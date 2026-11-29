@@ -1,9 +1,15 @@
-' Called only in ApiTask. Never persist account records, passwords or RD tokens.
+' Called only in ApiTask. Never persist account records, passwords or premium keys.
 sub lcPurgeLegacyAccounts()
   sec = lcReg()
   changed = false
-  for each key in ["localAccounts", "localSessions", "localRdToken"]
+  for each key in ["localAccounts", "localSessions", "localRdToken", "localPremiumKey"]
     if sec.Exists(key)
+      sec.Delete(key)
+      changed = true
+    end if
+  end for
+  for each key in sec.GetKeyList()
+    if Left(key, 9) = "rdOwnKey_" or Left(key, 14) = "premiumOwnKey_"
       sec.Delete(key)
       changed = true
     end if
@@ -45,8 +51,8 @@ function lcPublicAccount(acc as Object) as Object
   result.activated = lcAaText(acc, "status") = "active"
   result.suspended = lcAaText(acc, "status") = "suspended"
   result.acceptedTermsVersion = lcAaText(acc, "termsVersion")
-  result.rdKey = lcAaBool(acc, "hasRdToken")
-  result.rdKeyHint = ""
+  result.premiumKey = lcAaBool(acc, "hasPremiumKey")
+  result.premiumKeyHint = ""
   return result
 end function
 
@@ -167,13 +173,19 @@ function lcSanitizeDeviceClient(raw as String) as String
 end function
 
 function lcGetPublicConfig(ctx as Object) as Object
-  fallback = { announcement: invalid, minVersion: invalid, flags: {}, openSignups: false, mail: false, maintenance: { on: false, message: "" } }
+  fallback = { announcement: invalid, minVersion: invalid, flags: {}, openSignups: false, mail: false, maintenance: { on: false, message: "" }, premium: lcLoadPremiumConfig() }
   cached = lcReadTmpJson("tvm_public_config.json", 60)
   if cached <> invalid then return { status: 200, json: cached }
   res = lcAccountsHttp(ctx, "/v1/config", "GET", invalid, false)
   if not res.ok or res.json = invalid then return { status: 200, json: fallback }
   rawMaint = lcAaGet(res.json, "maintenance", invalid)
   maint = { on: lcAaBool(rawMaint, "on", false), message: lcAaText(rawMaint, "message") }
+  prem = lcNormalizePremiumConfig(lcAaGet(res.json, "premium", invalid))
+  if prem <> invalid
+    lcSavePremiumConfig(prem)
+  else
+    prem = lcLoadPremiumConfig()
+  end if
   cfg = {
     announcement: lcAaGet(res.json, "announcement", invalid)
     minVersion: lcAaGet(res.json, "minVersion", invalid)
@@ -181,6 +193,7 @@ function lcGetPublicConfig(ctx as Object) as Object
     openSignups: lcAaBool(res.json, "openSignups", false)
     mail: lcAaBool(res.json, "mail", false)
     maintenance: maint
+    premium: prem
   }
   lcWriteTmpJson("tvm_public_config.json", cfg)
   return { status: 200, json: cfg }

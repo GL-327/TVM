@@ -74,8 +74,8 @@ TEST(native_extras_clear_accepts_empty_204_and_subtitles_stay_on_core) {
     REQUIRE_EQ(requests, 2);
 }
 TEST(native_account_admin_role_comes_from_private_service_and_does_not_grant_live_tv) {
-    const auto state = coreapi::ParseAccount({{"signedIn", true}, {"account", {{"role", "admin"}, {"tier", "stream"}, {"hasRdToken", true}}}, {"usable", {{"ok", true}}}});
-    REQUIRE(coreapi::AllowsRoute(state, "accounts")); REQUIRE(!state.liveTv); REQUIRE(state.rdKey);
+    const auto state = coreapi::ParseAccount({{"signedIn", true}, {"account", {{"role", "admin"}, {"tier", "stream"}, {"hasPremiumKey", true}}}, {"usable", {{"ok", true}}}});
+    REQUIRE(coreapi::AllowsRoute(state, "accounts")); REQUIRE(!state.liveTv); REQUIRE(state.premiumKey);
     const auto legacy = coreapi::ParseAccount({{"signedIn", true}, {"account", {{"role", "dev"}}}, {"usable", {{"ok", true}}}});
     REQUIRE(coreapi::AllowsRoute(legacy, "accounts")); // Core adapter maps private admin to this role.
 }

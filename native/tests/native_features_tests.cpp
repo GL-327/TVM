@@ -53,12 +53,12 @@ TEST(native_version_label_and_transport) {
     REQUIRE_EQ(playback::PlaybackTransport("http://127.0.0.1/api/stream/hls/abc/index.m3u8", "", ""), "Core HLS");
 }
 
-TEST(native_rd_timing_and_extras_defaults) {
-    REQUIRE(!extras::RdRefreshDue(true, false, false, 59999, 0));
-    REQUIRE(extras::RdRefreshDue(true, false, false, 60000, 0));
-    REQUIRE(!extras::RdRefreshDue(true, true, false, 60000, 0));
-    REQUIRE(!extras::RdRefreshDue(true, false, true, 60000, 0));
-    REQUIRE(!extras::RdRefreshDue(false, false, false, 60000, 0));
+TEST(native_premium_timing_and_extras_defaults) {
+    REQUIRE(!extras::PremiumRefreshDue(true, false, false, 59999, 0));
+    REQUIRE(extras::PremiumRefreshDue(true, false, false, 60000, 0));
+    REQUIRE(!extras::PremiumRefreshDue(true, true, false, 60000, 0));
+    REQUIRE(!extras::PremiumRefreshDue(true, false, true, 60000, 0));
+    REQUIRE(!extras::PremiumRefreshDue(false, false, false, 60000, 0));
     const auto defaults = extras::ParsePreferences(nullptr);
     REQUIRE(defaults.Enabled("seekPreviews"));
     REQUIRE(defaults.Enabled("announcements"));

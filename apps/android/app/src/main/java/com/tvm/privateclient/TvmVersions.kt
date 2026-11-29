@@ -75,7 +75,7 @@ data class VersionInfo(
 }
 
 data class RankedVersion(
-    val stream: RdStream,
+    val stream: PremiumStream,
     val version: VersionInfo,
 )
 
@@ -185,7 +185,7 @@ object TvmVersions {
     private val THREE_LETTER = Regex("^[a-z]{3}$")
 
     /** A release that says it is an upscale or re-grade of a smaller source. */
-    fun isUpscaled(stream: RdStream): Boolean =
+    fun isUpscaled(stream: PremiumStream): Boolean =
         UPSCALED.containsMatchIn(stream.details.ifEmpty { "${stream.name} ${stream.title}" })
 
     fun languageCode(value: String?): String? {
@@ -254,7 +254,7 @@ object TvmVersions {
         return true
     }
 
-    fun describeVersion(stream: RdStream, seconds: Double?): VersionInfo {
+    fun describeVersion(stream: PremiumStream, seconds: Double?): VersionInfo {
         val release = stream.details.ifEmpty { "${stream.name} ${stream.title}".trim() }
         val height: Int? = if (FOUR_K_RE.containsMatchIn(release)) {
             2160
@@ -316,7 +316,7 @@ object TvmVersions {
         )
         val label = if (parts.isNotEmpty()) parts.joinToString(" \u00b7 ") else stream.title
         val keyTail = stream.releaseId
-            ?: stream.url.substringBefore("?").replace(Regex("realdebrid=[^/]+", RegexOption.IGNORE_CASE), "realdebrid")
+            ?: stream.url.substringBefore("?").replace(Regex("/[a-z0-9_-]+=[^/]+", RegexOption.IGNORE_CASE), "/premium")
         val id = hashId(stream.title, release, keyTail)
         return VersionInfo(
             id = id,
@@ -352,7 +352,7 @@ object TvmVersions {
     }
 
     /** Capabilities supplied by the page can narrow the phone's decoders, never widen them. */
-    fun rankForPhone(streams: List<RdStream>, prefs: TvmPrefs, originalLanguage: String?, runtime: Double?, maxHeight: Int, client: PlaybackClient?, caps: DecoderCaps): List<RankedVersion> {
+    fun rankForPhone(streams: List<PremiumStream>, prefs: TvmPrefs, originalLanguage: String?, runtime: Double?, maxHeight: Int, client: PlaybackClient?, caps: DecoderCaps): List<RankedVersion> {
         val phone = PlaybackClient("exoplayer", maxHeight, caps.hevc, caps.hevc10 || caps.dolbyVision, true)
         val safe = streams.filter { stream ->
             val version = describeVersion(stream, runtime)
@@ -365,7 +365,7 @@ object TvmVersions {
     }
 
     fun rankVersions(
-        streams: List<RdStream>,
+        streams: List<PremiumStream>,
         prefs: TvmPrefs,
         originalLanguage: String?,
         runtime: Double?,

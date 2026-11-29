@@ -6,7 +6,7 @@ import Foundation
 /// the same Season 1 Episode 1 commentary edition, because two places took
 /// "some file of this show" for "this episode":
 ///  - the library lookup used any copy of the show in the person's
-///    Real-Debrid library, and inside a season pack fell back to its first file;
+///    TVM Premium library, and inside a season pack fell back to its first file;
 ///  - a source whose own link did not resolve was added whole, every file
 ///    selected, and its first file played. The first file of a series pack is
 ///    S01E01 (in South Park's "…Movie and Extras" packs, a commentary edition),
@@ -84,7 +84,7 @@ enum TVMEpisodeMatch {
     /// as that episode (the file the search result pointed at first), else the
     /// pointed file when its name says nothing either way. A film takes the
     /// pointed file, or else the largest video that is not an extra.
-    /// Torrentio's fileIdx is 0-based; Real-Debrid's file ids start at 1.
+    /// Torrentio's fileIdx is 0-based.
     static func pickFile(_ files: [File], season: Int?, episode: Int?, fileIdx: Int?) -> File? {
         let videos = files.filter { isVideo($0.path) }
         if videos.isEmpty { return nil }

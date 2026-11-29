@@ -18,7 +18,7 @@ import { createCertificateService } from './certificates.ts';
 import { filterForLevel, levelFor, parseLevels, type AgeLevel } from './parental.ts';
 import { filterNewFilms } from './cinemeta.ts';
 import { finishedTitles, isFinished, pickContinueWatching, ratio, readProgress, removeContinueWatching, resumePosition, setWatched, writeProgress } from './progress.ts';
-import type { RdDownload, RdTorrent, RealDebrid } from './realdebrid.ts';
+import type { PremiumProvider, PremiumTorrent } from './premium.ts';
 import type { StreamerService } from './streamer.ts';
 import { adaptedForYou, becauseYouWatched, interleaveUnused, pickYouMightLike, takeUnused } from './recommend.ts';
 import {
@@ -38,8 +38,8 @@ import {
   extractImdb,
   fetchTorrentioReleases,
   fetchTorrentioStreams,
+  isLikelyDirectPlayUrl,
   isTorrentioHost,
-  needsUnrestrict,
   parsePlayId,
   parseSeasonEpisode,
   PLAYABLE_STREAM_LIMIT,
@@ -49,7 +49,7 @@ import {
   resolveTorrentioUrl,
   withCinemaFallback,
 } from './torrentio.ts';
-import type { CatalogRail, HomePayload, MediaItem, PlaybackResolution, RdStatus } from './types.ts';
+import type { CatalogRail, HomePayload, MediaItem, PlaybackResolution, PremiumStatus } from './types.ts';
 import { addWatchlist, readWatchlist, removeWatchlist, type WatchlistItem } from './watchlist.ts';
 import { downloadLanguageMatches, type DownloadPreferences } from './downloadPreferences.ts';
 import { createPlaybackWebhook, type PlaybackEvent } from './playbackWebhook.ts';
@@ -61,9 +61,9 @@ import { createCoreExtras, type CoreExtras, type ExtrasPlaybackResolution } from
 export interface MediaService {
   extras?: CoreExtras;
   configured(): boolean;
-  status(fresh?: boolean): Promise<RdStatus>;
+  status(fresh?: boolean): Promise<PremiumStatus>;
   versions?(id: string, season?: number, episode?: number): Promise<{ originalLanguage: string | null; versions: Version[] }>;
-  setToken(token: string): Promise<RdStatus>;
+  setToken(token: string): Promise<PremiumStatus>;
   home(): Promise<HomePayload & { trending?: MediaItem[] }>;
   library(): Promise<MediaItem[]>;
   item(id: string): Promise<MediaItem | null>;
@@ -228,7 +228,8 @@ export function liveEvents<T extends { start: string; end: string }>(events: rea
 export interface MediaServiceOptions {
   dataDir: string;
   env?: NodeJS.ProcessEnv;
-  rd: RealDebrid;
+  premium?: PremiumProvider;
+  rd?: PremiumProvider;
   streamer?: StreamerService;
   fetch?: typeof fetch;
   plan?: () => { id: string; maxHeight: number; profilesMax: number };
@@ -282,17 +283,32 @@ function itemFromName(
   };
 }
 
-function fromDownload(download: RdDownload, progress: ReturnType<typeof readProgress>): MediaItem | null {
-  return itemFromName(`rd:d:${download.id}`, download.filename, progress, download.mimeType);
-}
-
-function fromTorrent(torrent: RdTorrent, progress: ReturnType<typeof readProgress>): MediaItem | null {
-  const links = torrent.links ?? [];
-  const ready = torrent.status === 'downloaded' || torrent.progress === 100;
-  if (!ready || links.length === 0) return null;
-  const item = itemFromName(`rd:t:${torrent.id}:0`, torrent.filename, progress);
+function fromTorrent(torrent: PremiumTorrent, progress: ReturnType<typeof readProgress>): MediaItem | null {
+  const ready = torrent.download_finished === true || torrent.progress >= 1;
+  if (!ready) return null;
+  const files = (torrent.files ?? []).filter((file) => isPlayableFile(file.short_name || fileNameFromPath(file.name)));
+  if (files.length === 1) {
+    const file = files[0]!;
+    return itemFromName(`pm:t:${torrent.id}:${file.id}`, file.short_name || fileNameFromPath(file.name), progress);
+  }
+  if (files.length > 1) {
+    const item = itemFromName(`pm:t:${torrent.id}`, torrent.name, progress)
+      ?? itemFromName(`pm:t:${torrent.id}`, files[0]!.short_name || fileNameFromPath(files[0]!.name), progress);
+    if (item === null) return null;
+    return {
+      ...item,
+      id: `pm:t:${torrent.id}`,
+      title: parseFilename(torrent.name).title,
+      filename: torrent.name,
+      kind: 'series',
+      season: undefined,
+      episode: undefined,
+      episodeName: undefined,
+    };
+  }
+  const item = itemFromName(`pm:t:${torrent.id}:0`, torrent.name, progress);
   if (item === null) return null;
-  if (looksLikePack(item.title, torrent.filename) || links.length > 1) {
+  if (looksLikePack(item.title, torrent.name)) {
     return {
       ...item,
       kind: 'series',
@@ -305,8 +321,9 @@ function fromTorrent(torrent: RdTorrent, progress: ReturnType<typeof readProgres
 }
 
 export function torrentIdFrom(id: string): string | null {
-  if (!id.startsWith('rd:t:')) return null;
-  const rest = id.slice('rd:t:'.length);
+  const prefix = id.startsWith('pm:t:') ? 'pm:t:' : id.startsWith('rd:t:') ? 'rd:t:' : null;
+  if (prefix === null) return null;
+  const rest = id.slice(prefix.length);
   const cut = rest.lastIndexOf(':');
   if (cut === -1) return rest === '' ? null : rest;
   const maybeIndex = rest.slice(cut + 1);
@@ -314,12 +331,23 @@ export function torrentIdFrom(id: string): string | null {
 }
 
 export function torrentIndexFrom(id: string): number {
-  if (!id.startsWith('rd:t:')) return 0;
-  const rest = id.slice('rd:t:'.length);
+  const prefix = id.startsWith('pm:t:') ? 'pm:t:' : id.startsWith('rd:t:') ? 'rd:t:' : null;
+  if (prefix === null) return 0;
+  const rest = id.slice(prefix.length);
   const cut = rest.lastIndexOf(':');
   if (cut === -1) return 0;
   const maybeIndex = rest.slice(cut + 1);
   return /^\d+$/.test(maybeIndex) ? Number(maybeIndex) : 0;
+}
+
+function ownedFileIdFrom(id: string): number | undefined {
+  const prefix = id.startsWith('pm:t:') ? 'pm:t:' : id.startsWith('rd:t:') ? 'rd:t:' : null;
+  if (prefix === null) return undefined;
+  const rest = id.slice(prefix.length);
+  const cut = rest.lastIndexOf(':');
+  if (cut === -1) return undefined;
+  const maybeId = rest.slice(cut + 1);
+  return /^\d+$/.test(maybeId) ? Number(maybeId) : undefined;
 }
 
 function sortByEpisode(items: readonly MediaItem[]): MediaItem[] {
@@ -344,11 +372,11 @@ function fileNameFromPath(path: string): string {
 const LIBRARY_TTL_MS = 45_000;
 const STATUS_TTL_MS = 20_000;
 
-interface RdCache {
-  library: { at: number; torrents: RdTorrent[]; downloads: RdDownload[]; items: MediaItem[] } | null;
-  status: { at: number; value: RdStatus } | null;
+interface PremiumCache {
+  library: { at: number; torrents: PremiumTorrent[]; items: MediaItem[] } | null;
+  status: { at: number; value: PremiumStatus } | null;
   libraryPending: Promise<MediaItem[]> | null;
-  statusPending: Promise<RdStatus> | null;
+  statusPending: Promise<PremiumStatus> | null;
 }
 
 export function applyProgress(items: readonly MediaItem[], progress: ReturnType<typeof readProgress>): MediaItem[] {
@@ -389,7 +417,8 @@ function markUsed(used: Set<string>, items: readonly MediaItem[]): void {
 
 export function createMediaService(options: MediaServiceOptions): MediaService {
   const fetchImpl = options.fetch ?? fetch;
-  const { dataDir, rd } = options;
+  const { dataDir } = options;
+  const premium = options.premium ?? options.rd!;
   let localProfiles = createProfileService(dataDir);
   const accountProfiles = new Map<string, ProfileService>();
   const profileDirectory = () => currentSyncDirectory(dataDir);
@@ -451,12 +480,12 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
       return [];
     }
   };
-  // One set of caches per Real-Debrid key: an account can have its own key,
+  // One set of caches per TVM Premium key: an account can have its own key,
   // and one account must never be shown another's library.
-  const caches = new Map<string, RdCache>();
+  const caches = new Map<string, PremiumCache>();
   const playbackPending = new Map<string, Promise<PlaybackResolution>>();
-  const cacheFor = (): RdCache => {
-    const token = rd.tokenValue();
+  const cacheFor = (): PremiumCache => {
+    const token = premium.tokenValue();
     const key = token ? createHash('sha256').update(token).digest('hex') : '';
     let entry = caches.get(key);
     if (entry === undefined) {
@@ -468,31 +497,27 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
   };
   let generation = 0;
 
-  const refreshLibrary = async (version: number, cache: RdCache): Promise<MediaItem[]> => {
+  const refreshLibrary = async (version: number, cache: PremiumCache): Promise<MediaItem[]> => {
     const previous = cache.library;
-    const [downloadResult, torrentResult] = await Promise.allSettled([rd.downloads(), rd.torrents()]);
-    if (version !== generation) return [];
-    const downloads = downloadResult.status === 'fulfilled' ? downloadResult.value : previous?.downloads ?? [];
-    const torrents = torrentResult.status === 'fulfilled' ? torrentResult.value : previous?.torrents ?? [];
-    if (downloadResult.status === 'rejected' && torrentResult.status === 'rejected') {
+    let torrents: PremiumTorrent[];
+    try {
+      torrents = await premium.torrents();
+    } catch (error) {
       if (previous !== null) return previous.items;
-      throw downloadResult.reason;
+      throw error;
     }
-    const fromDownloads = downloads
-      .map((download) => fromDownload(download, {}))
-      .filter((item): item is MediaItem => item !== null);
-    const fromTorrents = torrents
+    if (version !== generation) return [];
+    const items = torrents
       .map((torrent) => fromTorrent(torrent, {}))
       .filter((item): item is MediaItem => item !== null);
-    const items = [...fromTorrents, ...fromDownloads];
-    console.log(`tvm-core: rd library torrents=${torrents.length} downloads=${downloads.length} playable=${items.length}`);
+    console.log(`tvm-core: premium library torrents=${torrents.length} playable=${items.length}`);
     const eager = items.slice(0, 24);
     const rest = items.slice(24);
     const decoratedEager = await mapPool(eager, 6, async (item) => version === generation ? artwork.decorate(item) : item);
     const next = [...decoratedEager, ...rest];
     if (version !== generation) return next;
     artwork.flush();
-    const snapshot = { at: Date.now(), torrents, downloads, items: next };
+    const snapshot = { at: Date.now(), torrents, items: next };
     cache.library = snapshot;
     if (rest.length > 0) {
       void mapPool(rest, 4, async (item) => version === generation ? artwork.decorate(item) : item)
@@ -506,7 +531,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
   };
 
   const loadLibrary = async (): Promise<MediaItem[]> => {
-    if (!rd.configured()) return [];
+    if (!premium.configured()) return [];
     const cache = cacheFor();
     if (cache.library !== null && Date.now() - cache.library.at < LIBRARY_TTL_MS) return cache.library.items;
     if (cache.libraryPending !== null) return cache.libraryPending;
@@ -517,12 +542,12 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
     return promise;
   };
 
-  const cachedStatus = async (fresh = false): Promise<RdStatus> => {
+  const cachedStatus = async (fresh = false): Promise<PremiumStatus> => {
     const cache = cacheFor();
     if (!fresh && cache.status !== null && Date.now() - cache.status.at < STATUS_TTL_MS) return cache.status.value;
     if (!fresh && cache.statusPending !== null) return cache.statusPending;
     const version = generation;
-    const promise = rd.status().then((value) => {
+    const promise = premium.status().then((value) => {
       if (version === generation && cache.statusPending === promise && value.error !== 'needs-auth') {
         cache.status = { at: Date.now(), value };
       }
@@ -536,44 +561,40 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
   };
 
   const probePlaybackAuth = async (): Promise<PlaybackResolution | null> => {
-    if (!rd.configured()) return { kind: 'unavailable', reason: 'not-configured' };
+    if (!premium.configured()) return { kind: 'unavailable', reason: 'not-configured' };
     const cache = cacheFor();
     cache.status = null;
-    const status = await rd.status();
+    const status = await premium.status();
     if (status.error !== 'needs-auth') cache.status = { at: Date.now(), value: status };
     else cache.library = null;
+    if (status.error === 'no-config') return { kind: 'unavailable', reason: 'no-config' };
     if (status.error === 'needs-auth') return { kind: 'unavailable', reason: 'needs-auth' };
-    if (status.error === null && !status.premium) return { kind: 'unavailable', reason: 'needs-auth' };
+    if (status.error === 'rate-limited') return { kind: 'unavailable', reason: 'rate-limited' };
+    if (status.error === 'expired' || (status.error === null && !status.premium)) return { kind: 'unavailable', reason: 'expired' };
     return null;
   };
 
     const loadChildren = async (id: string): Promise<MediaItem[]> => {
       const version = generation;
       const torrentId = torrentIdFrom(id);
-      if (torrentId === null || !rd.configured()) return [];
+      if (torrentId === null || !premium.configured()) return [];
       const progress = readProgress(scope());
       try {
-        const info = await rd.torrentInfo(torrentId);
-        if (version !== generation) return [];
-        const selected = info.files.filter((file) => file.selected === 1);
-        const fromFiles = selected
+        const info = await premium.torrentInfo(torrentId);
+        if (info === null || version !== generation) return [];
+        const playableFiles = (info.files ?? []).filter((file) => isPlayableFile(file.short_name || fileNameFromPath(file.name)));
+        const fromFiles = playableFiles
           .map((file, index) => {
-            const name = fileNameFromPath(file.path);
-            const item = itemFromName(`rd:t:${torrentId}:${index}`, name, progress);
+            const name = file.short_name || fileNameFromPath(file.name);
+            const item = itemFromName(`pm:t:${torrentId}:${file.id}`, name, progress);
             if (item === null) return null;
             if (item.season !== undefined && item.episode !== undefined) return item;
-            const season = parseSeason(name) ?? parseSeason(info.filename);
-            if (season === null && selected.length < 2) return item;
+            const season = parseSeason(name) ?? parseSeason(info.name);
+            if (season === null && playableFiles.length < 2) return item;
             return { ...item, kind: 'series' as const, season: season ?? 1, episode: item.episode ?? index + 1 };
           })
           .filter((item): item is MediaItem => item !== null);
-        const listed =
-          fromFiles.length > 0
-            ? fromFiles
-            : (info.links ?? [])
-                .map((_, index) => itemFromName(`rd:t:${torrentId}:${index}`, `${info.filename} · ${index + 1}`, progress))
-                .filter((item): item is MediaItem => item !== null);
-        const decorated = await mapPool(listed, 4, async (item) => version === generation ? artwork.decorate(item) : item);
+        const decorated = await mapPool(fromFiles, 4, async (item) => version === generation ? artwork.decorate(item) : item);
         if (version === generation) artwork.flush();
         return decorated;
       } catch {
@@ -581,32 +602,32 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
       }
     };
 
-    const resolveOwnedLink = async (id: string): Promise<string | null> => {
-    await loadLibrary();
-    const owned = cacheFor().library;
-    const torrents = owned?.torrents ?? [];
-    const downloads = owned?.downloads ?? [];
-    if (id.startsWith('rd:t:')) {
+    const resolveOwnedTorrent = async (id: string): Promise<{ torrentId: string; fileId?: number; filename: string } | null> => {
       const torrentId = torrentIdFrom(id);
-      const index = torrentIndexFrom(id);
-      if (torrentId !== null && rd.configured()) {
-        try {
-          const info = await rd.torrentInfo(torrentId);
-          const link = info.links?.[index];
-          if (link !== undefined && link !== '') return link;
-        } catch {
-          // Fall back to the cached torrent list if info is unavailable.
-        }
-      }
-      const torrent = torrents.find((entry) => entry.id === torrentId);
-      const link = torrent?.links?.[index];
-      return link !== undefined && link !== '' ? link : null;
-    }
+      if (torrentId === null || !premium.configured()) return null;
+      const fileId = ownedFileIdFrom(id);
+      await loadLibrary();
+      const cached = cacheFor().library?.torrents.find((entry) => String(entry.id) === torrentId) ?? null;
+      const info = cached ?? await premium.torrentInfo(torrentId).catch(() => null);
+      if (info === null) return { torrentId, fileId, filename: 'stream' };
+      const files = info.files ?? [];
+      const chosen = fileId !== undefined
+        ? files.find((f) => f.id === fileId)
+        : files.find((f) => isPlayableFile(f.short_name || fileNameFromPath(f.name))) ?? files[0];
+      const filename = chosen ? (chosen.short_name || fileNameFromPath(chosen.name)) : info.name;
+      return { torrentId, fileId: chosen?.id ?? fileId, filename };
+    };
 
-    const downloadId = id.startsWith('rd:d:') ? id.slice(5) : id.startsWith('rd:') ? id.slice(3) : '';
-    if (downloadId === '') return null;
-    return downloads.find((download) => download.id === downloadId)?.link ?? null;
-  };
+    const resolveOwnedLink = async (id: string): Promise<{ url: string; filename: string; torrentId: string; fileId?: number } | null> => {
+      const target = await resolveOwnedTorrent(id);
+      if (target === null) return null;
+      try {
+        const url = await premium.requestDownload(target.torrentId, target.fileId);
+        return { url, filename: target.filename, torrentId: target.torrentId, fileId: target.fileId };
+      } catch {
+        return null;
+      }
+    };
 
   const pickEpisode = (
     items: readonly MediaItem[],
@@ -639,7 +660,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
       return direct.id;
     }
 
-    const packs = matches.filter((item) => item.id.startsWith('rd:t:')).slice(0, 8);
+    const packs = matches.filter((item) => item.id.startsWith('pm:t:') || item.id.startsWith('rd:t:')).slice(0, 8);
     for (const pack of packs) {
       const kids = await loadChildren(pack.id);
       const picked = pickEpisode(kids, season, episode);
@@ -752,46 +773,43 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
   };
 
   const playFromLink = async (link: string, mediaId?: string, download?: DownloadPreferences, requestedStart?: number,
-    native = false, client?: PlaybackClient, cap?: number, originalLanguage?: string | null): Promise<PlaybackResolution> => {
+    native = false, client?: PlaybackClient, cap?: number, originalLanguage?: string | null, fallbackFilename?: string): Promise<PlaybackResolution> => {
     if (!isHttpUrl(link)) return { kind: 'unavailable', reason: 'unsupported' };
     try {
       const imdb = mediaId ? extractImdb(mediaId) : null;
       const language = originalLanguage === undefined && !download && imdb
         ? await originalLanguageFor(imdb, await catalog.meta(imdb)) : originalLanguage;
       const startAt = requestedStart ?? (mediaId === undefined ? undefined : resumePosition(readProgress(scope())[mediaId]));
-      if (!needsUnrestrict(link)) {
-        const tail = new URL(link).pathname.split('/').pop() || 'stream';
-        let filename = tail;
-        try { filename = decodeURIComponent(tail); } catch { /* Keep the original name. */ }
-        if (download !== undefined && !downloadLanguageMatches(filename, download.language)) return { kind: 'unavailable', reason: 'empty' };
-        if (/\.m3u8(\?|$)/i.test(link)) {
-          return {
-            kind: 'stream',
-            url: link,
-            title: parseFilename(filename).title,
-            filename,
-            mimeType: 'application/vnd.apple.mpegurl',
-            engine: 'html5',
-            transport: 'hls',
-            ...(startAt !== undefined ? { startAt } : {}),
-          };
-        }
-        return resolveFileStream(link, filename, parseFilename(filename).title, startAt, download, native, client, cap, language);
-      }
-      const unrestricted = await rd.unrestrict(link);
-      if (unrestricted.download === undefined || unrestricted.download === '') {
+      const linkHosts = premium.premiumConfig()?.linkHosts ?? [];
+      if (!isLikelyDirectPlayUrl(link, linkHosts)) {
         return { kind: 'unavailable', reason: 'unsupported' };
       }
-      const parsed = parseFilename(unrestricted.filename);
-      const episode = parseEpisode(unrestricted.filename);
-      const title =
-        episode !== null ? `${parsed.title} · ${episodeLabel(episode.season, episode.episode)}` : parsed.title;
-      if (download !== undefined && !downloadLanguageMatches(unrestricted.filename, download.language)) {
-        return { kind: 'unavailable', reason: 'empty' };
+      const tail = new URL(link).pathname.split('/').pop() || '';
+      let decodedTail = tail;
+      try { decodedTail = decodeURIComponent(tail); } catch { /* Keep the original name. */ }
+      const filename = fallbackFilename && /\.[a-z0-9]{2,5}$/i.test(fallbackFilename)
+        ? fallbackFilename
+        : (decodedTail && /\.[a-z0-9]{2,5}$/i.test(decodedTail) ? decodedTail : (fallbackFilename || decodedTail || 'stream'));
+      if (download !== undefined && !downloadLanguageMatches(filename, download.language)) return { kind: 'unavailable', reason: 'empty' };
+      const parsed = parseFilename(filename);
+      const episode = parseEpisode(filename);
+      const title = episode !== null ? `${parsed.title} · ${episodeLabel(episode.season, episode.episode)}` : parsed.title;
+      if (/\.m3u8(\?|$)/i.test(link)) {
+        return {
+          kind: 'stream',
+          url: link,
+          title,
+          filename,
+          mimeType: 'application/vnd.apple.mpegurl',
+          engine: 'html5',
+          transport: 'hls',
+          ...(startAt !== undefined ? { startAt } : {}),
+        };
       }
-      return await resolveFileStream(unrestricted.download, unrestricted.filename, title, startAt, download, native, client, cap, language);
+      return resolveFileStream(link, filename, title, startAt, download, native, client, cap, language);
     } catch (error) {
-      if (error instanceof Error && error.name === 'RdAuth') return { kind: 'unavailable', reason: 'needs-auth' };
+      if (error instanceof Error && error.name === 'PremiumAuth') return { kind: 'unavailable', reason: 'needs-auth' };
+      if (error instanceof Error && error.name === 'PremiumRateLimit') return { kind: 'unavailable', reason: 'rate-limited' };
       return { kind: 'unavailable', reason: 'unsupported' };
     }
   };
@@ -820,14 +838,16 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
     versionId?: string,
   ): Promise<PlaybackResolution> => {
     try {
-      const personal = rd.tokenValue();
+      const personal = premium.tokenValue();
       const pooled = options.plan?.().id === 'free' ? options.poolToken?.() ?? null : null;
       const token = personal ?? pooled;
       if (token === null) return { kind: 'unavailable', reason: 'not-configured' };
+      const cfg = await premium.ensurePremiumConfig();
+      if (cfg === null) return { kind: 'unavailable', reason: 'no-config' };
       const context = await torrentioContext(imdb, season, episode);
       const { runtime, season: seasonNo, episode: episodeNo } = context;
       const [streams, originalLanguage] = await Promise.all([
-        fetchTorrentioStreams(token, imdb, seasonNo, episodeNo, fetchImpl), context.originalLanguage,
+        fetchTorrentioStreams(token, cfg.torrentio, imdb, seasonNo, episodeNo, fetchImpl), context.originalLanguage,
       ]);
       const height = Math.min(options.plan?.().maxHeight ?? 2160, download?.maxHeight ?? 2160, screenCap);
       const ranked = download === undefined
@@ -852,7 +872,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
         // Language was checked against the release metadata, which also
         // describes multilingual files whose hoster filename omits it.
         const result = await playFromLink(resolved, id, download === undefined ? undefined : { ...download, language: 'original' },
-          requestedStart, native, client, height, originalLanguage);
+          requestedStart, native, client, height, originalLanguage, stream.filename ?? stream.title);
         if (result.kind === 'stream') return version ? {
           ...result, version, originalLanguage, audioLanguages: result.audioLanguages ?? version.languages,
           season: seasonNo, episode: episodeNo,
@@ -1005,16 +1025,17 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
 
   return {
     extras,
-    configured: () => rd.configured(),
+    configured: () => premium.configured(),
     status: cachedStatus,
     async versions(id, season, episode) {
       const imdb = extractImdb(id);
-      const token = rd.tokenValue();
+      const token = premium.tokenValue();
       if (!imdb || !await extras.canPreview(imdb)) return { originalLanguage: null, versions: [] };
       const tail = parseSeasonEpisode(id);
       const context = await torrentioContext(imdb, season ?? tail?.season, episode ?? tail?.episode);
+      const cfg = token ? await premium.ensurePremiumConfig() : null;
       const [streams, originalLanguage] = await Promise.all([
-        token ? fetchTorrentioStreams(token, imdb, context.season, context.episode, fetchImpl)
+        token && cfg ? fetchTorrentioStreams(token, cfg.torrentio, imdb, context.season, context.episode, fetchImpl)
           : fetchTorrentioReleases(imdb, context.season, context.episode, fetchImpl),
         context.originalLanguage,
       ]);
@@ -1027,7 +1048,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
     async setToken(token) {
       generation += 1;
       caches.clear();
-      return rd.setToken(token);
+      return premium.setToken(token);
     },
 
     async home(): Promise<HomePayload & { trending: MediaItem[] }> {
@@ -1038,7 +1059,10 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
       try {
         library = await loadLibrary();
       } catch (caught) {
-        error = caught instanceof Error && caught.name === 'RdAuth' ? 'needs-auth' : 'unreachable';
+        error = caught instanceof Error && caught.name === 'PremiumAuth' ? 'needs-auth'
+          : caught instanceof Error && caught.name === 'PremiumRateLimit' ? 'rate-limited'
+          : caught instanceof Error && caught.name === 'PremiumNoConfig' ? 'no-config'
+          : 'unreachable';
         library = cacheFor().library?.items ?? [];
       }
       const level = ageLevel();
@@ -1088,6 +1112,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
         library[0] ??
         null;
       return {
+        premium: { ...status, error },
         rd: { ...status, error },
         featured,
         trending,
@@ -1235,7 +1260,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
       // rather than start competing probes and conversions for one film.
       const plan = options.plan?.();
       const profileScope = scope();
-      const token = rd.tokenValue();
+      const token = premium.tokenValue();
       const prefs = readPrefs(dataDir);
       const cap = screenCapFor(input.screenHeight, input.maxHeight);
       const key = JSON.stringify([token ? createHash('sha256').update(token).digest('hex') : null,
@@ -1251,9 +1276,35 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
         let link = input.link?.trim() ?? '';
         if (link !== '' && input.versionId === undefined) return playFromLink(link, mediaId, input.download, input.startAt, input.native, input.client, cap);
 
-        if (mediaId !== undefined && mediaId.startsWith('rd:') && input.versionId === undefined) {
-          const owned = await resolveOwnedLink(mediaId);
-          if (owned !== null) return playFromLink(owned, mediaId, input.download, input.startAt, input.native, input.client, cap);
+        const playOwned = async (ownedId: string): Promise<PlaybackResolution | null> => {
+          const owned = await resolveOwnedLink(ownedId);
+          if (owned === null) return null;
+          const isBrowser = !input.download && (input.client ? input.client.player === 'html5' : !input.native);
+          if (isBrowser && !/\.(mp4|m4v|webm|m3u8)(\?|$)/i.test(owned.filename)) {
+            const transcoded = await premium.createStream(owned.torrentId, owned.fileId);
+            if (transcoded !== null) {
+              const startAt = input.startAt ?? resumePosition(readProgress(scope())[ownedId]);
+              const parsedName = parseFilename(owned.filename);
+              const ep = parseEpisode(owned.filename);
+              const title = ep !== null ? `${parsedName.title} · ${episodeLabel(ep.season, ep.episode)}` : parsedName.title;
+              return {
+                kind: 'stream',
+                url: transcoded.url,
+                title,
+                filename: owned.filename,
+                mimeType: transcoded.mimeType,
+                engine: 'html5',
+                transport: 'hls',
+                ...(startAt !== undefined ? { startAt } : {}),
+              };
+            }
+          }
+          return playFromLink(owned.url, ownedId, input.download, input.startAt, input.native, input.client, cap, undefined, owned.filename);
+        };
+
+        if (mediaId !== undefined && (mediaId.startsWith('pm:') || mediaId.startsWith('rd:')) && input.versionId === undefined) {
+          const played = await playOwned(mediaId);
+          if (played !== null) return played;
         }
 
         const parsed = mediaId !== undefined ? parsePlayId(mediaId) : null;
@@ -1279,7 +1330,7 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
           return playFromTorrentio(imdb, season, episode, mediaId, input.download, input.startAt, input.native, cap, input.client, input.versionId);
         }
 
-        if (mediaId !== undefined && mediaId.startsWith('rd:')) {
+        if (mediaId !== undefined && (mediaId.startsWith('pm:') || mediaId.startsWith('rd:'))) {
           return { kind: 'unavailable', reason: 'not-in-library' };
         }
 
@@ -1287,8 +1338,8 @@ export function createMediaService(options: MediaServiceOptions): MediaService {
         if (wanted !== '' && input.versionId === undefined) {
           const matchedId = await findLibraryPlayback(wanted, season, episode);
           if (matchedId !== null) {
-            const owned = await resolveOwnedLink(matchedId);
-            if (owned !== null) return playFromLink(owned, matchedId, input.download, input.startAt, input.native, input.client, cap);
+            const played = await playOwned(matchedId);
+            if (played !== null) return played;
           }
           try {
             const hits = await catalog.search(wanted);

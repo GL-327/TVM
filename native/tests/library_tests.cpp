@@ -287,18 +287,18 @@ TEST(a_series_takes_its_furthest_episode) {
 TEST(continue_watching_keeps_one_card_per_show_newest_first) {
     // The Node core's test case: two episodes of one show, then a film.
     ProgressMap progress = nlohmann::json::object();
-    progress["rd:a"] = Entry(900, 3600, "2026-01-02T00:00:00.000Z");
-    progress["rd:b"] = Entry(400, 3600, "2026-01-03T00:00:00.000Z");
-    progress["rd:c"] = Entry(800, 3600, "2026-01-01T00:00:00.000Z");
+    progress["pm:a"] = Entry(900, 3600, "2026-01-02T00:00:00.000Z");
+    progress["pm:b"] = Entry(400, 3600, "2026-01-03T00:00:00.000Z");
+    progress["pm:c"] = Entry(800, 3600, "2026-01-01T00:00:00.000Z");
     const std::vector<ProgressItem> items = {
-        {Series("rd:a", "E1", "Reacher"), 0.25},
-        {Series("rd:b", "E2", "Reacher"), 0.11},
-        {Movie("rd:c", "Dune"), 0.22},
+        {Series("pm:a", "E1", "Reacher"), 0.25},
+        {Series("pm:b", "E2", "Reacher"), 0.11},
+        {Movie("pm:c", "Dune"), 0.22},
     };
     const auto shelf = tvm::catalog::PickContinueWatching(items, progress);
     REQUIRE_EQ(shelf.size(), std::size_t{2});
-    REQUIRE_EQ(shelf[0].item.id, std::string("rd:b"));
-    REQUIRE_EQ(shelf[1].item.id, std::string("rd:c"));
+    REQUIRE_EQ(shelf[0].item.id, std::string("pm:b"));
+    REQUIRE_EQ(shelf[1].item.id, std::string("pm:c"));
 }
 
 TEST(continue_watching_has_at_most_sixteen_cards) {

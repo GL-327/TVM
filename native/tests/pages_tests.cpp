@@ -382,7 +382,7 @@ TEST(account_screen_flows_two_step_signin_create_waiting_paused_terms_and_signed
     REQUIRE(pausedPainter.Has("Your account is paused"));
     REQUIRE(!pausedPainter.Has("suspended"));
 
-    // Signed-in overview lists Plan, Real-Debrid, Live TV, Status, Member since, Stream profiles, Sign out.
+    // Signed-in overview lists Plan, TVM Premium, Live TV, Status, Member since, Stream profiles, Sign out.
     tvm::ui::AccountView activeView;
     activeView.account.signedIn = true;
     activeView.account.usable = true;
@@ -392,8 +392,8 @@ TEST(account_screen_flows_two_step_signin_create_waiting_paused_terms_and_signed
     activeView.account.email = "ada@tvm.test";
     activeView.account.tier = "stream-live";
     activeView.account.createdAt = "2026-04-12T10:00:00Z";
-    activeView.realDebrid.configured = true;
-    activeView.realDebrid.username = "ada_rd";
+    activeView.premium.configured = true;
+    activeView.premium.premium = true;
     screen.SetView(activeView);
     REQUIRE_EQ(screen.step(), tvm::ui::AccountStep::SignedIn);
     TextPainter signedPainter;
@@ -401,9 +401,25 @@ TEST(account_screen_flows_two_step_signin_create_waiting_paused_terms_and_signed
     REQUIRE(signedPainter.Has("Account"));
     REQUIRE(signedPainter.Has("Ada Lovelace"));
     REQUIRE(signedPainter.Has("Stream + Live \xC2\xB7 Change"));
-    REQUIRE(signedPainter.Has("Connected \xC2\xB7 ada_rd"));
+    REQUIRE(signedPainter.Has("TVM Premium is on"));
     REQUIRE(signedPainter.Has("Active"));
     REQUIRE(signedPainter.Has("12 Apr 2026"));
+
+    // Off state shows "TVM Premium is off for this account."
+    activeView.premium.configured = false;
+    activeView.premium.premium = false;
+    screen.SetView(activeView);
+    TextPainter offPainter;
+    screen.Paint(offPainter);
+    REQUIRE(offPainter.Has("TVM Premium is off for this account."));
+
+    // Error state shows the plain error message.
+    activeView.premium.configured = true;
+    activeView.premium.error = "expired";
+    screen.SetView(activeView);
+    TextPainter errPainter;
+    screen.Paint(errPainter);
+    REQUIRE(errPainter.Has("TVM Premium has run out."));
 }
 
 TEST(pbkdf2_sha256_matches_the_published_vector) {

@@ -61,7 +61,7 @@ export interface AccountRecord {
 
   emailVerifiedAt: string | null;
   emailCode: EmailCode | null;
-  /** Real-Debrid key for this account. Overrides the one saved on the machine. */
+  /** TVM Premium key for this account. Overrides the one saved on the machine. */
   rdToken: string | null;
 
   lastSeenAt: string | null;
@@ -186,7 +186,7 @@ export interface PublicAccount {
   emailVerified: boolean;
   /** A code has been sent and has not expired. */
   emailCodeSent: boolean;
-  /** Whether this account has its own Real-Debrid key. */
+  /** Whether this account has its own TVM Premium key. */
   rdKey: boolean;
 }
 
@@ -212,7 +212,7 @@ export function publicAccount(record: AccountRecord, at: Date = new Date()): Pub
   };
 }
 
-/** The dev's view of an account. Still no password, and the Real-Debrid key only as its last four characters. */
+/** The dev's view of an account. Still no password, and the TVM Premium key only as its last four characters. */
 export interface AdminAccount extends PublicAccount {
   activatedAt: string | null;
   lastSeenAt: string | null;
@@ -528,7 +528,7 @@ export function createAccountsService(options: AccountsServiceOptions) {
       return record;
     },
 
-    /** The Real-Debrid key to use for this session, if the account has its own. No side effects. */
+    /** The TVM Premium key to use for this session, if the account has its own. No side effects. */
     rdTokenFor(token: string | undefined): string | null {
       return lookup(token)?.record.rdToken ?? null;
     },
@@ -660,12 +660,12 @@ export function createAccountsService(options: AccountsServiceOptions) {
       return adminView(ledger, updated);
     },
 
-    /** Saves or clears this account's own Real-Debrid key. */
+    /** Saves or clears this account's own TVM Premium key. */
     setRdToken(id: string, token: string | null): AdminAccount {
       const ledger = prune(read());
       const record = member(ledger, id);
       const trimmed = typeof token === 'string' ? token.trim() : '';
-      if (trimmed.length > 200 || /\s/.test(trimmed)) throw new Error('That does not look like a Real-Debrid key.');
+      if (trimmed.length > 200 || /\s/.test(trimmed)) throw new Error('That does not look like a TVM Premium key.');
       const updated: AccountRecord = { ...record, rdToken: trimmed === '' ? null : trimmed };
       write(replace(ledger, updated));
       return adminView(ledger, updated);

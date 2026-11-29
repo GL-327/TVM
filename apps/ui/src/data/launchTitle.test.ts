@@ -135,7 +135,7 @@ describe('launchTitle', () => {
     expect(calls.some((call) => call.name === 'player')).toBe(false);
   });
 
-  it('opens the title on details when profile and Real-Debrid are ready', async () => {
+  it('opens the title on details when profile and TVM Premium are ready', async () => {
     const { navigate, calls } = fakeNavigate();
     await launchTitle(navigate, movie);
     expect(calls).toEqual([
@@ -149,7 +149,7 @@ describe('launchTitle', () => {
     expect(calls.some((call) => call.name === 'player' || call.op === 'pushModal')).toBe(false);
   });
 
-  it('still lands on details when Real-Debrid is missing, with a notice on top', async () => {
+  it('still lands on details when TVM Premium is missing, with a notice on top', async () => {
     fetchRdStatus.mockResolvedValue(RD_MISSING);
     const { navigate, calls } = fakeNavigate();
     await launchTitle(navigate, series);

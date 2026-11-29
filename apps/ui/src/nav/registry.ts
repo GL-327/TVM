@@ -25,7 +25,7 @@ const Plans = lazy(() => import('../screens/Plans').then((m) => ({ default: m.Pl
 const Legal = lazy(() => import('../screens/Legal').then((m) => ({ default: m.Legal })));
 const MailSettings = lazy(() => import('../screens/MailSettings').then((m) => ({ default: m.MailSettings })));
 const Profiles = lazy(() => import('../screens/Profiles').then((m) => ({ default: m.Profiles })));
-const RealDebrid = lazy(() => import('../screens/RealDebrid').then((m) => ({ default: m.RealDebrid })));
+const Premium = lazy(() => import('../screens/Premium').then((m) => ({ default: m.Premium })));
 const RokuUpdates = lazy(() => import('../screens/RokuUpdates').then((m) => ({ default: m.RokuUpdates })));
 const Recovery = lazy(() => import('../screens/Recovery').then((m) => ({ default: m.Recovery })));
 const SearchModal = lazy(() => import('../screens/SearchModal').then((m) => ({ default: m.SearchModal })));
@@ -64,7 +64,7 @@ const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   apps: { component: Apps, defaultFocus: 'app-tvm-stream' },
   'your-services': { component: YourServices, defaultFocus: 'service-first' },
   service: { component: Service, defaultFocus: 'service-back' },
-  profile: { component: Account, defaultFocus: 'realdebrid' },
+  profile: { component: Account, defaultFocus: 'premium' },
   profiles: { component: Profiles, defaultFocus: 'profile-pick' },
   details: { component: Details, defaultFocus: 'back' },
   downloads: { component: Downloads, defaultFocus: 'downloads-close' },
@@ -78,9 +78,9 @@ const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   'system-info': { component: SystemInfo, defaultFocus: 'back' },
   updates: { component: Updates, defaultFocus: 'check' },
   'whats-new': { component: WhatsNew, defaultFocus: 'whats-new-back' },
-  realdebrid: { component: RealDebrid, defaultFocus: 'token' },
+  premium: { component: Premium, defaultFocus: 'back' },
   'roku-updates': { component: RokuUpdates, defaultFocus: 'roku-host' },
-  setup: { component: Setup, defaultFocus: 'token' },
+  setup: { component: Setup, defaultFocus: 'setup-later' },
   recovery: { component: Recovery, defaultFocus: 'settings' },
   diagnostics: { component: DiagnosticsModal, defaultFocus: 'close' },
   confirm: { component: ConfirmModal, defaultFocus: 'confirm' },

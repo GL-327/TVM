@@ -1,13 +1,16 @@
 const MESSAGES: Readonly<Record<string, string>> = {
   'mobile-plan-required': 'Watching on a phone or tablet needs Premium, Ultra or MAX. Open Settings → Plans to upgrade.',
   'live-hls-required': 'This channel supplies raw MPEG-TS. Use an HLS (.m3u8) playlist from your provider, or connect to a home Core with FFmpeg.',
-  'not-in-library': 'No playable stream was found. It may not be cached on Real-Debrid yet.',
-  empty: 'Torrentio returned no streams for this title. Try another episode, or retry later.',
-  unsupported: 'This file could not be opened. Real-Debrid may have returned a broken link, or the format is not playable.',
+  'not-in-library': 'No playable stream was found on TVM Premium yet.',
+  empty: 'No streams were found for this title. Try another episode, or retry later.',
+  unsupported: 'This file could not be opened. TVM Premium may have returned a broken link, or the format is not playable.',
   'needs-converter':
     'This file is not MP4, M4V, MOV or HLS, so this device cannot play it. Try another title, or watch on desktop where TVM can convert.',
-  'needs-auth': 'Real-Debrid rejected the saved token. Reconnect Real-Debrid and paste a new one.',
-  'not-configured': 'Real-Debrid is not connected. Open the connection settings and paste a token.',
+  'needs-auth': "Your TVM Premium key isn't working.",
+  expired: 'TVM Premium has run out.',
+  'rate-limited': 'TVM Premium is busy. Try again in a minute.',
+  'no-config': "Can't reach TVM to set up TVM Premium.",
+  'not-configured': 'TVM Premium is off for this account.',
   'hours-cap': 'This account has reached its weekly watch limit. Contact the app owner.',
   'live-server-offline': 'Live TV on this device comes through the TVM the dev account runs, and nobody is signed in to it as dev right now. Try again once they are.',
   /*
