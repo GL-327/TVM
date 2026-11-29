@@ -393,7 +393,8 @@ sub paintGlassPill()
   if pressed then m.pillGlass.tintColor = tvmGlassTintPressed()
   m.pillText.color = tvmText()
   m.pillGlass.accent = accent
-  if accent and focused
+  ' The standard blue brightens on focus; an event colour (the gold saga button) keeps its colour and gets the ring.
+  if accent and focused and UCase(m.top.accentColor) = "0X2F6BFFF2"
     m.pillGlass.accentColor = "0x427BFFFF"
   else
     m.pillGlass.accentColor = m.top.accentColor

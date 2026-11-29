@@ -124,6 +124,8 @@ constexpr char kQualityKey[] = "quality";
 constexpr char kSpeedKey[] = "speed";
 constexpr char kNextPlayKey[] = "next-play";
 constexpr char kNextDismissKey[] = "next-dismiss";
+// Next episode sits with the tools for the whole episode, not only on the end-of-episode card.
+constexpr char kNextEpisodeKey[] = "next-episode";
 constexpr char kMenuPrefix[] = "menu:";
 constexpr char kDownloadKey[] = "download";
 constexpr char kWatchlistKey[] = "watchlist";
@@ -359,12 +361,14 @@ std::vector<std::string> PlayerScreen::ToolKeys() const {
     if (view_.audios.size() > 1) keys.push_back(kAudioKey);
     if (!view_.qualities.empty()) keys.push_back(kQualityKey);
     if (!view_.live) keys.push_back(kSpeedKey);
+    if (!view_.live && !view_.nextEpisode.empty()) keys.push_back(kNextEpisodeKey);
     keys.push_back("more");
     return keys;
 }
 
 std::string PlayerScreen::ToolLabel(const std::string& key) const {
     if (key == "more") return "Menu";
+    if (key == kNextEpisodeKey) return "Next episode";
     if (key == kSubtitlesKey) return "CC";
     if (key == kAudioKey) return "Audio";
     if (key == kQualityKey) return view_.qualityLabel.empty() ? "Quality" : view_.qualityLabel;
@@ -1728,6 +1732,7 @@ std::optional<Command> PlayerScreen::Activate(const std::string& key) {
         CloseMenu();
         return command;
     }
+    if (key == kNextEpisodeKey) return Action("player-next");
     const std::vector<std::string> tools = ToolKeys();
     if (std::find(tools.begin(), tools.end(), key) != tools.end()) {
         // A tool opens its menu on the row that is chosen, or closes it when it is open.
