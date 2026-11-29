@@ -33,7 +33,7 @@
       <Label id="gateBody" translation="[0, 112]" width="2200" wrap="true" maxLines="3" color="0xA9B0BCFF" />
       <FocusButton id="tokenBtn" translation="[0, 360]" />
     </Group>
-    <Group id="rails" translation="[0, 520]" />
+    <Group id="rails" translation="[0, 560]" />
     <EmptyState id="empty" translation="[0, 520]" visible="false" />
     <Label id="loading" translation="[192, 520]" color="0xA9B0BCFF" text="Loading..." />
     <Animation id="railsAnim" duration="0.22" easeFunction="outCubic" optional="true">

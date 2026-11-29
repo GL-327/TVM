@@ -3,6 +3,58 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.19",
+      "date": "2026-11-29",
+      "title": "Roku search and sharper icons",
+      "highlights": [
+        "Roku search finds the show you mean first, and the icons are as sharp as on Windows."
+      ],
+      "changes": [
+        {
+          "area": "Search",
+          "text": "Roku search mixes films and series and puts the exact title first, so Dexter finds the 2006 series.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku icons are redrawn from the Windows set, sharp at TV size, and the profile menu icons are bigger.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Library",
+          "text": "The Library row titles on Roku no longer hide under the filter buttons.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The Back pill on Roku no longer covers the TVM logo when a menu or notice is open.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Settings",
+          "text": "Roku ticks and arrows show properly instead of empty boxes.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.18",
       "date": "2026-11-29",
       "title": "Next episode on Windows",

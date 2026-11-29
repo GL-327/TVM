@@ -48,7 +48,7 @@
       <Label id="streamPrice" translation="[68, 224]" width="460" text="£10" />
       <Label id="streamPeriod" translation="[320, 260]" width="1140" maxLines="2" text="/ month" />
       <Rectangle width="1404" height="2" translation="[68, 344]" color="0xFFFFFF22" />
-      <Label id="streamFeatures" translation="[68, 368]" width="1404" height="220" wrap="true" text="✓  Movies and series&#10;✓  Fast link caching with your Real-Debrid&#10;✓  All devices &amp; offline lists&#10;✓  Stream profiles" />
+      <Label id="streamFeatures" translation="[68, 368]" width="1404" height="220" wrap="true" text="•  Movies and series&#10;•  Fast link caching with your Real-Debrid&#10;•  All devices &amp; offline lists&#10;•  Stream profiles" />
       <FocusButton id="btnStream" variant="glassPill" pillWidth="1404" hideDisabledHint="true" translation="[68, 600]" label="Choose Stream" />
     </Group>
 
@@ -61,7 +61,7 @@
       <Label id="livePrice" translation="[68, 224]" width="460" text="£17" />
       <Label id="livePeriod" translation="[320, 260]" width="1140" maxLines="2" text="/ month  (Stream £10 + Live TV £7)" />
       <Rectangle width="1404" height="2" translation="[68, 344]" color="0xFFFFFF22" />
-      <Label id="liveFeatures" translation="[68, 368]" width="1404" height="220" wrap="true" text="✓  Everything in Stream&#10;✓  Live TV channels&#10;✓  Live TV guide &amp; recent channels&#10;✓  All devices" />
+      <Label id="liveFeatures" translation="[68, 368]" width="1404" height="220" wrap="true" text="•  Everything in Stream&#10;•  Live TV channels&#10;•  Live TV guide &amp; recent channels&#10;•  All devices" />
       <FocusButton id="btnLive" variant="glassPill" pillWidth="1404" hideDisabledHint="true" translation="[68, 600]" label="Coming soon" />
     </Group>
 

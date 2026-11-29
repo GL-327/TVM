@@ -927,11 +927,37 @@ function lcSearch(query as String) as Object
   enc = lcUrlEncode(q)
   movies = lcFetchCinemetaCatalog("/catalog/movie/top/search=" + enc + ".json", "movie", 12)
   series = lcFetchCinemetaCatalog("/catalog/series/top/search=" + enc + ".json", "series", 12)
+  ' Films and series take turns (all films used to come first, hiding the Dexter series). Titles named exactly
+  ' as typed lead, the longest-established first (lowest IMDb number), so the show people mean is the top result.
+  mixed = []
+  i = 0
+  while i < movies.Count() or i < series.Count()
+    if i < movies.Count() then mixed.Push(movies[i])
+    if i < series.Count() then mixed.Push(series[i])
+    i = i + 1
+  end while
+  needleExact = LCase(q)
+  exact = []
+  rest = []
+  for each item in mixed
+    if LCase(lcAaText(item, "title", "")) = needleExact then exact.Push(item) else rest.Push(item)
+  end for
+  sortedExact = []
+  for each item in exact
+    placed = false
+    n = lcSearchIdNumber(item)
+    for j = 0 to sortedExact.Count() - 1
+      if n < lcSearchIdNumber(sortedExact[j])
+        lcInsert(sortedExact, j, item) : placed = true : exit for
+      end if
+    end for
+    if not placed then sortedExact.Push(item)
+  end for
   combined = []
-  for each item in movies
+  for each item in sortedExact
     combined.Push(item)
   end for
-  for each item in series
+  for each item in rest
     combined.Push(item)
   end for
   if combined.Count() = 0
@@ -943,6 +969,12 @@ function lcSearch(query as String) as Object
     end for
   end if
   return lcDedupeItems(combined)
+end function
+
+function lcSearchIdNumber(item as Object) as Double
+  id = lcAaText(item, "id", "")
+  if Left(LCase(id), 2) <> "tt" then return 1e12
+  return Val(Mid(id, 3))
 end function
 
 ' The kind the title was listed as is tried first: Cinemeta's film lookup can answer a series id with an

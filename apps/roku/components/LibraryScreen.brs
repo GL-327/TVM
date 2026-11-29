@@ -264,16 +264,16 @@ sub paintFocus()
     r = r + 1
   end while
   if m.zone = "rails" and m.railRow > 0
-    slideRails(464 - (m.railRow * 778))
+    slideRails(560 - (m.railRow * 778))
   else
-    slideRails(464)
+    slideRails(560)
   end if
 end sub
 
 sub slideRails(y as Float)
   if m.railsGroup = invalid then return
   current = m.railsGroup.translation
-  startY = 464
+  startY = 560
   if current <> invalid then startY = current[1]
   if Abs(startY - y) < 2 or m.railsAnim = invalid or m.railsInterp = invalid
     m.railsGroup.translation = [0, y]

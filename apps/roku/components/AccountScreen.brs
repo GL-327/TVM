@@ -598,7 +598,7 @@ sub paintSingleCardPhase(phase as String, busy as Boolean)
     if m.top.termsAgreed = true
       m.checkBox.accent = true
       m.checkBox.accentColor = "0x2F6BFFF2"
-      m.checkMark.text = "✓"
+      m.checkMark.text = "•"
     else
       m.checkBox.accent = false
       m.checkMark.text = ""

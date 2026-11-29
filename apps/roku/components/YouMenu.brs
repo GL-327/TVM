@@ -92,7 +92,7 @@ sub buildPage()
       avatarLetter.horizAlign = "center" : avatarLetter.vertAlign = "center"
       row.appendChild(avatarLetter)
       check = CreateObject("roSGNode", "Label")
-      check.text = "✓"
+      check.text = "•"
       check.font = tvmFont("bold", tvmExactSize(30))
       check.color = "0xF5F7FAFF"
       check.translation = [rowW - 88, 0] : check.width = 56 : check.height = rowH
@@ -105,8 +105,8 @@ sub buildPage()
       if iconName <> ""
         icon = CreateObject("roSGNode", "Poster")
         icon.uri = "pkg:/images/icons/" + iconName + ".png"
-        icon.translation = [30, 24] : icon.width = 36 : icon.height = 36
-        icon.blendColor = "0xA9B0BCFF"
+        icon.translation = [26, 18] : icon.width = 48 : icon.height = 48
+        icon.blendColor = "0xE6EBF2FF"
         row.appendChild(icon)
       end if
       textX = 114

@@ -562,7 +562,7 @@ sub buildSeasonDropdown()
 
     checkLbl = CreateObject("roSGNode", "Label")
     checkLbl.text = ""
-    if i = m.seasonIdx then checkLbl.text = "✓"
+    if i = m.seasonIdx then checkLbl.text = "•"
     checkLbl.font = tvmFont("bold", tvmExactSize(30))
     checkLbl.color = "0x6EA0FFFF"
     checkLbl.horizAlign = "right"

@@ -78,7 +78,6 @@ sub updateBackHint()
   end if
   if entry.name = "search" then topLevel = true
   m.backHint.visible = not topLevel
-  if entry.kind = "modal" and entry.name <> "search" then m.backHint.visible = true
   if entry.name = "player" then m.backHint.visible = false
 end sub
 

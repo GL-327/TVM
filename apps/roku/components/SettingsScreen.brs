@@ -317,9 +317,9 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
     return
   end if
     control = "›"
-  if row.values <> invalid then control = row.labels[settingIndex(row.values, value)] + "  ▾"
-  if row.id = "cycleTheme" then control = tvmThemeLabel(m.top.themeId) + "  ▾"
-  if row.id = "toggleBackground" then control = loadBackground() + "  ▾"
+  if row.values <> invalid then control = row.labels[settingIndex(row.values, value)] + "  ›"
+  if row.id = "cycleTheme" then control = tvmThemeLabel(m.top.themeId) + "  ›"
+  if row.id = "toggleBackground" then control = loadBackground() + "  ›"
   if row.id = "subtitleLanguages" then control = aaArray(m.top.extrasPrefs, "subtitleLanguages").Join(", ") + "  ›"
   if row.values <> invalid or row.id = "cycleTheme" or row.id = "toggleBackground"
     valueLabel = settingsLabel(m.panel, control, 1210, y, 800, 125, tvmFont("bold", tvmExactSize(30)), tvmText())
