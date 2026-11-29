@@ -125,8 +125,8 @@ sub Main()
   expect(limited.Count() = 1 and limited[0].version.height = 1080, "client height limits selection")
   m.videoMode = "1080p60"
   limited = lcRankVersions(streams, "eng", 7200, {}, { maxHeight: 2160 })
-  expect(limited.Count() = 1, "client cannot exceed connected TV resolution")
-  expect(lcRankVersions(streams, "eng", 7200, { quality: "original", skipUpscaled: false }, {}).Count() = 1, "Original still rejects upscales on HD TV")
+  expect(limited.Count() = ranked.Count(), "4K versions stay available on a 1080p link when the Roku can decode them")
+  expect(lcRankVersions(streams, "eng", 7200, { quality: "original", skipUpscaled: false }, {}).Count() = ranked.Count(), "Original keeps 4K versions on a 1080p link and still rejects upscales")
   m.videoMode = "2160p60" : m.hevc = false
   limited = lcRankVersions(streams, "eng", 7200, {}, {})
   expect(limited.Count() = 1, "device codec capability limits selection")

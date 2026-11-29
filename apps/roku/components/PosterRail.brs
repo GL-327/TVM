@@ -7,6 +7,7 @@ sub init()
   m.track = m.top.findNode("track")
   m.slideAnim = m.top.findNode("slideAnim")
   m.slideInterp = m.top.findNode("slideInterp")
+  if m.slideAnim <> invalid then m.slideAnim.observeField("state", "onSlideState")
   m.heading.font = tvmFont("bold", 56)
   m.heading.color = tvmText()
   m.liveCards = {}
@@ -143,6 +144,19 @@ sub syncWindow()
     end if
     i = i + 1
   end while
+  if m.slideAnim = invalid or m.slideAnim.state <> "running" then hideLeftOfView(true)
+end sub
+
+' Windows starts a rail at the safe edge with nothing to its left. The buffered card
+' before the first visible slot stays hidden at rest and shows only while the rail slides.
+sub hideLeftOfView(hide as Boolean)
+  for each key in m.liveCards
+    m.liveCards[key].visible = not (hide and Int(Val(key)) < m.viewFirst)
+  end for
+end sub
+
+sub onSlideState()
+  if m.slideAnim.state = "stopped" then hideLeftOfView(true)
 end sub
 
 sub paintCards()
@@ -227,5 +241,6 @@ sub slideTo(x as Float)
   m.slideAnim.control = "stop"
   m.slideAnim.duration = tvmMotionPanel()
   m.slideInterp.keyValue = [[startX, 128], [x, 128]]
+  hideLeftOfView(false)
   m.slideAnim.control = "start"
 end sub

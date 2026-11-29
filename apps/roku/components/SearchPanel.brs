@@ -28,7 +28,7 @@ sub init()
   m.topTitle.font = tvmFont("bold", 60)
   m.topMeta.font = tvmFont("semibold", 30)
   m.topSynopsis.font = tvmFont("regular", tvmTypeSize(26))
-  m.topMask.maskSize = [1020 * tvmUiScale(), 574 * tvmUiScale()]
+  m.topMask.maskSize = [1020, 574]
 
   for each btn in [m.kbBtn, m.clearBtn, m.close]
     btn.variant = "glassPill" : btn.pillShape = "tab" : btn.quiet = true : btn.pillHeight = 72 : btn.fontSize = 30 : btn.focusable = false

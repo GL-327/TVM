@@ -339,6 +339,7 @@ sub paintHeroCopy(item as Object)
   m.top.findNode("spotlightDot").blendColor = "0x2F6BFFFF"
   m.top.findNode("heroKicker").text = "SPOTLIGHT"
   m.top.findNode("heroKicker").color = tvmMuted()
+  m.top.findNode("eventLogo").width = 1680
   m.top.findNode("eventLogo").uri = asText(aaGet(item, "logo", ""))
   onEventLogo()
   m.top.findNode("eventGlow").visible = false
@@ -874,6 +875,12 @@ sub onEventLogo()
   show = (logo.loadStatus = "ready" and logo.uri <> "")
   logo.visible = show
   m.heroTitle.visible = not show
+  ' scaleToFit centres a narrow logo in its 1680 box; Windows left-aligns it with the text under it.
+  if show and logo.bitmapWidth > 0 and logo.bitmapHeight > 0
+    fit = 1680.0 / logo.bitmapWidth
+    if 260.0 / logo.bitmapHeight < fit then fit = 260.0 / logo.bitmapHeight
+    logo.width = logo.bitmapWidth * fit
+  end if
 end sub
 
 sub syncHeroMotion()

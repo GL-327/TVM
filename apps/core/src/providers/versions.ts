@@ -129,6 +129,15 @@ export function supportsVersion(version: Version, filename: string, client?: Pla
   return true;
 }
 
+export function audioPlayable(version: Version, client?: PlaybackClient, canConvert?: boolean): boolean {
+  const codec = version.audio.codec ?? '';
+  if (!client || client.player === 'mpv' || !codec) return true;
+  if (client.player === 'html5' && canConvert) return true;
+  if (/^(?:true-?hd|dts)/.test(codec)) return false;
+  if (client.player === 'html5' && /^(?:ac3|eac3|ddp|dd\+)/.test(codec)) return false;
+  return true;
+}
+
 function heightOf(label: string): number | null {
   return /\b(?:4k|uhd|2160p)\b/i.test(label) ? 2160 :
     Number(label.match(/\b(1440|1080|720|576|480|360)[pi]\b/i)?.[1]) || null;
@@ -213,7 +222,11 @@ export function rankVersions<T extends TorrentioRelease & { url?: string }>(stre
     seen.add(v.id);
     return [{ stream, version: v, audioRank: audioRank(v, stream) }];
   });
+  // A version whose audio the player cannot decode plays silently (TrueHD/DTS on TVs, phones and browsers),
+  // so it goes after every version that can be heard.
+  const audible = (v: Version): number => audioPlayable(v, client, canConvert) ? 0 : 1;
   eligible.sort(({ version: a, audioRank: aa }, { version: b, audioRank: ba }) =>
+    audible(a) - audible(b) ||
     aa - ba ||
     (prefs.quality === 'saver'
       ? Number(b.cached) - Number(a.cached) || (a.sizeBytes ?? Infinity) - (b.sizeBytes ?? Infinity) || (a.height ?? 0) - (b.height ?? 0)

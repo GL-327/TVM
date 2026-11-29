@@ -90,7 +90,7 @@
     <Group id="upCard" translation="[2808, 1600]" visible="false">
       <Rectangle id="upBg" width="840" height="240" color="0x121620D8" visible="false" />
       <GlassPanel width="840" height="240" shape="panel" tintColor="0x12141AE8" />
-      <MaskGroup id="upMask" translation="[16, 16]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[155, 103]">
+      <MaskGroup id="upMask" translation="[16, 16]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[310, 206]">
         <Poster id="upImage" width="310" height="206" loadDisplayMode="scaleToZoom" />
       </MaskGroup>
       <Label id="upCountdown" translation="[348, 20]" width="470" height="36" />

@@ -30,7 +30,7 @@
     <Group id="topCard" translation="[192, 672]" visible="false">
       <GlassPanel id="topGlass" shape="card" width="1020" height="574" tintColor="0x12141AD8" />
       <Poster id="topRing" uri="pkg:/images/glass/focus-ring.9.png" width="1040" height="594" translation="[-10, -10]" visible="false" />
-      <MaskGroup id="topMask" translation="[0, 0]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[510, 287]">
+      <MaskGroup id="topMask" translation="[0, 0]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[1020, 574]">
         <Poster id="topPoster" width="1020" height="574" loadWidth="640" loadHeight="360" loadDisplayMode="scaleToZoom" />
         <Poster id="topScrim" width="1020" height="300" translation="[0, 274]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
       </MaskGroup>

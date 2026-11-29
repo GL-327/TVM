@@ -35,9 +35,9 @@ function password() {
 function devCurl(path, form = [], output) {
   const config = `user = "rokudev:${password().replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"\n`;
   const argv = ['--silent', '--show-error', '--digest', '--config', '-', ...form.flatMap((f) => ['-F', f])];
-  if (output) argv.push('--output', output);
+  if (output) argv.push('--fail', '--output', output);
   argv.push(`http://${host}${path}`);
-  return execFileSync('curl.exe', argv, { input: config, encoding: output ? undefined : 'utf8', maxBuffer: 32 * 1024 * 1024 });
+  return execFileSync('curl.exe', argv, { input: config, encoding: output ? undefined : 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
 }
 
 async function press(key) {
@@ -57,9 +57,16 @@ if (command === 'install') {
 } else if (command === 'shot') {
   const out = resolve(args[0] ?? 'roku-shot.png');
   devCurl('/plugin_inspect', ['mysubmit=Screenshot', 'archive=']);
-  for (const ext of ['png', 'jpg']) {
-    try { devCurl(`/pkgs/dev.${ext}?t=${Date.now()}`, [], out); console.log(out); break; } catch { /* try the other format */ }
+  // The TV takes a moment to write the picture, and saves it as .jpg or .png depending on the firmware.
+  let saved = false;
+  for (let attempt = 0; attempt < 6 && !saved; attempt += 1) {
+    if (attempt > 0) await sleep(1000);
+    for (const ext of ['jpg', 'png']) {
+      try { devCurl(`/pkgs/dev.${ext}?t=${Date.now()}`, [], out); saved = true; break; } catch { /* not there yet */ }
+    }
   }
+  console.log(saved ? out : 'The TV did not return a screenshot.');
+  if (!saved) process.exitCode = 1;
 } else if (command === 'log') {
   const seconds = Number(args[0] ?? 30);
   const chunks = [];

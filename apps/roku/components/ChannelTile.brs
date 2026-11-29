@@ -106,7 +106,7 @@ sub layout()
     m.ring.height = h + 16
     m.ring.translation = [-8, -8]
     m.mask.translation = [8, 8]
-    m.mask.maskSize = [3504 * tvmUiScale(), 160 * tvmUiScale()]
+    m.mask.maskSize = [3504, 160]
     m.fill.width = 3504
     m.fill.height = 160
     m.fill.color = "0x121620FF"
@@ -142,7 +142,7 @@ sub layout()
     m.shadow.visible = false
     m.ring.width = w + 32 : m.ring.height = h + 32 : m.ring.translation = [-16, -16]
     m.mask.translation = [0, 0]
-    m.mask.maskSize = [w * tvmUiScale(), h * tvmUiScale()]
+    m.mask.maskSize = [w, h]
     m.fill.width = w : m.fill.height = h
     m.art.width = w : m.art.height = h : m.art.translation = [0, 0]
     m.topGrad.width = w : m.topGrad.height = h : m.topGrad.translation = [w, h]

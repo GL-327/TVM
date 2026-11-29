@@ -27,7 +27,13 @@ sub layout()
   m.bodyGradient.uri = prefix + "-body.9.png"
   m.sheen.uri = prefix + "-gloss.9.png"
   m.shadow.uri = prefix + "-shadow.9.png"
-  m.glow.uri = prefix + "-focus-glow.9.png"
+  ' Focus is a thin ring hugging the shape, as on Windows. The old 48 px halo made the focus look bigger than the button.
+  m.glow.uri = "pkg:/images/glass/focus-ring.9.png"
+  ringOut = 16
+  if shape = "pill"
+    m.glow.uri = "pkg:/images/glass/pill-ring.9.png"
+    ringOut = 10
+  end if
   for each layer in [m.tint, m.bodyGradient, m.sheen, m.rim]
     layer.width = w
     layer.height = h
@@ -40,9 +46,9 @@ sub layout()
   m.shadow.translation = [-72, -72]
   m.shadow.width = w + 144
   m.shadow.height = h + 144
-  m.glow.translation = [-48, -48]
-  m.glow.width = w + 96
-  m.glow.height = h + 96
+  m.glow.translation = [-ringOut, -ringOut]
+  m.glow.width = w + ringOut * 2
+  m.glow.height = h + ringOut * 2
   paint()
 end sub
 
@@ -84,7 +90,7 @@ sub paint()
   end if
   m.glow.visible = m.top.focused
   if m.top.focused
-    m.glow.opacity = 0.95
+    m.glow.opacity = 1.0
     m.glow.blendColor = tvmFocus()
   end if
   m.shadow.opacity = 0.55

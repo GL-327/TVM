@@ -75,7 +75,7 @@ sub applyLayout()
   m.fill.width = w
   m.fill.height = h
   m.mask.translation = [0, 0]
-  m.mask.maskSize = [w * tvmUiScale(), h * tvmUiScale()]
+  m.mask.maskSize = [w, h]
   m.art.width = w
   m.art.height = h
   if m.innerScrim <> invalid
@@ -264,7 +264,7 @@ sub onFocusStyle()
     m.body.scale = toScale
     m.body.translation = toLift
     m.body.opacity = toOp
-    m.mask.maskSize = [m.artW * tvmUiScale(), m.artH * tvmUiScale()]
+    m.mask.maskSize = [m.artW, m.artH]
     return
   end if
   animateFocus(fromScale, toScale, fromLift, toLift, fromOp, toOp)
@@ -275,7 +275,7 @@ sub animateFocus(fromScale as Object, toScale as Object, fromLift as Object, toL
     m.body.scale = toScale
     m.body.translation = toLift
     m.body.opacity = toOp
-    m.mask.maskSize = [m.artW * tvmUiScale() * toScale[0], m.artH * tvmUiScale() * toScale[1]]
+    m.mask.maskSize = [m.artW, m.artH]
     return
   end if
   if Abs(fromScale[0] - toScale[0]) < 0.005 and Abs(fromLift[1] - toLift[1]) < 0.5 and Abs(fromOp - toOp) < 0.02
@@ -289,7 +289,7 @@ sub animateFocus(fromScale as Object, toScale as Object, fromLift as Object, toL
   m.scaleInterp.keyValue = [fromScale, toScale]
   m.liftInterp.keyValue = [fromLift, toLift]
   m.opacityInterp.keyValue = [fromOp, toOp]
-  m.maskInterp.keyValue = [[m.artW * tvmUiScale() * fromScale[0], m.artH * tvmUiScale() * fromScale[1]], [m.artW * tvmUiScale() * toScale[0], m.artH * tvmUiScale() * toScale[1]]]
+  m.maskInterp.keyValue = [[m.artW, m.artH], [m.artW, m.artH]]
   m.focusAnim.control = "start"
 end sub
 

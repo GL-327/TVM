@@ -321,8 +321,9 @@ function tvmMotionPress() as Float
 end function
 
 ' Focus geometry: posters scale 1.04, pills 1.04, lift 6 px (12 units).
+' Windows keeps a focused button its own size and draws a ring around it.
 function tvmPillFocusScale() as Float
-  return 1.04
+  return 1.0
 end function
 
 function tvmFocusLift() as Integer

@@ -1,4 +1,18 @@
+' The tallest picture to ask for. The owner wants the 4K version whenever this Roku can decode it, even when
+' the TV link is set to 1080p, so the cap follows the decoder rather than the current output mode.
 function lcScreenHeight() as Integer
+  screen = lcOutputHeight()
+  if screen >= 2160 then return screen
+  di = CreateObject("roDeviceInfo")
+  if di = invalid then return screen
+  hevc = di.CanDecodeVideo({ codec: "hevc", profile: "main", level: "5.1" })
+  if lcAaBool(hevc, "result", false) then return 2160
+  avc = di.CanDecodeVideo({ codec: "mpeg4 avc", profile: "high", level: "5.1" })
+  if lcAaBool(avc, "result", false) then return 2160
+  return screen
+end function
+
+function lcOutputHeight() as Integer
   di = CreateObject("roDeviceInfo")
   if di = invalid then return 1080
   mode = LCase(asText(di.GetVideoMode()))
@@ -32,7 +46,7 @@ function lcCodecSupported(label as String, height as Integer, container = "mp4" 
   if Instr(1, text, "vp8") > 0 then return false
   checkH = height
   if checkH <= 0 then checkH = 1080
-  if codec = "mpeg4 avc" and checkH > 1080 then return false
+  ' 4K Rokus decode H.264 above 1080p (level 5.1); ask the TV instead of refusing every 4K AVC stream.
   di = CreateObject("roDeviceInfo")
   if di = invalid then return codec = "mpeg4 avc"
   if codec = "av1" or codec = "vp9"
@@ -42,6 +56,7 @@ function lcCodecSupported(label as String, height as Integer, container = "mp4" 
     return lcAaBool(res2, "result", false)
   end if
   profile = "high" : level = "4.1"
+  if codec = "mpeg4 avc" and checkH > 1080 then level = "5.1"
   if codec = "hevc"
     profile = "main" : level = "4.1"
     if checkH > 1080 then level = "5.1"

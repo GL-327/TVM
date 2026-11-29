@@ -14,7 +14,7 @@ sub init()
   m.nowPlaying = m.top.findNode("nowPlaying")
   m.npArt = m.top.findNode("npArt")
   m.npMask = m.top.findNode("npMask")
-  m.npMask.maskSize = [968 * tvmUiScale(), 544 * tvmUiScale()]
+  m.npMask.maskSize = [968, 544]
   m.npTitle = m.top.findNode("npTitle")
   m.npTrack = m.top.findNode("npTrack")
   m.npFill = m.top.findNode("npFill")

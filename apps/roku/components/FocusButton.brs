@@ -456,7 +456,6 @@ sub paintGlassPill()
     toScale = [tvmPressScale(), tvmPressScale()]
   else if focused
     toScale = [tvmPillFocusScale(), tvmPillFocusScale()]
-    toLift = [0.0, -1.0 * tvmFocusLift()]
   end if
   if tvmReduceMotion()
     toScale = [1.0, 1.0]

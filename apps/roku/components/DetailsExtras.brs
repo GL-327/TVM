@@ -86,7 +86,7 @@ sub paintCollection()
     mask = CreateObject("roSGNode", "MaskGroup")
     mask.translation = [10, 10]
     mask.maskUri = "pkg:/images/glass/mask-portrait.png"
-    mask.maskSize = [285 * tvmUiScale(), 426 * tvmUiScale()]
+    mask.maskSize = [285, 426]
     fill = CreateObject("roSGNode", "Rectangle")
     fill.width = 285 : fill.height = 426 : fill.color = "0x181E2BFF"
     mask.appendChild(fill)

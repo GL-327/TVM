@@ -21,6 +21,8 @@
 ' 6. TVMScene also reclaims PlayerScreen if a key reaches the Scene.
 '
 sub init()
+  m.silenceChecked = false
+  m.silenceTimer = invalid
   m.top.focusable = true
   m.video = m.top.findNode("video")
   m.status = m.top.findNode("status")
@@ -167,6 +169,8 @@ end sub
 sub beginStream()
   url = m.playUrl
   if url = invalid or url = "" then return
+  m.silenceChecked = false
+  if m.silenceTimer <> invalid then m.silenceTimer.control = "stop"
   content = CreateObject("roSGNode", "ContentNode")
   content.url = url
   content.title = m.top.streamTitle
@@ -252,6 +256,7 @@ sub onState()
     end if
   else if state = "playing"
     m.orbit.active = false
+    startSilenceCheck()
     m.stallTimer.control = "stop"
     if m.variantIndex > 0 and m.manualQuality = 0 then m.recoverTimer.control = "start"
     m.bufferTimer.control = "stop"
@@ -1163,3 +1168,49 @@ end sub
 sub onMsgClear()
   if m.video.state = "playing" then m.top.message = ""
 end sub
+
+' A debrid file whose only audio is TrueHD or DTS the TV cannot decode (or no audio at all) plays in silence.
+' A few seconds into a new title, if no track can be heard, move on to the next version as a failed one would.
+sub startSilenceCheck()
+  if m.silenceChecked = true then return
+  if Left(m.top.mediaId, 5) = "live:" then return
+  if m.top.versions = invalid or m.top.versions.Count() < 2 or m.top.versionId = "" then return
+  m.silenceChecked = true
+  if m.silenceTimer = invalid
+    m.silenceTimer = CreateObject("roSGNode", "Timer")
+    m.silenceTimer.repeat = false
+    m.silenceTimer.duration = 4
+    m.silenceTimer.observeField("fire", "onSilenceCheck")
+    m.top.appendChild(m.silenceTimer)
+  end if
+  m.silenceTimer.control = "start"
+end sub
+
+sub onSilenceCheck()
+  if m.closing or m.video = invalid or not m.video.hasField("availableAudioTracks") then return
+  if playerHasAudibleTrack(m.video.availableAudioTracks) then return
+  m.video.control = "stop"
+  m.top.message = "This version has no sound on this TV. Trying the next one."
+  emit("versionFailed", { versionId: m.top.versionId, position: 0 })
+end sub
+
+function playerHasAudibleTrack(tracks as Dynamic) as Boolean
+  if tracks = invalid or Type(tracks) <> "roArray" or tracks.Count() = 0 then return false
+  di = CreateObject("roDeviceInfo")
+  for each track in tracks
+    fmt = UCase(asText(aaGet(track, "Format", "")))
+    if Instr(1, fmt, "TRUEHD") > 0 or Instr(1, fmt, "MLP") > 0
+      ' Roku cannot decode Dolby TrueHD.
+    else if Instr(1, fmt, "DTS") > 0
+      if lcAaBoolLocal(di.CanDecodeAudio({ codec: "dts" })) then return true
+    else
+      return true
+    end if
+  end for
+  return false
+end function
+
+function lcAaBoolLocal(result as Dynamic) as Boolean
+  if result = invalid or Type(result) <> "roAssociativeArray" then return false
+  return result.result = true
+end function

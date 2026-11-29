@@ -462,8 +462,7 @@ sub onFocusStyle()
     m.focusAnim.control = "stop"
     m.body.scale = toScale
     mask = m.top.findNode("mask")
-    side = tvmUiScale() * m.top.baseScale
-    if mask <> invalid then mask.maskSize = [284 * side * toScale[0], 155 * side * toScale[1]]
+    if mask <> invalid then mask.maskSize = [284, 155]
     return
   end if
   if m.body = invalid or m.focusAnim = invalid or m.scaleInterp = invalid

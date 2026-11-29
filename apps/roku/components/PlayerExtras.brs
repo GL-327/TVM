@@ -10,7 +10,7 @@ sub initPlayerExtras()
   upBg = m.top.findNode("upBg")
   if upBg <> invalid then upBg.color = tvmBgElevated()
   upMask = m.top.findNode("upMask")
-  if upMask <> invalid then upMask.maskSize = [310 * tvmUiScale(), 206 * tvmUiScale()]
+  if upMask <> invalid then upMask.maskSize = [310, 206]
   m.upPlay = m.top.findNode("upPlay") : m.upCancel = m.top.findNode("upCancel")
   m.upPlay.label = "Play now" : m.upCancel.label = "Cancel"
   m.upPlay.variant = "glassPill" : m.upPlay.pillShape = "tab" : m.upPlay.active = true

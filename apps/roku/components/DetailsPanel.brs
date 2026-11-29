@@ -38,7 +38,7 @@ sub init()
   qBadge = m.top.findNode("qualityBadge")
   if qBadge <> invalid then qBadge.font = tvmFont("bold", tvmExactSize(24))
   m.synopsis.font = tvmFont("regular", tvmExactSize(32))
-  if m.posterMask <> invalid then m.posterMask.maskSize = [358 * tvmUiScale(), 538 * tvmUiScale()]
+  if m.posterMask <> invalid then m.posterMask.maskSize = [358, 538]
   if m.global <> invalid
     if m.global.hasField("rokuPrefs") then m.global.observeField("rokuPrefs", "onPrefsChange")
     if m.global.hasField("remoteFlags") then m.global.observeField("remoteFlags", "onPrefsChange")
@@ -407,7 +407,7 @@ sub paintEpisodeWindow()
     stillMask = CreateObject("roSGNode", "MaskGroup")
     stillMask.translation = [16, 16]
     stillMask.maskUri = "pkg:/images/glass/mask-wide.png"
-    stillMask.maskSize = [224 * tvmUiScale(), 126 * tvmUiScale()]
+    stillMask.maskSize = [224, 126]
     stillFill = CreateObject("roSGNode", "Rectangle")
     stillFill.width = 224
     stillFill.height = 126

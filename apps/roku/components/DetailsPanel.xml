@@ -33,7 +33,7 @@
     <Group id="posterCard" translation="[192, 758]">
       <Poster id="posterShadow" uri="pkg:/images/glass/card-shadow.9.png" width="502" height="682" translation="[-72, -72]" />
       <Poster id="posterFill" uri="pkg:/images/glass/card-fill.9.png" width="358" height="538" blendColor="0x121620FF" />
-      <MaskGroup id="posterMask" maskUri="pkg:/images/glass/mask-portrait.png" maskSize="[179, 269]">
+      <MaskGroup id="posterMask" maskUri="pkg:/images/glass/mask-portrait.png" maskSize="[358, 538]">
         <Poster id="posterArt" width="358" height="538" loadWidth="300" loadHeight="450" loadDisplayMode="scaleToZoom" />
       </MaskGroup>
       <Poster id="posterRim" uri="pkg:/images/glass/card.9.png" width="358" height="538" />

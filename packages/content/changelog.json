@@ -3,6 +3,91 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.15",
+      "date": "2026-11-29",
+      "title": "Roku looks right on the TV",
+      "highlights": [
+        "Roku posters show in full, the selected button stays its own size, and 4K plays whenever it can."
+      ],
+      "changes": [
+        {
+          "area": "Home",
+          "text": "Roku posters and channel tiles no longer have a dark block over the bottom right of the picture.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The selected button on Roku keeps its size and gets a thin ring, like on Windows, instead of a big glow.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku rails start at the left edge with no half-cut poster peeking in.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The film title art on the Roku Home hero lines up with the text under it.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Roku opens on a plain dark screen that leads straight into the start-up animation.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "Roku picks the 4K version whenever the stick can decode it, even if the TV link is set to 1080p.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "If a Roku film starts with no sound it can play, TVM moves on to the next version by itself.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "TrueHD and DTS versions now come last on the web, iPhone and Android, so films no longer start silent.",
+          "platforms": [
+            "web",
+            "ios"
+          ]
+        },
+        {
+          "area": "Live TV",
+          "text": "Al Jazeera, Euronews, NHK World, CNA, Pop, NBC News NOW, LiveNOW, NASA TV and Now 70s show their logos again.",
+          "platforms": [
+            "roku",
+            "windows",
+            "web",
+            "desktop",
+            "ios"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.14",
       "date": "2026-11-29",
       "title": "Roku buttons stay lit",
