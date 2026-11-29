@@ -13,7 +13,7 @@ sub init()
   m.groupLabel = m.top.findNode("groupLabel")
   m.badge = m.top.findNode("badge")
   m.badgeLabel = m.top.findNode("badgeLabel")
-  m.nameLabel.font = tvmFont("semibold", tvmTypeSize(32))
+  m.nameLabel.font = tvmFont("bold", tvmExactSize(34))
   m.groupLabel.font = tvmFont("regular", tvmTypeSize(26))
   m.initial.font = tvmFont("bold", tvmTypeSize(60))
   m.badgeLabel.font = tvmFont("semibold", 24)
@@ -138,7 +138,7 @@ sub layout()
     w = 480
     h = 270
     m.top.width = w
-    m.top.height = h + 66
+    m.top.height = h + 96
     m.shadow.visible = false
     m.ring.width = w + 32 : m.ring.height = h + 32 : m.ring.translation = [-16, -16]
     m.mask.translation = [0, 0]
@@ -155,7 +155,7 @@ sub layout()
     m.initial.translation = [0, 0]
     m.nameLabel.width = w
     m.nameLabel.height = 50
-    m.nameLabel.translation = [0, h + 14]
+    m.nameLabel.translation = [0, h + 28]
     m.groupLabel.visible = false
     m.badge.width = 92
     m.badge.height = 42

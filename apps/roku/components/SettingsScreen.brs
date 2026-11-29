@@ -174,10 +174,10 @@ sub settingPlate(parent as Object, x as Integer, y as Integer, w as Integer, h a
   end if
 end sub
 
-sub settingsIcon(parent as Object, name as String, x as Integer, y as Integer, color as String)
+sub settingsIcon(parent as Object, name as String, x as Integer, y as Integer, color as String, size = 52 as Integer)
   node = CreateObject("roSGNode", "Poster")
   node.uri = "pkg:/images/icons/" + name + ".png"
-  node.width = 52 : node.height = 52 : node.translation = [x, y] : node.blendColor = color
+  node.width = size : node.height = size : node.translation = [x, y] : node.blendColor = color
   parent.appendChild(node)
 end sub
 
@@ -190,33 +190,33 @@ sub paintSettings()
   m.sections = categories()
   if m.category >= m.sections.Count() then m.category = 0
   backArrow = CreateObject("roSGNode", "Poster")
-  backArrow.uri = "pkg:/images/icons/back.png" : backArrow.width = 44 : backArrow.height = 44 : backArrow.translation = [0, 34] : backArrow.blendColor = tvmText()
+  backArrow.uri = "pkg:/images/icons/back.png" : backArrow.width = 44 : backArrow.height = 44 : backArrow.translation = [16, 16] : backArrow.blendColor = tvmText()
   m.nav.appendChild(backArrow)
-  settingsLabel(m.nav, "Settings", 64, 0, 620, 112, tvmFontScreenTitle(), tvmText())
+  settingsLabel(m.nav, "Settings", 88, 0, 456, 77, tvmFont("bold", tvmExactSize(48)), tvmText())
   searchTint = "0x12141AE8"
   if m.focusSide and m.category = -1 then searchTint = tvmGlassTintFocused()
-  settingPlate(m.nav, 0, 152, 680, 96, searchTint, "tab", m.focusSide and m.category = -1)
-  settingsIcon(m.nav, "search", 28, 174, tvmMuted())
+  settingPlate(m.nav, 0, 99, 544, 83, searchTint, "tab", m.focusSide and m.category = -1)
+  settingsIcon(m.nav, "search", 26, 122, tvmMuted(), 35)
   query = m.top.query.Trim()
   search = "Search settings"
   if query <> "" then search = query
-  settingsLabel(m.nav, search, 92, 152, 560, 96, tvmFontLabel(), tvmMuted())
+  settingsLabel(m.nav, search, 80, 99, 440, 83, tvmFont("medium", tvmExactSize(30)), tvmMuted())
   first = 0
   if m.category > 11 then first = m.category - 11
   lastCategory = first + 11
   if lastCategory >= m.sections.Count() then lastCategory = m.sections.Count() - 1
   for i = first to lastCategory
-    y = 286 + (i - first) * 108
+    y = 208 + (i - first) * 96
     color = tvmMuted()
     if i = m.category
       rowFocused = m.focusSide
       tint = "0x1A1D25FF"
       if rowFocused then tint = "0x242A38FF"
-      settingPlate(m.nav, 0, y, 680, 92, tint, "tab", rowFocused)
+      settingPlate(m.nav, 0, y, 544, 86, tint, "tab", rowFocused)
       color = tvmText()
     end if
-    settingsIcon(m.nav, m.sections[i].icon, 28, y + 20, color)
-    settingsLabel(m.nav, m.sections[i].name, 92, y, 560, 92, tvmFontLabel(), color)
+    settingsIcon(m.nav, m.sections[i].icon, 26, y + 23, color, 40)
+    settingsLabel(m.nav, m.sections[i].name, 86, y, 450, 86, tvmFont("bold", tvmExactSize(30)), color)
   end for
   rows = []
   heading = "Search settings"
@@ -244,68 +244,68 @@ sub paintSettings()
   end if
   m.rows = rows
   if m.row >= rows.Count() then m.row = 0
-  settingsLabel(m.panel, heading, 0, 0, 2410, 108, tvmFontScreenTitle(), tvmText())
-  settingsLabel(m.panel, description, 0, 110, 2410, 92, tvmFontSecondary(), tvmMuted())
+  settingsLabel(m.panel, heading, 0, 0, 1700, 102, tvmFont("bold", tvmExactSize(72)), tvmText())
+  settingsLabel(m.panel, description, 0, 106, 1700, 51, tvmFont("regular", tvmExactSize(30)), tvmMuted())
   if rows.Count() = 0
-    if query <> "" then settingsLabel(m.panel, "No settings match that search.", 0, 246, 2370, 110, tvmFontLabel(), tvmMuted())
+    if query <> "" then settingsLabel(m.panel, "No settings match that search.", 0, 200, 2048, 64, tvmFont("regular", tvmExactSize(30)), tvmMuted())
     return
   end if
   first = 0
-  if m.row > 7 then first = m.row - 7
-  last = first + 7
+  if m.row > 12 then first = m.row - 12
+  last = first + 12
   if last >= rows.Count() then last = rows.Count() - 1
   card = CreateObject("roSGNode", "GlassPanel")
   card.shape = "panel"
   card.tintColor = "0x12141AE6"
-  card.width = 2420 : card.height = (last - first + 1) * 176 : card.translation = [0, 252]
+  card.width = 2048 : card.height = (last - first + 1) * 125 : card.translation = [0, 238]
   m.panel.appendChild(card)
   for i = first to last
-    y = 252 + (i - first) * 176
+    y = 238 + (i - first) * 125
     paintSetting(rows[i], y, not m.focusSide and i = m.row, i <> first)
   end for
-  if heading = "Audio & subtitles" then paintSubtitlePreview(266 + (last - first + 1) * 176)
+  if heading = "Audio & subtitles" then paintSubtitlePreview(250 + (last - first + 1) * 125)
   m.top.focusKey = "settings:" + m.category.ToStr() + ":" + m.row.ToStr()
 end sub
 
 sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boolean)
   if divider
     line = CreateObject("roSGNode", "Rectangle")
-    line.color = "0xFFFFFF15" : line.width = 2340 : line.height = 2 : line.translation = [40, y]
+    line.color = "0xFFFFFF15" : line.width = 1972 : line.height = 2 : line.translation = [38, y]
     m.panel.appendChild(line)
   end if
-  if focused then settingPlate(m.panel, 10, y + 6, 2400, 164, tvmSurfaceHover(), "tab", true)
+  if focused then settingPlate(m.panel, 6, y + 4, 2036, 117, tvmSurfaceHover(), "tab", true)
   label = row.label
   if row.area <> invalid and m.top.query <> "" then label = row.area + "  ·  " + label
-  settingsLabel(m.panel, label, 56, y + 16, 1420, 74, tvmFontLabel(), tvmText())
-  description = settingsLabel(m.panel, row.body, 56, y + 80, 1530, 90, tvmFont("regular", 36), tvmMuted())
+  settingsLabel(m.panel, label, 38, y + 11, 1300, 44, tvmFont("bold", tvmExactSize(30)), tvmText())
+  description = settingsLabel(m.panel, row.body, 38, y + 56, 1300, 60, tvmFont("regular", tvmExactSize(25)), tvmMuted())
   description.wrap = true : description.maxLines = 2
   value = activeSetting(row)
   if row.type = "switch" or row.type = "extra" or row.type = "deviceSwitch" or row.type = "home"
-    if row.type = "home" then settingsLabel(m.panel, "< Up    Down >", 1620, y + 46, 550, 88, tvmFontMeta(), tvmMuted())
+    if row.type = "home" then settingsLabel(m.panel, "< Up    Down >", 1300, y + 20, 520, 84, tvmFont("regular", tvmExactSize(26)), tvmMuted())
     track = "0xFFFFFF22"
     if value = true then track = tvmAccentBlue()
-    settingPlate(m.panel, 2220, y + 61, 100, 54, track, "pill")
-    offset = 2226
-    if value = true then offset = 2272
+    settingPlate(m.panel, 1918, y + 35, 92, 56, track, "pill")
+    offset = 1924
+    if value = true then offset = 1962
     dot = CreateObject("roSGNode", "Poster")
     dot.uri = "pkg:/images/glass/dot.png"
-    dot.width = 42 : dot.height = 42 : dot.translation = [offset, y + 67]
+    dot.width = 44 : dot.height = 44 : dot.translation = [offset, y + 41]
     m.panel.appendChild(dot)
     return
   end if
   if row.type = "segments" or row.type = "device"
     selected = settingIndex(row.values, value)
     count = row.labels.Count()
-    width = 240
-    settingPlate(m.panel, 2340 - count * width, y + 46, count * width, 88, tvmBg(), "tab")
+    width = 150
+    settingPlate(m.panel, 2010 - count * width, y + 20, count * width, 84, tvmBg(), "tab")
     for j = 0 to count - 1
-      segmentX = 2340 - (count - j) * width
+      segmentX = 2010 - (count - j) * width
       color = tvmMuted()
       if j = selected
-        settingPlate(m.panel, segmentX + 4, y + 50, width - 8, 80, "0xF5F7FAFF", "tab")
+        settingPlate(m.panel, segmentX + 4, y + 24, width - 8, 76, "0xF5F7FAFF", "tab")
         color = "0x12141AFF"
       end if
-      item = settingsLabel(m.panel, row.labels[j], segmentX, y + 46, width, 88, tvmFontMeta(), color)
+      item = settingsLabel(m.panel, row.labels[j], segmentX, y + 20, width, 84, tvmFont("bold", tvmExactSize(28)), color)
       item.horizAlign = "center"
     end for
     return
@@ -316,14 +316,10 @@ sub paintSetting(row as Object, y as Integer, focused as Boolean, divider as Boo
   if row.id = "toggleBackground" then control = loadBackground() + "  ▾"
   if row.id = "subtitleLanguages" then control = aaArray(m.top.extrasPrefs, "subtitleLanguages").Join(", ") + "  ›"
   if row.values <> invalid or row.id = "cycleTheme" or row.id = "toggleBackground"
-    pillW = Int(Len(control) * 20) + 96
-    if pillW < 220 then pillW = 220
-    if pillW > 640 then pillW = 640
-    settingPlate(m.panel, 2340 - pillW, y + 46, pillW, 84, tvmGlassTint(), "tab")
-    valueLabel = settingsLabel(m.panel, control, 2340 - pillW + 16, y + 46, pillW - 32, 84, tvmFont("semibold", 30), tvmText())
-    valueLabel.horizAlign = "center"
+    valueLabel = settingsLabel(m.panel, control, 1210, y, 800, 125, tvmFont("bold", tvmExactSize(30)), tvmText())
+    valueLabel.horizAlign = "right"
   else
-    valueLabel = settingsLabel(m.panel, control, 1580, y + 22, 755, 128, tvmFontLabel(), tvmText())
+    valueLabel = settingsLabel(m.panel, control, 1210, y, 800, 125, tvmFont("bold", tvmExactSize(30)), tvmText())
     valueLabel.horizAlign = "right"
   end if
 end sub
@@ -332,13 +328,13 @@ sub paintSubtitlePreview(y as Integer)
   style = aaGet(m.top.extrasPrefs, "subtitleStyle", {})
   size = { s: 42, m: 54, l: 66, xl: 78 }
   colors = { white: "0xFFFFFFFF", yellow: "0xFFE473FF", cyan: "0x73E8FFFF" }
-  if aaGet(style, "background", "shadow") = "box" then settingPlate(m.panel, 570, y + 32, 1280, 130, "0x000000FF")
+  if aaGet(style, "background", "shadow") = "box" then settingPlate(m.panel, 380, y + 32, 1280, 130, "0x000000FF")
   font = tvmFont("medium", aaGet(size, aaGet(style, "size", "m"), 54))
   if aaGet(style, "background", "shadow") = "shadow"
-    shadow = settingsLabel(m.panel, "Subtitle preview", 5, y + 5, 2420, 194, font, "0x000000FF")
+    shadow = settingsLabel(m.panel, "Subtitle preview", 5, y + 5, 2048, 194, font, "0x000000FF")
     shadow.horizAlign = "center"
   end if
-  preview = settingsLabel(m.panel, "Subtitle preview", 0, y, 2420, 194, font, aaGet(colors, aaGet(style, "color", "white"), tvmText()))
+  preview = settingsLabel(m.panel, "Subtitle preview", 0, y, 2048, 194, font, aaGet(colors, aaGet(style, "color", "white"), tvmText()))
   preview.horizAlign = "center"
 end sub
 

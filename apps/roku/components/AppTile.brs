@@ -455,6 +455,17 @@ sub onFocusStyle()
     m.ring.color = "0x00000000"
     toScale = [1.0, 1.0]
   end if
+  if m.top.baseScale > 0 and m.body <> invalid
+    ' Windows: a x1.04 lift and the ring. The mask follows the tile, so its corners stay round.
+    if focused then toScale = [tvmPosterFocusScale(), tvmPosterFocusScale()]
+    if tvmReduceMotion() then toScale = [1.0, 1.0]
+    m.focusAnim.control = "stop"
+    m.body.scale = toScale
+    mask = m.top.findNode("mask")
+    side = tvmUiScale() * m.top.baseScale
+    if mask <> invalid then mask.maskSize = [284 * side * toScale[0], 155 * side * toScale[1]]
+    return
+  end if
   if m.body = invalid or m.focusAnim = invalid or m.scaleInterp = invalid
     m.top.scale = toScale
     return

@@ -16,20 +16,21 @@
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="pkg:/source/screenFonts.brs" />
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="DetailsExtras.brs" />
   <script type="text/brightscript" uri="DetailsPanel.brs" />
   <children>
     <Rectangle id="backdropFill" width="3840" height="2160" color="0x07080BFF" visible="true" />
-    <Poster id="backdrop" width="3840" height="2160" loadDisplayMode="scaleToZoom" loadWidth="1920" loadHeight="1080" />
-    <Poster id="vignetteLeft" width="2400" height="2160" uri="pkg:/images/chrome/details-vignette-left.png" />
-    <Poster id="vignetteBottom" width="3840" height="1060" translation="[0, 380]" uri="pkg:/images/chrome/details-vignette-bottom.png" />
-    <Rectangle id="bottomSolidFill" width="3840" height="740" translation="[0, 1420]" color="0x07080BFF" />
-    <Group id="backGroup" translation="[84, 60]">
+    <Poster id="backdrop" width="3840" height="2160" translation="[0, -206]" loadDisplayMode="scaleToZoom" loadWidth="1920" loadHeight="1080" />
+    <Poster id="vignetteLeft" width="3840" height="1338" loadSync="true" uri="pkg:/images/chrome/details-vignette-left.png" />
+    <Poster id="vignetteBottom" width="3840" height="1338" loadSync="true" uri="pkg:/images/chrome/details-vignette-bottom.png" />
+    <Rectangle id="bottomSolidFill" width="3840" height="824" translation="[0, 1336]" color="0x07080BFF" />
+    <Group id="backGroup" translation="[62, 66]">
       <Poster id="backRing" uri="pkg:/images/glass/orb-halo.png" width="96" height="96" translation="[-20, -20]" visible="false" />
       <Poster id="backArrow" uri="pkg:/images/icons/back.png" width="52" height="52" blendColor="0xF5F7FAFF" />
     </Group>
-    <Group id="posterCard" translation="[112, 736]">
+    <Group id="posterCard" translation="[80, 758]">
       <Poster id="posterShadow" uri="pkg:/images/glass/card-shadow.9.png" width="502" height="682" translation="[-72, -72]" />
       <Poster id="posterFill" uri="pkg:/images/glass/card-fill.9.png" width="358" height="538" blendColor="0x121620FF" />
       <MaskGroup id="posterMask" maskUri="pkg:/images/glass/mask-portrait.png" maskSize="[179, 269]">
@@ -37,30 +38,30 @@
       </MaskGroup>
       <Poster id="posterRim" uri="pkg:/images/glass/card.9.png" width="358" height="538" />
     </Group>
-    <Group id="copyGroup" translation="[516, 736]">
-      <Poster id="kickerBg" width="112" height="40" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0x2F6BFF3A" />
-      <Poster id="kickerRim" width="112" height="40" uri="pkg:/images/glass/chip.9.png" blendColor="0x6EA0FF88" />
-      <Label id="kicker" translation="[0, 0]" width="112" height="40" horizAlign="center" vertAlign="center" color="0xD6E4FFFF" />
-      <Label id="title" translation="[0, 52]" width="2300" height="140" wrap="true" maxLines="2" color="0xF5F7FAFF" />
-      <Label id="meta" translation="[0, 200]" width="1800" height="44" color="0xA9B0BCFF" />
-      <Poster id="qualityBadgeBg" translation="[1820, 196]" width="240" height="52" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0x232733EE" visible="false" />
-      <Label id="qualityBadge" translation="[1836, 200]" width="208" height="44" horizAlign="center" vertAlign="center" color="0xF5F7FAFF" visible="false" />
-      <FocusButton id="play" translation="[0, 268]" />
-      <FocusButton id="save" translation="[280, 268]" />
-      <FocusButton id="versions" translation="[620, 268]" visible="false" />
-      <FocusButton id="watchOn" translation="[920, 268]" visible="false" />
-      <FocusButton id="imdbBtn" translation="[1220, 268]" />
-      <Group id="imdbPillOverlay" translation="[1244, 289]" visible="false">
-        <Poster id="imdbBadge" width="96" height="44" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0xF5C518FF" />
-        <Label id="imdbTag" text="IMDb" width="96" height="44" horizAlign="center" vertAlign="center" color="0x111318FF" />
-        <Label id="imdb" translation="[112, 0]" width="150" height="44" horizAlign="left" vertAlign="center" color="0xF5F7FAFF" />
+    <Group id="copyGroup" translation="[490, 758]">
+      <Poster id="kickerBg" width="92" height="45" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0x2F6BFF3A" />
+      <Poster id="kickerRim" width="92" height="45" uri="pkg:/images/glass/chip.9.png" blendColor="0x6EA0FF88" />
+      <Label id="kicker" translation="[0, 0]" width="92" height="45" horizAlign="center" vertAlign="center" color="0xD6E4FFFF" />
+      <Label id="title" translation="[0, 60]" width="1472" height="130" wrap="false" maxLines="1" color="0xF5F7FAFF" />
+      <Label id="meta" translation="[0, 186]" width="1472" height="44" color="0xA9B0BCFF" />
+      <Group id="badgeRow" translation="[0, 245]" />
+      <FocusButton id="play" translation="[0, 262]" />
+      <FocusButton id="save" translation="[293, 262]" />
+      <FocusButton id="versions" translation="[781, 262]" visible="false" />
+      <FocusButton id="watchOn" translation="[1125, 262]" visible="false" />
+      <FocusButton id="imdbBtn" translation="[1125, 262]" />
+      <Group id="imdbPillOverlay" translation="[1146, 282]" visible="false">
+        <Poster id="imdbBadge" width="99" height="51" uri="pkg:/images/glass/chip-fill.9.png" blendColor="0xF5C518FF" />
+        <Label id="imdbTag" text="IMDb" width="99" height="51" horizAlign="center" vertAlign="center" color="0x111318FF" />
+        <Label id="imdb" translation="[118, 0]" width="90" height="51" horizAlign="left" vertAlign="center" color="0xF5F7FAFF" />
+        <Label id="imdbOf" text="/10" translation="[208, 0]" width="60" height="51" horizAlign="left" vertAlign="center" color="0xA9B0BCFF" />
       </Group>
-      <Label id="synopsis" translation="[0, 384]" width="2120" height="136" wrap="true" maxLines="3" color="0xA9B0BCFF" />
-      <Label id="comingUp" translation="[0, 532]" width="2120" height="44" visible="false" />
+      <Label id="synopsis" translation="[0, 385]" width="1472" height="141" wrap="true" maxLines="3" color="0xA9B0BCFF" />
+      <Label id="comingUp" translation="[0, 540]" width="1472" height="44" visible="false" />
     </Group>
-    <Group id="collectionHost" translation="[0, 1320]" />
-    <Group id="picker" translation="[112, 1320]" />
-    <Group id="seasonMenu" translation="[112, 1416]" visible="false" />
+    <Group id="collectionHost" translation="[0, 1372]" />
+    <Group id="picker" translation="[80, 1370]" />
+    <Group id="seasonMenu" translation="[80, 1474]" visible="false" />
     <Group id="reviewPopover" translation="[536, 660]" visible="false">
       <GlassPanel width="1900" height="1020" shape="panel" />
       <Label id="reviewText" translation="[64, 64]" width="1772" height="880" wrap="true" maxLines="14" />

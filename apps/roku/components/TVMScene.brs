@@ -1782,10 +1782,9 @@ end sub
 sub enterHome()
   stopDeviceSignIn()
   stopWaitingTimer()
+  ' Roku's own home screen is the app launcher, so TVM opens straight onto its Home (no start page on top).
   m.stack = createViewStack("home")
-  m.stack = viewStackPush(m.stack, "start", {})
   renderStack()
-  loadStart()
   startHubAgent()
   loadHealth(false)
   loadHome()

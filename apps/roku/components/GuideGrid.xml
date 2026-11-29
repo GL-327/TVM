@@ -12,15 +12,15 @@
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="pkg:/source/screenFonts.brs" />
   <script type="text/brightscript" uri="GuideGrid.brs" />
   <children>
     <Rectangle id="background" width="3840" height="2160" />
-    <NavStrip id="nav" activeId="live" />
-    <Group id="controls" translation="[112, 200]" />
-    <Group id="timeline" translation="[592, 344]" />
-    <Group id="grid" translation="[112, 420]" />
+    <Group id="controls" />
+    <Group id="timeline" />
+    <Group id="grid" />
     <Group id="nowMarker" />
-    <Group id="info" translation="[112, 1620]" />
+    <Group id="info" />
     <Timer id="clock" duration="30" repeat="true" />
     <Timer id="tune" duration="1.5" repeat="false" />
   </children>

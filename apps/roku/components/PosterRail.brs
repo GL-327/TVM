@@ -7,7 +7,7 @@ sub init()
   m.track = m.top.findNode("track")
   m.slideAnim = m.top.findNode("slideAnim")
   m.slideInterp = m.top.findNode("slideInterp")
-  m.heading.font = tvmFont("semibold", tvmTypeSize(44))
+  m.heading.font = tvmFont("bold", 48)
   m.heading.color = tvmText()
   m.liveCards = {}
   m.pool = []
@@ -78,7 +78,7 @@ sub onItems()
   m.count = 0
   if items <> invalid then m.count = items.Count()
   m.top.height = railRowHeight(m.top.layout)
-  m.track.translation = [trackX(0), 84]
+  m.track.translation = [trackX(0), 128]
   if m.top.live then syncWindow()
   onFocusCol()
 end sub
@@ -214,18 +214,18 @@ sub slideTo(x as Float)
   startX = tvmSafeLeft()
   if current <> invalid then startX = current[0]
   if m.slideAnim = invalid or m.slideInterp = invalid
-    m.track.translation = [x, 84]
+    m.track.translation = [x, 128]
     return
   end if
   focusX = startX + m.focusSlot * cardPitch()
   ' Snap the viewport if motion would reveal an offscreen focus ring.
   if focusX < 64 or focusX + cardWidth() > 3776 or tvmReduceMotion() or Abs(startX - x) < 2
     m.slideAnim.control = "stop"
-    m.track.translation = [x, 84]
+    m.track.translation = [x, 128]
     return
   end if
   m.slideAnim.control = "stop"
   m.slideAnim.duration = tvmMotionPanel()
-  m.slideInterp.keyValue = [[startX, 84], [x, 84]]
+  m.slideInterp.keyValue = [[startX, 128], [x, 128]]
   m.slideAnim.control = "start"
 end sub

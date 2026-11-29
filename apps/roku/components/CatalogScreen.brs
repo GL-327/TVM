@@ -9,9 +9,9 @@ sub init()
   m.error = m.top.findNode("error")
   m.empty = m.top.findNode("empty")
   m.loading = m.top.findNode("loading")
-  m.title.font = tvmFont("bold", tvmTypeSize(84))
+  m.title.font = tvmFont("bold", tvmExactSize(72))
   kicker = m.top.findNode("kicker")
-  if kicker <> invalid then kicker.font = tvmFont("semibold", tvmTypeSize(24))
+  if kicker <> invalid then kicker.font = tvmFont("bold", tvmExactSize(26))
   m.loading.font = tvmFontSecondary()
   m.nav.activeId = "library"
   m.zone = "rail"

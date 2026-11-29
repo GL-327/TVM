@@ -180,8 +180,9 @@ end function
 
 ' Vertical room one rail takes on Home (heading + cards + caption + focus lift).
 function railRowHeight(layout as String) as Integer
-  if layout = "landscape" then return 600
-  return 680
+  ' Windows: heading centre to card top 49 px, then the card, then 48 px (portrait rows leave room for the caption).
+  if layout = "landscape" then return 666
+  return 714
 end function
 
 ' Live-node estimate includes the card, body, glow, rim, fill, mask, artwork,

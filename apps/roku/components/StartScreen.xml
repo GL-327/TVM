@@ -15,32 +15,41 @@
   <script type="text/brightscript" uri="pkg:/source/startCore.brs" />
   <script type="text/brightscript" uri="StartScreen.brs" />
   <children>
-    <Rectangle width="3840" height="2160" color="0x07080BFF" />
-    <Group id="heroMedia">
-      <Poster id="heroFallback" width="3840" height="2160" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" uri="pkg:/images/lighthouse.jpg" />
-      <Poster id="heroArt" width="3840" height="2160" loadWidth="1920" loadHeight="1080" loadDisplayMode="scaleToZoom" opacity="0" />
+    <Rectangle width="3840" height="2160" color="0x06080FFF" />
+    <Poster id="bloom" width="3840" height="2160" uri="pkg:/images/chrome/hub-bloom.jpg" loadDisplayMode="scaleToFill" />
+    <Rectangle id="railScrim" width="3840" height="2160" color="0x06080FB8" visible="false" />
+    <Group id="heroCopy" translation="[0, 0]">
+      <Group id="card" translation="[80, 216]">
+        <MaskGroup id="cardMask" maskUri="pkg:/images/chrome/hub-card-mask.png" maskSize="[1840, 290]">
+          <Rectangle width="3680" height="580" color="0x0B0F18FF" />
+          <Poster id="heroFallback" width="3680" height="580" loadWidth="1280" loadHeight="400" loadDisplayMode="scaleToZoom" uri="pkg:/images/lighthouse.jpg" opacity="0.55" />
+          <Poster id="heroArt" width="3680" height="580" loadWidth="1920" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+          <Poster id="cardShade" width="3680" height="580" uri="pkg:/images/chrome/hero-vignette-left.png" opacity="0.95" />
+          <Rectangle width="3680" height="580" color="0x06080F66" />
+        </MaskGroup>
+        <Poster id="cardRim" uri="pkg:/images/glass/panel.9.png" width="3680" height="580" blendColor="0xF2F9FFFF" opacity="0.72" />
+        <Label id="greeting" translation="[76, 69]" width="2600" height="90" vertAlign="center" color="0xF5F7FAFF" />
+        <Label id="prompt" translation="[76, 164]" width="2200" height="48" vertAlign="center" color="0xD8D9E8FF" />
+        <FocusButton id="browseBtn" translation="[72, 424]" />
+        <Label id="capKicker" translation="[2800, 467]" width="800" height="30" horizAlign="right" vertAlign="center" color="0xB4BAC6FF" />
+        <Label id="caption" translation="[2400, 506]" width="1200" height="48" horizAlign="right" vertAlign="center" color="0xF5F7FAFF" />
+      </Group>
+      <FocusButton id="shortcut0" translation="[80, 826]" />
+      <FocusButton id="shortcut1" translation="[1006, 826]" />
+      <FocusButton id="shortcut2" translation="[1932, 826]" />
+      <FocusButton id="shortcut3" translation="[2858, 826]" />
     </Group>
-    <Poster id="vignetteLeft" width="2400" height="2160" uri="pkg:/images/chrome/hero-vignette-left.png" />
-    <Poster id="vignetteBottom" width="3840" height="1100" translation="[0, 1060]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
-    <Rectangle id="railScrim" width="3840" height="2160" color="0x07080BB8" visible="false" />
-    <Group id="heroCopy" translation="[112, 320]">
-      <Label id="greeting" width="2600" height="160" vertAlign="bottom" color="0xF5F7FAFF" />
-      <Label id="prompt" translation="[0, 180]" width="2200" height="72" color="0xD8D9E8FF" />
-      <FocusButton id="browseBtn" translation="[0, 290]" />
-      <FocusButton id="searchBtn" translation="[360, 290]" />
-      <Label id="caption" translation="[0, 444]" width="2200" height="56" color="0xA9B0BCFF" />
-    </Group>
-    <Group id="rows" translation="[0, 936]" />
+    <Group id="rows" translation="[0, 980]" />
     <NavStrip id="nav" translation="[0, 0]" />
     <Animation id="heroFade" duration="0.7" easeFunction="inOutQuad" optional="true">
-      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroArt.opacity" />
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 0.8]" fieldToInterp="heroArt.opacity" />
     </Animation>
     <Animation id="copyIn" duration="0.8" easeFunction="outCubic" optional="true">
       <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="heroCopy.opacity" />
-      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[112.0, 348.0], [112.0, 320.0]]" fieldToInterp="heroCopy.translation" />
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0.0, 28.0], [0.0, 0.0]]" fieldToInterp="heroCopy.translation" />
     </Animation>
     <Animation id="rowsAnim" duration="0.22" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator id="rowsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 936.0], [0.0, 936.0]]" fieldToInterp="rows.translation" />
+      <Vector2DFieldInterpolator id="rowsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 980.0], [0.0, 980.0]]" fieldToInterp="rows.translation" />
     </Animation>
   </children>
 </component>

@@ -17,11 +17,12 @@
   <script type="text/brightscript" uri="pkg:/source/theme.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="pkg:/source/screenFonts.brs" />
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="SettingsScreen.brs" />
   <children>
     <Rectangle id="settingsBg" width="3840" height="2160" color="0x07080BFF" />
-    <Group id="navigation" translation="[112, 88]" />
-    <Group id="panel" translation="[920, 120]" />
+    <Group id="navigation" translation="[80, 48]" />
+    <Group id="panel" translation="[704, 48]" />
   </children>
 </component>

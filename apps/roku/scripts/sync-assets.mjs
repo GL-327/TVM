@@ -253,13 +253,13 @@ const icons = {
 
 for (const [name, c] of Object.entries(icons)) save(c, `icons/${name}.png`);
 
-function vignette(width, height, fn) {
+function vignette(width, height, fn, rgb = [11, 11, 11]) {
   const c = canvas(width, height);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const a = fn(x / (width - 1), y / (height - 1));
       if (a <= 0) continue;
-      setPx(c, x, y, 11, 11, 11, Math.round(Math.min(1, a) * 255));
+      setPx(c, x, y, rgb[0], rgb[1], rgb[2], Math.round(Math.min(1, a) * 255));
     }
   }
   return c;
@@ -273,13 +273,31 @@ save(
   vignette(1920, 320, (_x, y) => y * 0.94),
   "chrome/hero-vignette-bottom.png",
 );
+// Details hero, as native/src/ui/details_screen.cpp paints it (background #07080B): dark behind the copy at the left,
+// and into the page at the foot. Both are stretched over the 3840x1338 hero.
+const lerpStops = (stops, t) => {
+  for (let i = 1; i < stops.length; i += 1) {
+    if (t <= stops[i][0]) {
+      const [t0, a0] = stops[i - 1];
+      const [t1, a1] = stops[i];
+      return a0 + ((a1 - a0) * (t - t0)) / (t1 - t0);
+    }
+  }
+  return stops[stops.length - 1][1];
+};
 save(
-  vignette(1100, 1080, (x) => (1 - x) * 0.92),
+  vignette(256, 4, (x) => lerpStops([[0, 0.88], [0.34, 0.28], [0.68, 0], [1, 0]], x), [7, 8, 11]),
   "chrome/details-vignette-left.png",
 );
 save(
-  vignette(1920, 420, (_x, y) => Math.max(0, y * 1.05 - 0.05)),
+  vignette(4, 256, (_x, y) => lerpStops([[0, 0], [0.38, 0], [0.68, 0.52], [0.94, 1], [1, 1]], y), [7, 8, 11]),
   "chrome/details-vignette-bottom.png",
+);
+
+// The player's bottom scrim (native/src/ui/player_screen.cpp): clear at the top, dark under the seek bar and controls.
+save(
+  vignette(4, 256, (_x, y) => 0.86 * Math.pow(y, 1.5), [7, 8, 11]),
+  "chrome/player-scrim-bottom.png",
 );
 
 function roundedMask(width, height, radius) {

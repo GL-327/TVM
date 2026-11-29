@@ -24,13 +24,14 @@
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="pkg:/source/screenFonts.brs" />
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="CatalogScreen.brs" />
   <children>
     <Rectangle width="3840" height="2160" color="0x07080BFF" />
     <NavStrip id="nav" translation="[0, 0]" />
-    <Label id="kicker" text="CATALOGUE" translation="[112, 212]" width="2400" height="40" color="0x717986FF" />
-    <Label id="title" translation="[112, 244]" width="2400" height="100" color="0xF5F7FAFF" />
+    <Label id="kicker" text="CATALOGUE" translation="[112, 198]" width="2400" height="40" vertAlign="center" color="0x717986FF" />
+    <Label id="title" translation="[112, 232]" width="2400" height="100" vertAlign="center" color="0xF5F7FAFF" />
     <PosterRail id="rail" translation="[0, 412]" />
     <ErrorState id="error" translation="[0, 412]" visible="false" />
     <EmptyState id="empty" translation="[0, 412]" visible="false" />

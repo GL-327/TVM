@@ -21,28 +21,33 @@ sub init()
   m.topMeta = m.top.findNode("topMeta")
   m.topSynopsis = m.top.findNode("topSynopsis")
 
-  m.lede.font = tvmFont("regular", tvmTypeSize(28))
-  m.queryLabel.font = tvmFont("bold", tvmTypeSize(68))
-  if m.topSectionLbl <> invalid then m.topSectionLbl.font = tvmFont("semibold", tvmTypeSize(40))
+  m.lede.font = tvmFont("regular", 30)
+  m.queryLabel.font = tvmFont("bold", 88)
+  if m.topSectionLbl <> invalid then m.topSectionLbl.font = tvmFont("bold", 48)
   m.topKicker.font = tvmFont("bold", tvmTypeSize(22))
-  m.topTitle.font = tvmFont("bold", tvmTypeSize(44))
-  m.topMeta.font = tvmFont("medium", tvmTypeSize(28))
+  m.topTitle.font = tvmFont("bold", 60)
+  m.topMeta.font = tvmFont("semibold", 30)
   m.topSynopsis.font = tvmFont("regular", tvmTypeSize(26))
-  m.topMask.maskSize = [960 * tvmUiScale(), 540 * tvmUiScale()]
+  m.topMask.maskSize = [1020 * tvmUiScale(), 574 * tvmUiScale()]
 
-  m.kbBtn.variant = "glassPill" : m.kbBtn.pillShape = "tab" : m.kbBtn.quiet = true : m.kbBtn.pillWidth = 0 : m.kbBtn.pillHeight = 72 : m.kbBtn.label = "Keyboard" : m.kbBtn.focusable = false
-  m.clearBtn.variant = "glassPill" : m.clearBtn.pillShape = "tab" : m.clearBtn.quiet = true : m.clearBtn.pillWidth = 84 : m.clearBtn.pillHeight = 72 : m.clearBtn.label = "Ã—" : m.clearBtn.focusable = false
-  m.close.variant = "glassPill" : m.close.pillShape = "tab" : m.close.quiet = true : m.close.pillWidth = 0 : m.close.pillHeight = 72 : m.close.label = "Close" : m.close.focusable = false
-  xBtn = 3728 - m.close.width
-  m.close.translation = [xBtn, 24]
+  for each btn in [m.kbBtn, m.clearBtn, m.close]
+    btn.variant = "glassPill" : btn.pillShape = "tab" : btn.quiet = true : btn.pillHeight = 72 : btn.fontSize = 30 : btn.focusable = false
+  end for
+  m.kbBtn.pillWidth = 0 : m.kbBtn.label = "Keyboard"
+  m.clearBtn.pillWidth = 84 : m.clearBtn.label = "×"
+  m.close.pillWidth = 0 : m.close.label = "Close"
+  ' Right-aligned on the field's row, centred on its line (Windows: the clear glyph sits at the far right).
+  xBtn = 3616 - m.close.width
+  m.close.translation = [xBtn, 72]
   xBtn = xBtn - m.clearBtn.width - 12
-  m.clearBtn.translation = [xBtn, 24]
+  m.clearBtn.translation = [xBtn, 72]
   xBtn = xBtn - m.kbBtn.width - 12
-  m.kbBtn.translation = [xBtn, 24]
+  m.kbBtn.translation = [xBtn, 72]
 
+  m.rail.loop = false
   m.nav.activeId = "search"
   m.navCol = 5
-  m.lede.text = "Type with the keyboard or keys below."
+  m.lede.text = "Type to search"
   m.query = ""
   m.seq = 0
   m.zone = "pill"
@@ -134,7 +139,7 @@ sub onResults()
     m.rail.items = items
     if m.zone = "keys" then m.zone = "top"
   else
-    m.lede.text = "Type with the keyboard or keys below."
+    m.lede.text = "Type to search"
     m.rail.title = ""
     m.rail.items = []
   end if
@@ -145,8 +150,8 @@ end sub
 
 sub paintQuery()
   if m.query = ""
-    m.queryLabel.text = "Search films, series..."
-    m.queryLabel.color = tvmFaint()
+    m.queryLabel.text = "Movies, Series, and More"
+    m.queryLabel.color = "0x5E6674FF"
   else
     m.queryLabel.text = m.query
     m.queryLabel.color = tvmText()
@@ -161,14 +166,12 @@ sub paintFocus()
     m.nav.hasBarFocus = (m.zone = "nav")
     m.nav.focusCol = m.navCol
   end if
-  if m.pillRing <> invalid
-    m.pillRing.visible = pillOn
-    m.pillRing.focused = pillOn
-  end if
+  ' Windows draws the field bare; focus shows as a bright rule under it and a white lens.
+  if m.pillRing <> invalid then m.pillRing.visible = false
   if m.hairline <> invalid
     if pillOn
-      m.hairline.color = "0xF5F7FA88"
-      m.hairline.height = 3
+      m.hairline.color = "0xF5F7FACC"
+      m.hairline.height = 4
     else
       m.hairline.color = "0xFFFFFF24"
       m.hairline.height = 2

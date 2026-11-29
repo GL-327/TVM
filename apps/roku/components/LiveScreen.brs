@@ -6,9 +6,9 @@ sub init()
   m.listMode = true
   m.top.observeField("focusedChild", "onLiveFocus")
   m.ribbon = m.top.findNode("ribbon")
-  m.heading = m.top.findNode("heading") : m.heading.font = tvmFont("bold", tvmTypeSize(84))
-  m.lede = m.top.findNode("lede") : m.lede.font = tvmFont("regular", tvmTypeSize(30))
-  m.top.findNode("kicker").font = tvmFont("semibold", tvmTypeSize(24))
+  m.heading = m.top.findNode("heading") : m.heading.font = tvmFont("bold", tvmExactSize(72))
+  m.lede = m.top.findNode("lede") : m.lede.font = tvmFont("regular", tvmExactSize(30))
+  m.top.findNode("kicker").font = tvmFont("bold", tvmExactSize(26))
   m.actionCapsule = m.top.findNode("actionCapsule")
   m.actionItemsGroup = m.top.findNode("actionItems")
   m.grid = m.top.findNode("grid")
@@ -17,10 +17,10 @@ sub init()
   m.top.findNode("error").visible = false
   m.groups = [] : m.tiles = [] : m.row = 0 : m.col = 0 : m.actionCol = 0 : m.zone = "grid" : m.navCol = 3 : m.seq = 0
   m.actionSpec = [
-    { id: "picks", label: "Choose channels", w: 316 }
-    { id: "login", label: "Login", w: 148 }
-    { id: "playlist", label: "Playlist", w: 172 }
-    { id: "guide", label: "Guide", w: 148 }
+    { id: "picks", label: "Choose channels" }
+    { id: "login", label: "Login" }
+    { id: "playlist", label: "Playlist" }
+    { id: "guide", label: "Guide" }
   ]
   m.actionBtns = []
   buildActionCapsule()
@@ -36,29 +36,31 @@ sub buildActionCapsule()
   x = 0
   for i = 0 to m.actionSpec.Count() - 1
     spec = m.actionSpec[i]
+    ' The Windows segmented control: 3.2rem plus 0.56 of 0.95rem a letter, 2.5rem tall, drawn at 2x.
+    spec.w = Int(2 * (51.2 + Len(spec.label) * 0.56 * 15.2))
     bg = CreateObject("roSGNode", "GlassPanel")
     bg.shape = "pill"
     bg.width = spec.w
-    bg.height = 72
+    bg.height = 80
     bg.translation = [x, 0]
     bg.visible = false
     m.actionItemsGroup.appendChild(bg)
 
     lbl = CreateObject("roSGNode", "Label")
     lbl.text = spec.label
-    lbl.font = tvmFont("semibold", tvmTypeSize(28))
+    lbl.font = tvmFont("bold", tvmExactSize(30))
     lbl.color = tvmText()
     lbl.width = spec.w
-    lbl.height = 72
+    lbl.height = 80
     lbl.horizAlign = "center"
     lbl.vertAlign = "center"
     lbl.translation = [x, 0]
     m.actionItemsGroup.appendChild(lbl)
 
     m.actionBtns.Push({ id: spec.id, bg: bg, lbl: lbl })
-    x = x + spec.w + 8
+    x = x + spec.w
   end for
-  if m.actionCapsule <> invalid then m.actionCapsule.width = x + 8
+  if m.actionCapsule <> invalid then m.actionCapsule.width = x + 20
 end sub
 
 sub onMode()
@@ -110,13 +112,15 @@ sub rebuildPage()
   for rowIndex = firstRow to firstRow + 2
     if rowIndex < m.groups.Count()
       row = m.groups[rowIndex]
-      ry = (rowIndex - firstRow) * 440
+      ry = (rowIndex - firstRow) * 530
       heading = CreateObject("roSGNode", "Label")
-      heading.font = tvmFont("semibold", tvmTypeSize(38))
+      heading.font = tvmFont("bold", tvmExactSize(48))
       heading.color = tvmText()
       heading.text = row.title
-      heading.translation = [0, ry]
+      heading.translation = [-32, ry]
       heading.width = 3400
+      heading.height = 60
+      heading.vertAlign = "center"
       m.grid.appendChild(heading)
       first = 0
       if rowIndex = m.row and m.col > visibleCols - 1 then first = m.col - (visibleCols - 1)
@@ -124,7 +128,7 @@ sub rebuildPage()
         if i < row.items.Count()
           tile = CreateObject("roSGNode", "ChannelTile")
           tile.item = row.items[i]
-          tile.translation = [(i - first) * 512, ry + 72]
+          tile.translation = [(i - first) * 512, ry + 114]
           tile.hasFocusStyle = (m.zone = "grid" and rowIndex = m.row and i = m.col)
           m.grid.appendChild(tile)
           if rowIndex = m.row then m.tiles.Push({ node: tile, index: i })

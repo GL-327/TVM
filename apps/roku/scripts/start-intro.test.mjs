@@ -183,13 +183,13 @@ test('the bundled intros file is the shared one and the remote refresh knows it'
   assert.match(core, /for each name in \[[^\]]*"intros"\]/);
 });
 
-test('the start page is the first screen, reachable from the You menu, and Back leaves it', () => {
+test('Roku opens on Home (its own home screen is the launcher); the start page is not in the You menu', () => {
   const scene = read('components/TVMScene.brs');
-  assert.match(scene, /m\.stack = viewStackPush\(m\.stack, "start", \{\}\)/);
+  assert.doesNotMatch(scene, /m\.stack = viewStackPush\(m\.stack, "start", \{\}\)/);
   assert.match(scene, /if name = "start" then return m\.startNode/);
   assert.match(scene, /screen\.name = "start"/);
   assert.match(scene, /id = "start"\s+navigate\("push", "start"/);
-  assert.match(read('source/media.brs'), /id: "start", label: "Start page"/);
+  assert.doesNotMatch(read('source/media.brs'), /id: "start", label: "Start page"/);
   // Back is never consumed by the screen, so the scene pops it.
   const screen = read('components/StartScreen.brs');
   assert.match(screen, /if intent = "back" then return false/);

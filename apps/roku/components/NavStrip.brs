@@ -6,6 +6,8 @@
 sub init()
   m.pillGlass = m.top.findNode("pillGlass")
   m.hl = m.top.findNode("hl")
+  ' Clear glass: lighter than the old smoke so the hero shows through, as on Windows.
+  m.pillGlass.tintColor = "0x14181F58"
   m.activePill = m.top.findNode("activePill")
   m.hlRing = m.top.findNode("hlRing")
   m.tabs = m.top.findNode("tabs")
@@ -18,17 +20,18 @@ sub init()
   m.hlStretch = m.top.findNode("hlStretch")
   m.spec = tvmNavSpec()
   m.labels = []
-  m.pillX = 1470
+  m.pillX = 1416
+  ' Windows widths at 1080p, doubled: 2 x 1.05 rem of padding + the label, 0.35 rem between tabs, 0.375 rem around them.
   m.tabSlots = [
-    { x: 12, w: 136 }
-    { x: 156, w: 156 }
-    { x: 320, w: 144 }
-    { x: 472, w: 158 }
-    { x: 638, w: 152 }
-    { x: 798, w: 88 }
+    { x: 12, w: 134 }
+    { x: 157, w: 168 }
+    { x: 336, w: 168 }
+    { x: 515, w: 185 }
+    { x: 711, w: 185 }
+    { x: 907, w: 88 }
   ]
-  m.orbInitial.font = tvmFont("semibold", tvmTypeSize(38))
-  size = tvmTypeSize(30)
+  m.orbInitial.font = tvmFont("bold", 44)
+  size = 28
   i = 0
   while i < m.spec.Count()
     slot = m.tabSlots[i]
@@ -36,8 +39,8 @@ sub init()
       icon = CreateObject("roSGNode", "Poster")
       icon.id = "Search"
       icon.uri = "pkg:/images/icons/search.png"
-      icon.width = 40 : icon.height = 40
-      icon.translation = [slot.x + Int((slot.w - 40) / 2), 36]
+      icon.width = 64 : icon.height = 64
+      icon.translation = [slot.x + Int((slot.w - 64) / 2), 24]
       m.tabs.appendChild(icon)
       m.labels.Push(icon)
     else
@@ -67,12 +70,9 @@ sub init()
 end sub
 
 sub onBackdropChange()
-  if m.pillGlass = invalid or m.global = invalid then return
-  if m.top.activeId = "home" and m.global.hasField("trendingHeroUri")
-    m.pillGlass.backdropUri = asText(m.global.trendingHeroUri)
-  else
-    m.pillGlass.backdropUri = ""
-  end if
+  ' The pill is clear glass over the hero. A scaled copy of the artwork inside it only smeared the picture, so it stays off.
+  if m.pillGlass = invalid then return
+  m.pillGlass.backdropUri = ""
 end sub
 
 sub onProfile()
@@ -104,7 +104,7 @@ sub paint()
   focusSlot = m.tabSlots[col]
 
   m.activePill.visible = (col <> active)
-  m.activePill.translation = [m.pillX + activeSlot.x, 76]
+  m.activePill.translation = [m.pillX + activeSlot.x, 64]
   m.activePill.width = activeSlot.w
   m.activePill.active = true
   m.hl.width = focusSlot.w
@@ -119,7 +119,7 @@ sub paint()
 
   i = 0
   while i < m.labels.Count()
-    ink = "0xA9B0BCFF"
+    ink = "0xF0F3F8FF"
     if i = col and onTab then ink = "0xFFFFFFFF"
     if i = active then ink = "0x111318FF"
     if m.spec[i].id = "search"
@@ -141,14 +141,14 @@ sub paint()
 end sub
 
 sub moveHighlight(x as Float)
-  y = 76
+  y = 64
   if m.hlX = x and m.hlY = y then return
   m.hlY = y
   fromX = m.hlX
   m.hlX = x
   if fromX < 0 or tvmReduceMotion() or m.hlAnim = invalid
     m.hl.translation = [x, y]
-    m.hlRing.translation = [x - 16, 60]
+    m.hlRing.translation = [x - 16, 48]
     return
   end if
   m.hlAnim.control = "stop"
@@ -160,7 +160,7 @@ sub moveHighlight(x as Float)
   if overshoot > 20 then overshoot = 20
   if overshoot < -20 then overshoot = -20
   m.hlMove.keyValue = [current, [x + overshoot, y], [x, y]]
-  m.hlRingMove.keyValue = [[startX - 16, 60], [x - 16, 60]]
+  m.hlRingMove.keyValue = [[startX - 16, 48], [x - 16, 48]]
   scale = 1.0
   m.hlStretch.keyValue = [[scale, scale], [1.14, scale], [scale, scale]]
   m.hlAnim.control = "start"

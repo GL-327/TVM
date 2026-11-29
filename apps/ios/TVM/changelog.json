@@ -3,6 +3,59 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.9",
+      "date": "2026-11-29",
+      "title": "Roku laid out like the PC",
+      "highlights": [
+        "Roku screens now use the Windows layout: Home, Details, Live TV, Library, Search, Settings and the player."
+      ],
+      "changes": [
+        {
+          "area": "Home",
+          "text": "Roku opens straight onto TVM Home; the Roku home screen is already your app launcher.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The Roku top bar, Home spotlight and rows use the Windows sizes and positions.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Details",
+          "text": "Roku Details follow the Windows layout, with seasons, episodes and collection cards like the PC.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Live TV",
+          "text": "Roku Live TV and the TV guide follow the Windows layout, with a red line at the current time.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Search",
+          "text": "Roku Search, Library, Settings, the profile menu and the player follow the Windows layout.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Roku text uses the Windows sizes and may look small from the sofa; tell us if it is hard to read.",
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.8",
       "date": "2026-11-29",
       "title": "Roku stops crashing",

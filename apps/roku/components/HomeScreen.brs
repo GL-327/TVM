@@ -13,11 +13,11 @@ sub init()
   m.glowMotion = m.top.findNode("glowMotion")
   m.heroEntrance = m.top.findNode("heroEntrance")
   m.heroEnterPos = m.top.findNode("heroEnterPos")
-  m.heroCopyY = 700
+  m.heroCopyY = 702
   m.top.observeField("visible", "syncHeroMotion")
   if m.global.hasField("reduceMotion") then m.global.observeField("reduceMotion", "syncHeroMotion")
   if m.global.hasField("typing") then m.global.observeField("typing", "syncHeroMotion")
-  m.top.findNode("heroKicker").font = tvmFont("semibold", tvmTypeSize(26))
+  m.top.findNode("heroKicker").font = tvmFont("bold", 22)
   m.heroArt = m.top.findNode("heroArt")
   m.heroArtB = m.top.findNode("heroArtB")
   m.heroFallback = m.top.findNode("heroFallback")
@@ -61,14 +61,15 @@ sub init()
   m.top.findNode("eventLine").font = tvmFontBody()
   m.top.findNode("heroRating").font = tvmFontMeta()
   m.top.findNode("eventLogo").observeField("loadStatus", "onEventLogo")
-  m.heroTitle.font = tvmFont("bold", tvmTypeSize(104))
-  m.heroMeta.font = tvmFont("medium", tvmTypeSize(30))
+  m.heroTitle.font = tvmFont("bold", 104)
+  m.heroMeta.font = tvmFont("semibold", 28)
   m.loading.font = tvmFontSecondary()
 
   m.playBtn.variant = "glassPill"
   m.playBtn.pillShape = "tab"
   m.playBtn.pillWidth = 0
   m.playBtn.pillHeight = 88
+  m.playBtn.fontSize = 28
   m.playBtn.accent = true
   m.playBtn.accentColor = "0x2F6BFFFF"
   m.playBtn.iconUri = "pkg:/images/icons/play.png"
@@ -78,14 +79,16 @@ sub init()
   m.detailsBtn.pillShape = "tab"
   m.detailsBtn.pillWidth = 0
   m.detailsBtn.pillHeight = 88
+  m.detailsBtn.fontSize = 28
   m.detailsBtn.label = "Details"
   m.detailsBtn.itemId = "hero-info"
-  m.detailsBtn.translation = [m.playBtn.width + 24, 304]
+  m.detailsBtn.translation = [m.playBtn.width + 18, 312]
   if m.surpriseBtn <> invalid
     m.surpriseBtn.variant = "glassPill"
     m.surpriseBtn.pillShape = "tab"
     m.surpriseBtn.pillWidth = 0
     m.surpriseBtn.pillHeight = 88
+  m.surpriseBtn.fontSize = 28
     m.surpriseBtn.label = "Surprise me"
     m.surpriseBtn.itemId = "hero-surprise"
     m.surpriseBtn.visible = false
@@ -120,7 +123,7 @@ sub init()
   m.requestedHeroUri = ""
   m.heroLoadSide = ""
   m.shownUri = ""
-  m.railsY = 936
+  m.railsY = 1162
 
   m.empty.title = "Nothing to show yet"
   m.empty.body = "Core is reachable, but Home has no titles yet."
@@ -359,13 +362,15 @@ sub paintHeroCopy(item as Object)
     m.playBtn.accentColor = "0x" + Mid(m.event.accent, 2) + "FF"
     m.playBtn.label = "Watch the saga"
     m.playBtn.translation = [0, 428]
-    m.detailsBtn.translation = [m.playBtn.width + 24, 428]
+    m.detailsBtn.translation = [m.playBtn.width + 18, 428]
     m.dots.translation = [0, 524]
     syncSurpriseButton()
     syncHeroMotion()
     return
   end if
-  m.heroCopyY = 700
+  m.heroCopyY = 702
+  ' With carousel dots the copy sits one dot and its margin (24 px) higher, as on Windows.
+  if m.heroes.Count() > 1 then m.heroCopyY = 654
   m.heroCopy.translation = [112, m.heroCopyY]
   if m.heroEnterPos <> invalid then m.heroEnterPos.keyValue = [[112.0, m.heroCopyY + 24.0], [112.0, m.heroCopyY * 1.0]]
   if hasProgress(item)
@@ -373,9 +378,9 @@ sub paintHeroCopy(item as Object)
   else
     m.playBtn.label = "Play"
   end if
-  m.playBtn.translation = [0, 304]
-  m.detailsBtn.translation = [m.playBtn.width + 24, 304]
-  m.dots.translation = [0, 408]
+  m.playBtn.translation = [0, 312]
+  m.detailsBtn.translation = [m.playBtn.width + 18, 312]
+  m.dots.translation = [0, 436]
   syncSurpriseButton()
   syncHeroMotion()
 
@@ -613,9 +618,9 @@ sub paintFocus()
   m.railScrim.visible = inRails
 
   if inRails
-    slideRails(840 - railOffset(m.railRow))
+    slideRails(194 - railOffset(m.railRow))
   else
-    slideRails(1132)
+    slideRails(1162)
   end if
 
   syncHeroMotion()
@@ -927,7 +932,7 @@ sub syncSurpriseButton()
   show = (m.top.mode = "ready" and m.zone <> "rails" and tvmExtraEnabled("surpriseMe") and isMediaItem(m.top.surpriseItem))
   m.surpriseBtn.visible = show
   if show and m.detailsBtn <> invalid
-    dx = m.detailsBtn.translation[0] + m.detailsBtn.width + 24
+    dx = m.detailsBtn.translation[0] + m.detailsBtn.width + 18
     dy = m.detailsBtn.translation[1]
     m.surpriseBtn.translation = [dx, dy]
   else if m.heroCol > 1

@@ -17,9 +17,9 @@ sub init()
   m.railsAnim = m.top.findNode("railsAnim")
   m.railsInterp = m.top.findNode("railsInterp")
 
-  m.kicker.font = tvmFont("semibold", tvmTypeSize(24))
-  m.heading.font = tvmFont("bold", tvmTypeSize(84))
-  m.sortLabel.font = tvmFont("semibold", tvmTypeSize(28))
+  m.kicker.font = tvmFont("bold", tvmExactSize(26))
+  m.heading.font = tvmFont("bold", tvmExactSize(72))
+  m.sortLabel.font = tvmFont("bold", tvmExactSize(30))
   m.gateTitle.font = tvmFontTitle()
   m.gateBody.font = tvmFontBody()
   m.loading.font = tvmFontBody()
@@ -33,9 +33,9 @@ sub init()
   m.navCol = 4
   m.filter = "all"
   m.filterSpec = [
-    { id: "all", label: "All", w: 120 }
-    { id: "movies", label: "Movies", w: 168 }
-    { id: "series", label: "Series", w: 160 }
+    { id: "all", label: "All" }
+    { id: "movies", label: "Movies" }
+    { id: "series", label: "Series" }
   ]
   m.filterNodes = []
   m.filterCol = 0
@@ -62,31 +62,33 @@ sub buildFilterBar()
   x = 0
   for i = 0 to m.filterSpec.Count() - 1
     spec = m.filterSpec[i]
+    ' The Windows segmented control: 3.2rem plus 0.56 of 0.95rem a letter, 2.5rem tall, drawn at 2x.
+    spec.w = Int(2 * (51.2 + Len(spec.label) * 0.56 * 15.2))
     bg = CreateObject("roSGNode", "GlassPanel")
     bg.shape = "pill"
     bg.width = spec.w
-    bg.height = 68
+    bg.height = 80
     bg.translation = [x, 0]
     bg.visible = false
     m.filterItems.appendChild(bg)
 
     lbl = CreateObject("roSGNode", "Label")
     lbl.text = spec.label
-    lbl.font = tvmFont("semibold", tvmTypeSize(28))
+    lbl.font = tvmFont("bold", tvmExactSize(30))
     lbl.width = spec.w
-    lbl.height = 68
+    lbl.height = 80
     lbl.horizAlign = "center"
     lbl.vertAlign = "center"
     lbl.translation = [x, 0]
     m.filterItems.appendChild(lbl)
 
     m.filterNodes.Push({ id: spec.id, bg: bg, lbl: lbl })
-    x = x + spec.w + 8
+    x = x + spec.w
   end for
-  totalW = x + 8
+  totalW = x + 20
   if m.filterGlass <> invalid then m.filterGlass.width = totalW
   if m.sortGlass <> invalid then m.sortGlass.translation = [totalW + 24, 0]
-  if m.sortLabel <> invalid then m.sortLabel.translation = [totalW + 40, 0]
+  if m.sortLabel <> invalid then m.sortLabel.translation = [totalW + 24, 0]
 end sub
 
 sub onProfile()
@@ -175,7 +177,7 @@ sub rebuildLibraryView()
       movies.Push(it)
     end if
   end for
-  m.kicker.text = StrI(m.allSaved.Count()).Trim() + " SAVED  ·  " + StrI(movies.Count()).Trim() + " FILMS  ·  " + StrI(series.Count()).Trim() + " SERIES"
+  m.kicker.text = StrI(m.allSaved.Count()).Trim() + " SAVED · " + StrI(movies.Count()).Trim() + " FILMS · " + StrI(series.Count()).Trim() + " SERIES"
   m.sortLabel.text = "Sort: " + m.sortModes[m.sortIdx] + "  ▾"
 
   m.rails = []
@@ -204,7 +206,7 @@ sub renderRails()
     rail.alwaysCaption = true
     rail.items = m.rails[i].items
     rail.translation = [0, y]
-    y = y + 700
+    y = y + 778
     m.railsGroup.appendChild(rail)
     m.railNodes.Push(rail)
   end for
@@ -262,16 +264,16 @@ sub paintFocus()
     r = r + 1
   end while
   if m.zone = "rails" and m.railRow > 0
-    slideRails(504 - (m.railRow * 700))
+    slideRails(464 - (m.railRow * 778))
   else
-    slideRails(504)
+    slideRails(464)
   end if
 end sub
 
 sub slideRails(y as Float)
   if m.railsGroup = invalid then return
   current = m.railsGroup.translation
-  startY = 504
+  startY = 464
   if current <> invalid then startY = current[1]
   if Abs(startY - y) < 2 or m.railsAnim = invalid or m.railsInterp = invalid
     m.railsGroup.translation = [0, y]

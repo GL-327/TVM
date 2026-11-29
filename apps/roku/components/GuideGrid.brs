@@ -6,15 +6,13 @@ sub init()
   m.grid = m.top.findNode("grid")
   m.marker = m.top.findNode("nowMarker")
   m.info = m.top.findNode("info")
-  m.nav = m.top.findNode("nav")
-  m.navCol = 3
-  m.zone = "grid"
+    m.zone = "grid"
   m.tool = 0
   m.row = 0 : m.first = 0 : m.day = 0 : m.group = 0
   m.digits = ""
   m.seq = 0
   m.window = 10800
-  m.x = 592 : m.width = 3136 : m.height = 132
+  m.x = 512 : m.width = 3256 : m.height = 128
   m.now = CreateObject("roDateTime").AsSeconds()
   m.start = m.now - (m.now mod 1800) - 10800
   m.end = m.start + 86400
@@ -115,22 +113,17 @@ function guideChannelName(channel as Object) as String
   return asText(aaGet(channel, "name", aaGet(channel, "title", "Channel")))
 end function
 
+' A Windows guide button: a flat 1A1D25 plate, white when it has focus or is the primary one, 15px bold ink.
 function guideButton(parent as Object, x as Integer, y as Integer, w as Integer, label as String, focused as Boolean, isPrimary = false as Boolean) as Object
-  node = CreateObject("roSGNode", "GlassPanel")
-  node.shape = "tab" : node.width = w : node.height = 82 : node.translation = [x, y]
-  if isPrimary
-    node.tintColor = "0xF5F7FAFF"
-    node.active = true
-  else if focused
-    node.tintColor = "0xF5F7FAFF"
-  else
-    node.tintColor = tvmGlassTint()
-  end if
-  node.focused = focused
+  node = CreateObject("roSGNode", "Poster")
+  node.uri = "pkg:/images/glass/tab-fill.9.png"
+  node.translation = [x, y] : node.width = w : node.height = 88
+  node.blendColor = "0x1A1D25FF"
+  if focused or isPrimary then node.blendColor = "0xF5F7FAFF"
   parent.appendChild(node)
   ink = tvmText()
-  if focused or isPrimary then ink = "0x111318FF"
-  text = guideLabel(parent, label, x + 16, y, w - 32, 82, tvmFont("semibold", tvmTypeSize(28)), ink)
+  if focused or isPrimary then ink = "0x07080BFF"
+  text = guideLabel(parent, label, x, y, w, 88, tvmFont("bold", tvmExactSize(30)), ink)
   text.horizAlign = "center"
   return node
 end function
@@ -186,76 +179,111 @@ function positionX(value as Integer) as Integer
   return Int((value - m.left) * m.width / m.window)
 end function
 
+' One programme cell, as guide_view.cpp paints it: a 1A1D25 plate (white when selected), a red bar and a faint red
+' wash on what is on now, and 15px text, bold for a programme and muted for a gap or something already over.
 sub drawBlock(block as Object, y as Integer, selected as Boolean)
   x = positionX(guideClamp(block.from, m.left, m.left + m.window))
   w = positionX(guideClamp(block.until, m.left, m.left + m.window)) - x - 4
   if w < 5 then return
-  color = tvmSurface()
+  color = "0x1A1D25FF"
   ink = tvmText()
-  airing = m.now >= block.from and m.now < block.until and block.meta <> invalid
-  if airing then color = tvmSurfaceHover()
-  if block.until <= m.now then ink = tvmMuted()
-  if selected and m.zone = "grid" then color = "0xF5F7FAFF" : ink = "0x12141AFF"
+  isProgramme = block.DoesExist("meta")
+  if isProgramme then isProgramme = (block.meta <> invalid)
+  airing = m.now >= block.from and m.now < block.until and isProgramme
+  if block.until <= m.now or not isProgramme then ink = tvmMuted()
+  if selected and m.zone = "grid" then color = "0xF5F7FAFF" : ink = "0x07080BFF"
   plate = CreateObject("roSGNode", "Poster")
-  plate.uri = "pkg:/images/glass/card-fill.9.png"
+  plate.uri = "pkg:/images/glass/tab-fill.9.png"
   plate.blendColor = color : plate.width = w : plate.height = m.height - 4
-  plate.translation = [480 + x, y]
+  plate.translation = [m.x + x + 2, y + 2]
   m.grid.appendChild(plate)
-  if airing
-    guideRect(m.grid, 480 + x + 4, y + 12, 6, m.height - 28, "0xE5484DFF")
-    progress = guideClamp(positionX(m.now) - x, 0, w - 8)
-    if progress > 0 then guideRect(m.grid, 480 + x + 4, y + m.height - 8, progress, 4, "0xE5484DFF")
+  if airing and not (selected and m.zone = "grid")
+    progress = guideClamp(positionX(m.now) - x - 12, 0, w - 12)
+    if progress > 8
+      wash = CreateObject("roSGNode", "Poster")
+      wash.uri = "pkg:/images/glass/tab-fill.9.png"
+      wash.blendColor = "0xE5484D1A" : wash.width = progress : wash.height = m.height - 8
+      wash.translation = [m.x + x + 12, y + 4]
+      m.grid.appendChild(wash)
+    end if
+    guideRect(m.grid, m.x + x + 4, y + 16, 6, m.height - 32, "0xE5484DFF")
   end if
-  if w > 56 then guideLabel(m.grid, block.title, 500 + x, y, w - 40, m.height - 4, tvmFontSecondary(), ink)
+  if w > 44
+    label = guideLabel(m.grid, block.title, m.x + x + 22, y, w - 40, m.height - 4, tvmFont("bold", tvmExactSize(30)), ink)
+    if not isProgramme then label.font = tvmFont("regular", tvmExactSize(30))
+    label.maxLines = 1
+  end if
 end sub
 
 sub paintGuide()
   m.now = CreateObject("roDateTime").AsSeconds()
-  m.nav.hasBarFocus = m.zone = "nav" : m.nav.focusCol = m.navCol
   for each layer in [m.controls, m.timeline, m.grid, m.marker, m.info]
     layer.removeChildren(layer.getChildren(-1, 0))
   end for
-  guideLabel(m.controls, "Guide", 0, 0, 400, 108, tvmFontScreenTitle(), tvmText())
-  day = ["Yesterday", "Today", "Tomorrow"][m.day + 1]
+  ' Windows draws a bare back arrow, then "Guide" (34px bold), then the toolbar.
+  if m.zone = "back"
+    ring = CreateObject("roSGNode", "Poster")
+    ring.uri = "pkg:/images/glass/orb-halo.png"
+    ring.translation = [20, 4] : ring.width = 112 : ring.height = 112
+    m.controls.appendChild(ring)
+  end if
+  arrow = CreateObject("roSGNode", "Poster")
+  arrow.uri = "pkg:/images/icons/back.png"
+  arrow.translation = [50, 34] : arrow.width = 52 : arrow.height = 52
+  arrow.blendColor = tvmText()
+  m.controls.appendChild(arrow)
+  guideLabel(m.controls, "Guide", 150, 16, 240, 88, tvmFont("bold", tvmExactSize(68)), tvmText())
   group = "All channels"
   if m.group = 1 then group = "Favourites"
   if m.group > 1 then group = m.groups[m.group - 2]
   search = "Search"
   if m.top.query <> "" then search = m.top.query
-  labels = [day + " ▾", group + " ▾", search, "Channels", "Sources"]
-  widths = [390, 510, 640, 340, 340]
-  x = 480
+  labels = ["‹", guideDayLabel(), "›", group + "  ▾", search, "Channels"]
+  widths = [88, 212, 88, 416, 308, 200]
+  x = 384
   for i = 0 to labels.Count() - 1
-    guideButton(m.controls, x, 4, widths[i], labels[i], m.zone = "tools" and m.tool = i)
-    x = x + widths[i] + 24
+    guideButton(m.controls, x, 16, widths[i], labels[i], m.zone = "tools" and m.tool = i)
+    if i < 2 then x = x + widths[i] + 4 else x = x + widths[i] + 24
   end for
   clock = clockText(m.now)
   if m.digits <> "" then clock = "Channel " + m.digits
-  clockLabel = guideLabel(m.controls, clock, 2880, 0, 640, 104, tvmFont("medium", 54), tvmText())
+  clockLabel = guideLabel(m.controls, clock, 2900, 16, 868, 88, tvmFont("bold", tvmExactSize(42)), tvmText())
   clockLabel.horizAlign = "right"
+  ' The header strip and the half-hour ticks.
+  strip = CreateObject("roSGNode", "Poster")
+  strip.uri = "pkg:/images/glass/tab-fill.9.png"
+  strip.blendColor = "0x12141AFF"
+  strip.translation = [72, 182] : strip.width = 3696 : strip.height = 68
+  m.timeline.appendChild(strip)
+  guideLabel(m.timeline, "Channel", 96, 182, 380, 68, tvmFont("bold", tvmExactSize(28)), tvmMuted())
+  listBottom = 1788
   for i = 0 to 5
-    x = positionX(m.left + i * 1800)
-    guideLabel(m.timeline, clockText(m.left + i * 1800), x + 12, 0, 220, 66, tvmFont("medium", 48), tvmMuted())
-    guideRect(m.timeline, x, 54, 2, 26, tvmMuted())
+    tx = m.x + positionX(m.left + i * 1800)
+    guideLabel(m.timeline, clockText(m.left + i * 1800), tx + 16, 182, 400, 68, tvmFont("bold", tvmExactSize(28)), tvmMuted())
+    if i > 0 then guideRect(m.timeline, tx, 244, 2, listBottom - 244, "0xFFFFFF12")
   end for
   if m.rows.Count() = 0
-    guideLabel(m.grid, "No channels match this selection.", 0, 32, 3000, 100, tvmFontBodyLg(), tvmMuted())
+    guideLabel(m.grid, "No channels to show", m.x + 32, 252 + 40, 2400, 110, tvmFont("bold", tvmExactSize(38)), tvmMuted())
     return
   end if
+  shown = 12
   if m.row < m.first then m.first = m.row
-  if m.row > m.first + 7 then m.first = m.row - 7
-  last = guideClamp(m.first + 7, m.first, m.rows.Count() - 1)
+  if m.row > m.first + shown - 1 then m.first = m.row - shown + 1
+  last = guideClamp(m.first + shown - 1, m.first, m.rows.Count() - 1)
   for i = m.first to last
     channel = m.rows[i]
-    y = (i - m.first) * m.height
+    y = 252 + (i - m.first) * m.height
     rawNum = aaGet(channel, "number", 0)
     if rawNum = invalid or rawNum <= 0 then rawNum = i + 1
-    number = asText(rawNum)
-    guideLabel(m.grid, number, 0, y, 80, m.height, tvmFont("medium", 38), tvmMuted())
-    guideLogo(m.grid, asText(aaGet(channel, "logo", "")), 84, y + 36, 92, 54)
-    name = guideLabel(m.grid, guideChannelName(channel), 192, y, 276, m.height, tvmFont("semibold", tvmTypeSize(28)), tvmText())
+    plate = CreateObject("roSGNode", "Poster")
+    plate.uri = "pkg:/images/glass/tab-fill.9.png"
+    plate.blendColor = "0x12141AFF"
+    plate.translation = [72, y + 2] : plate.width = 436 : plate.height = m.height - 4
+    m.grid.appendChild(plate)
+    guideLabel(m.grid, asText(rawNum), 96, y, 66, m.height, tvmFont("regular", tvmExactSize(28)), tvmMuted())
+    guideLogo(m.grid, asText(aaGet(channel, "logo", "")), 160, y + 28, 86, 72)
+    name = guideLabel(m.grid, guideChannelName(channel), 266, y, 232, m.height, tvmFont("bold", tvmExactSize(30)), tvmText())
     name.wrap = true : name.maxLines = 2
-    guideRect(m.grid, 0, y + m.height - 3, 468, 2, "0xFFFFFF18")
     blocks = guideProgrammes(channel)
     selected = invalid
     if i = m.row then selected = guideFocused(blocks)
@@ -277,47 +305,65 @@ sub paintGuide()
     end if
   end for
   if m.now >= m.left and m.now < m.left + m.window
-    x = m.x + positionX(m.now)
-    guideRect(m.marker, x, 396, 4, 32 + (last - m.first + 1) * m.height, "0xE5484DFF")
+    mx = m.x + positionX(m.now)
+    bottom = 252 + (last - m.first + 1) * m.height
+    guideRect(m.marker, mx - 2, 240, 4, bottom - 240, "0xE5484DFF")
     dot = CreateObject("roSGNode", "Poster")
     dot.uri = "pkg:/images/glass/dot.png" : dot.blendColor = "0xE5484DFF"
-    dot.width = 16 : dot.height = 16 : dot.translation = [x - 6, 386]
+    dot.width = 16 : dot.height = 16 : dot.translation = [mx - 8, 232]
     m.marker.appendChild(dot)
   end if
 end sub
 
+' "Today", or the weekday and date of the day being shown, as the Windows toolbar words it.
+function guideDayLabel() as String
+  if m.day = 0 then return "Today"
+  dt = CreateObject("roDateTime")
+  dt.FromSeconds(m.left)
+  dt.ToLocalTime()
+  days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+  months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  return days[dt.GetDayOfWeek()] + " " + dt.GetDayOfMonth().ToStr() + " " + months[dt.GetMonth() - 1]
+end function
+
 sub drawGuideInfo(channel as Object, block as Object)
-  panel = CreateObject("roSGNode", "GlassPanel")
-  panel.shape = "panel"
-  panel.tintColor = "0x12141AE8"
-  panel.width = 3616 : panel.height = 360
+  panel = CreateObject("roSGNode", "Poster")
+  panel.uri = "pkg:/images/glass/panel-fill.9.png"
+  panel.blendColor = "0x12141AFF"
+  panel.translation = [72, 1860] : panel.width = 3696 : panel.height = 252
   m.info.appendChild(panel)
   logoUri = asText(aaGet(channel, "logo", ""))
-  textX = 56
+  textX = 104
   if logoUri <> ""
-    guideLogo(m.info, logoUri, 44, 96, 260, 156)
-    textX = 340
+    guideLogo(m.info, logoUri, 104, 1896, 208, 180)
+    textX = 344
   end if
-  guideLabel(m.info, block.title, textX, 40, 2600, 84, tvmFont("bold", 56), tvmText())
-  airingNow = (m.now >= block.from and m.now < block.until and block.meta <> invalid)
+  title = block.title
+  if title = "" then title = guideChannelName(channel)
+  guideLabel(m.info, title, textX, 1870, 2800, 68, tvmFont("bold", tvmExactSize(48)), tvmText())
+  airingNow = (m.now >= block.from and m.now < block.until and block.DoesExist("meta"))
   rangeX = textX
   if airingNow
     nowBg = CreateObject("roSGNode", "Poster")
     nowBg.uri = "pkg:/images/glass/chip-fill.9.png" : nowBg.blendColor = "0xE5484DFF"
-    nowBg.width = 88 : nowBg.height = 38 : nowBg.translation = [textX, 140]
+    nowBg.width = 80 : nowBg.height = 40 : nowBg.translation = [textX, 1956]
     m.info.appendChild(nowBg)
-    nowLbl = guideLabel(m.info, "NOW", textX, 140, 88, 38, tvmFont("bold", 22), "0xFFFFFFFF")
+    nowLbl = guideLabel(m.info, "NOW", textX, 1956, 80, 40, tvmFont("bold", tvmExactSize(22)), "0xFFFFFFFF")
     nowLbl.horizAlign = "center"
-    rangeX = textX + 108
+    rangeX = textX + 104
   end if
   range = clockText(block.from) + " – " + clockText(block.until)
   category = asText(aaGet(block.meta, "category", ""))
   if category <> "" then range = range + "  ·  " + category
-  guideLabel(m.info, range, rangeX, 130, 2250, 56, tvmFont("medium", 30), tvmMuted())
-  desc = asText(aaGet(block.meta, "description", guideChannelName(channel)))
-  description = guideLabel(m.info, desc, textX, 198, 2600, 128, tvmFont("regular", 28), tvmMuted())
-  description.wrap = true : description.maxLines = 2
-  guideButton(m.info, 3290, 138, 260, "Watch", m.zone = "info", true)
+  if not block.DoesExist("meta") then range = "No guide information"
+  guideLabel(m.info, range, rangeX, 1952, 2600, 48, tvmFont("bold", tvmExactSize(28)), tvmMuted())
+  if block.DoesExist("meta")
+    desc = asText(aaGet(block.meta, "description", ""))
+    description = guideLabel(m.info, desc, textX, 2014, 3000, 84, tvmFont("regular", tvmExactSize(30)), tvmText())
+    description.vertAlign = "top"
+    description.wrap = true : description.maxLines = 2
+  end if
+  guideButton(m.info, 3510, 2016, 258, "Watch", m.zone = "info", true)
 end sub
 
 sub guideEmit(kind as String, data = {} as Object)
@@ -332,9 +378,11 @@ sub watchChannel(channel as Object)
 end sub
 
 sub guideDay(delta as Integer)
-  m.day = m.day + delta
-  if m.day > 1 then m.day = -1
-  if m.day < -1 then m.day = 1
+  guideDayTo(m.day + delta)
+end sub
+
+sub guideDayTo(day as Integer)
+  m.day = guideClamp(day, -1, 1)
   m.start = m.now - (m.now mod 1800) + m.day * 86400 - 10800
   m.end = m.start + 86400 : m.left = m.start + 10800 : m.anchor = m.left
   guideEmit("guideWindow", { start: iso(m.start) })
@@ -388,25 +436,28 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   end if
   intent = intentFromKey(key)
   if intent = "back" then return false
-  if m.zone = "nav"
-    if intent = "left" or intent = "right" then m.navCol = navStep(m.navCol, intent, tvmNavSpec().Count() + 1)
-    if intent = "down" then m.zone = "tools"
-    if intent = "select"
-      if m.navCol >= tvmNavSpec().Count() then guideEmit("you") else guideEmit("nav", { id: tvmNavSpec()[m.navCol].id })
-    end if
+  if m.zone = "back"
+    if intent = "right" then m.zone = "tools"
+    if intent = "down" then m.zone = "grid"
+    if intent = "select" then guideEmit("channels")
   else if m.zone = "tools"
-    if intent = "up" then m.zone = "nav"
+    if intent = "up" then m.zone = "back"
     if intent = "down" then m.zone = "grid"
     delta = 0
     if intent = "left" then delta = -1
     if intent = "right" then delta = 1
-    m.tool = guideClamp(m.tool + delta, 0, 4)
+    if intent = "left" and m.tool = 0
+      m.zone = "back"
+    else
+      m.tool = guideClamp(m.tool + delta, 0, 5)
+    end if
     if intent = "select"
-      if m.tool = 0 then guideDay(1)
-      if m.tool = 1 then m.group = (m.group + 1) mod (m.groups.Count() + 2) : onFilter()
-      if m.tool = 2 then guideEmit("guideSearch")
-      if m.tool = 3 then guideEmit("channels")
-      if m.tool = 4 then guideEmit("playlist")
+      if m.tool = 0 then guideDay(-1)
+      if m.tool = 1 then guideDayTo(0)
+      if m.tool = 2 then guideDay(1)
+      if m.tool = 3 then m.group = (m.group + 1) mod (m.groups.Count() + 2) : onFilter()
+      if m.tool = 4 then guideEmit("guideSearch")
+      if m.tool = 5 then guideEmit("channels")
     end if
   else if m.zone = "info" and m.rows.Count() > 0
     if intent = "up" then m.zone = "grid"
@@ -428,7 +479,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if intent = "left" then guideHorizontal(-1)
     if intent = "right" then guideHorizontal(1)
     if (intent = "select" or intent = "play") and m.row < m.rows.Count() then watchChannel(m.rows[m.row])
-    if intent = "previous" then m.day = -1 : guideDay(1)
+    if intent = "previous" then guideDayTo(0)
   end if
   paintGuide()
   return true

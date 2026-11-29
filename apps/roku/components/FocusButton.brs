@@ -307,8 +307,26 @@ end sub
 '   accent    solid light fill with ink text (the primary Play pill)
 ' Reduce Motion keeps the ring and tint but drops scale, lift and animation.
 ' ---------------------------------------------------------------------------
+' The width of the label in canvas units, measured with the font it is drawn in.
+function pillLabelWidth(size as Integer) as Integer
+  if m.measure = invalid then m.measure = CreateObject("roSGNode", "Label")
+  m.measure.font = tvmFont("semibold", size)
+  m.measure.text = m.top.label
+  rect = m.measure.boundingRect()
+  w = 0
+  if rect <> invalid then w = Int(rect.width)
+  if w <= 0 then w = Int(Len(m.top.label) * size * 0.56)
+  return w
+end function
+
 function glassPillWidth() as Integer
   if m.top.pillWidth > 0 then return m.top.pillWidth
+  if m.top.fontSize > 0
+    ' Windows: 22 px of padding either side of a bare label; 29 px either side of a glyph, 9 px glyph, 11 px gap.
+    textW = pillLabelWidth(m.top.fontSize)
+    if m.top.iconUri <> invalid and m.top.iconUri <> "" then return textW + 154
+    return textW + 88
+  end if
   size = tvmTypeSize(32)
   w = Int(Len(m.top.label) * size * 0.56) + 92
   if m.top.iconUri <> invalid and m.top.iconUri <> "" then w = w + 38
@@ -337,7 +355,13 @@ sub layoutGlassPill()
   m.pillGlass.height = h
   m.pillGlyph.width = 28
   m.pillGlyph.height = 28
-  m.pillText.font = tvmFont("semibold", tvmTypeSize(32))
+  if m.top.fontSize > 0
+    m.pillGlyph.width = 44
+    m.pillGlyph.height = 44
+    m.pillText.font = tvmFont("semibold", m.top.fontSize)
+  else
+    m.pillText.font = tvmFont("semibold", tvmTypeSize(32))
+  end if
   m.pillText.width = w
   m.pillText.height = h
   m.pillText.translation = [0, 0]
@@ -364,6 +388,7 @@ sub paintGlassPill()
   m.pillGlass.active = m.top.active
   m.pillGlass.selected = m.top.active and not focused
   m.pillGlass.tintColor = ""
+  if m.top.plateTint <> "" and not focused then m.pillGlass.tintColor = m.top.plateTint
   if m.top.active = true and not accent then m.pillGlass.tintColor = "0xF5F7FAFF"
   if pressed then m.pillGlass.tintColor = tvmGlassTintPressed()
   m.pillText.color = tvmText()
@@ -391,7 +416,15 @@ sub paintGlassPill()
   m.pillGlyph.visible = (uri <> "")
   if uri <> "" then m.pillGlyph.uri = uri
   m.pillGlyph.blendColor = m.pillText.color
-  if uri <> ""
+  if uri <> "" and m.top.fontSize > 0
+    textW = pillLabelWidth(m.top.fontSize)
+    ' The triangle is 20 units wide inside its 44 unit box, starting 12 units in.
+    startX = Int((w - (20 + 22 + textW)) / 2)
+    m.pillGlyph.translation = [startX - 12, Int((h - 44) / 2)]
+    m.pillText.horizAlign = "left"
+    m.pillText.width = w - startX - 42
+    m.pillText.translation = [startX + 42, 0]
+  else if uri <> ""
     textW = Int(Len(m.top.label) * tvmTypeSize(32) * 0.54)
     blockW = 28 + 12 + textW
     startX = Int((w - blockW) / 2)

@@ -47,18 +47,20 @@ sub init()
   m.cc = m.top.findNode("cc")
   m.chromeFade = m.top.findNode("chromeFade")
   m.chromeFadeInterp = m.top.findNode("chromeFadeInterp")
-  m.heading.font = tvmFont("bold", tvmTypeSize(44))
+  m.heading.font = tvmFont("bold", tvmExactSize(34))
+  m.subline = m.top.findNode("subline")
+  if m.subline <> invalid then m.subline.font = tvmFont("medium", tvmExactSize(24))
   m.heading.color = tvmText()
   if m.kicker <> invalid
-    m.kicker.font = tvmFont("bold", tvmTypeSize(22))
-    m.kicker.color = "0xFFFFFF99"
+    m.kicker.font = tvmFont("bold", tvmExactSize(20))
+    m.kicker.color = "0x6FA8FFFF"
   end if
   if m.titleRule <> invalid then m.titleRule.color = "0xFFFFFF99"
   if m.lockup <> invalid then m.lockup.kind = "wordmark"
   m.timeDur = m.top.findNode("timeDur")
-  m.time.font = tvmFont("medium", tvmTypeSize(28))
+  m.time.font = tvmFont("bold", tvmExactSize(26))
   m.time.color = tvmText()
-  if m.timeDur <> invalid then m.timeDur.font = tvmFont("medium", tvmTypeSize(28))
+  if m.timeDur <> invalid then m.timeDur.font = tvmFont("bold", tvmExactSize(26))
   m.status.font = tvmFontBody()
   if m.barTrack <> invalid then m.barTrack.blendColor = "0xFFFFFF38"
   if m.barFill <> invalid then m.barFill.blendColor = "0x4B7BFFFF"
@@ -397,10 +399,9 @@ end sub
 
 sub syncSkipRecapPosition()
   if m.skipRecap = invalid then return
-  sx = 3728 - m.skipRecap.width
+  sx = 3760 - m.skipRecap.width
   if sx < 2400 then sx = 2400
-  sy = 1690
-  if m.upCard <> invalid and m.upCard.visible = true then sy = 1424
+  sy = 1500
   m.skipRecap.translation = [sx, sy]
 end sub
 
@@ -434,9 +435,37 @@ sub paintBar()
   ratio = m.position / dur
   if ratio < 0 then ratio = 0
   if ratio > 1 then ratio = 1
-  if m.barFill <> invalid then m.barFill.width = Int(3200 * ratio)
+  if m.barFill <> invalid then m.barFill.width = Int(3410 * ratio)
   if m.time <> invalid then m.time.text = formatTime(m.position)
   if m.timeDur <> invalid then m.timeDur.text = formatTime(m.duration)
+  paintSubline()
+end sub
+
+' The line under the title, as Windows words it: S1 · E2 · Episode title · 32:40 left.
+sub paintSubline()
+  if m.subline = invalid then return
+  bits = []
+  item = m.top.mediaItem
+  if item <> invalid and GetInterface(item, "ifAssociativeArray") <> invalid
+    season = aaGet(item, "season", invalid)
+    episode = aaGet(item, "episode", invalid)
+    if season <> invalid and episode <> invalid and season > 0 and episode > 0
+      bits.Push("S" + StrI(season).Trim() + " · E" + StrI(episode).Trim())
+      epName = asText(aaGet(item, "episodeName", ""))
+      if epName <> "" then bits.Push(epName)
+    end if
+  end if
+  if m.duration > 0 and m.position >= 0 and LCase(asText(m.top.mediaKind)) <> "live"
+    left = m.duration - m.position
+    if left < 0 then left = 0
+    bits.Push(formatTime(left) + " left")
+  end if
+  text = ""
+  for i = 0 to bits.Count() - 1
+    if i > 0 then text = text + "  ·  "
+    text = text + bits[i]
+  end for
+  m.subline.text = text
 end sub
 
 function formatTime(value as Float) as String

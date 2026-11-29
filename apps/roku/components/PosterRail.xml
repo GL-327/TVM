@@ -19,10 +19,10 @@
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="PosterRail.brs" />
   <children>
-    <Label id="heading" translation="[112, 0]" width="3200" color="0xF5F7FAFF" />
-    <Group id="track" translation="[112, 84]" />
+    <Label id="heading" translation="[80, 0]" width="3200" height="60" vertAlign="center" color="0xF5F7FAFF" />
+    <Group id="track" translation="[112, 128]" />
     <Animation id="slideAnim" duration="0.22" easeFunction="outCubic" optional="true">
-      <Vector2DFieldInterpolator id="slideInterp" key="[0.0, 1.0]" keyValue="[[112.0, 84.0], [112.0, 84.0]]" fieldToInterp="track.translation" />
+      <Vector2DFieldInterpolator id="slideInterp" key="[0.0, 1.0]" keyValue="[[112.0, 128.0], [112.0, 128.0]]" fieldToInterp="track.translation" />
     </Animation>
   </children>
 </component>

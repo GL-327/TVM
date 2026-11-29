@@ -18,28 +18,28 @@
     <NavStrip id="nav" activeId="search" />
     <Group id="searchBar" translation="[112, 224]">
       <GlassPanel id="pillRing" shape="tab" width="2860" height="120" tintColor="0x12141AD8" visible="false" />
-      <Poster id="pillIcon" uri="pkg:/images/icons/search.png" width="52" height="52" translation="[20, 34]" loadDisplayMode="scaleToFit" blendColor="0x717986FF" />
-      <Label id="queryLabel" translation="[96, 4]" width="2740" height="108" vertAlign="center" color="0xF5F7FAFF" />
-      <FocusButton id="kbBtn" translation="[2920, 20]" />
-      <FocusButton id="clearBtn" translation="[3160, 20]" />
-      <FocusButton id="close" translation="[3380, 20]" />
-      <Rectangle id="hairline" width="3616" height="2" translation="[0, 124]" color="0xFFFFFF22" />
+      <Poster id="pillIcon" uri="pkg:/images/icons/search.png" width="112" height="112" translation="[-16, 52]" loadDisplayMode="scaleToFit" blendColor="0x8A93A0FF" />
+      <Label id="queryLabel" translation="[124, 54]" width="2900" height="108" vertAlign="center" color="0xF5F7FAFF" />
+      <FocusButton id="kbBtn" translation="[2920, 72]" />
+      <FocusButton id="clearBtn" translation="[3160, 72]" />
+      <FocusButton id="close" translation="[3380, 72]" />
+      <Rectangle id="hairline" width="3616" height="2" translation="[0, 210]" color="0xFFFFFF22" />
     </Group>
-    <Label id="lede" translation="[112, 372]" width="3040" height="44" color="0x717986FF" />
-    <Label id="topSectionLbl" text="Top Result" translation="[112, 438]" width="800" height="54" color="0xF5F7FAFF" visible="false" />
-    <Group id="topCard" translation="[112, 502]" visible="false">
-      <GlassPanel id="topGlass" shape="card" width="960" height="540" tintColor="0x12141AD8" />
-      <Poster id="topRing" uri="pkg:/images/glass/focus-ring.9.png" width="992" height="572" translation="[-16, -16]" visible="false" />
-      <MaskGroup id="topMask" translation="[0, 0]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[480, 270]">
-        <Poster id="topPoster" width="960" height="540" loadWidth="400" loadHeight="225" loadDisplayMode="scaleToZoom" />
-        <Poster id="topScrim" width="960" height="280" translation="[0, 260]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
+    <Label id="lede" translation="[112, 500]" width="3040" height="44" vertAlign="center" color="0x8A93A0FF" />
+    <Label id="topSectionLbl" text="Top Result" translation="[80, 575]" width="800" height="54" vertAlign="center" color="0xF5F7FAFF" visible="false" />
+    <Group id="topCard" translation="[84, 656]" visible="false">
+      <GlassPanel id="topGlass" shape="card" width="1020" height="574" tintColor="0x12141AD8" />
+      <Poster id="topRing" uri="pkg:/images/glass/focus-ring.9.png" width="1040" height="594" translation="[-10, -10]" visible="false" />
+      <MaskGroup id="topMask" translation="[0, 0]" maskUri="pkg:/images/glass/mask-wide.png" maskSize="[510, 287]">
+        <Poster id="topPoster" width="1020" height="574" loadWidth="640" loadHeight="360" loadDisplayMode="scaleToZoom" />
+        <Poster id="topScrim" width="1020" height="300" translation="[0, 274]" uri="pkg:/images/chrome/hero-vignette-bottom.png" />
       </MaskGroup>
-      <Label id="topKicker" text="TOP RESULT" translation="[36, 360]" width="400" height="36" color="0x5B92FFFF" visible="false" />
-      <Label id="topTitle" translation="[36, 404]" width="888" height="60" color="0xF5F7FAFF" maxLines="1" />
-      <Label id="topMeta" translation="[36, 466]" width="888" height="44" color="0xA9B0BCFF" maxLines="1" />
-      <Label id="topSynopsis" translation="[36, 466]" width="888" height="44" wrap="true" maxLines="1" color="0x717986FF" visible="false" />
+      <Label id="topKicker" text="TOP RESULT" translation="[42, 360]" width="400" height="36" color="0x5B92FFFF" visible="false" />
+      <Label id="topTitle" translation="[42, 436]" width="940" height="60" vertAlign="center" color="0xF5F7FAFF" maxLines="1" />
+      <Label id="topMeta" translation="[42, 500]" width="940" height="44" vertAlign="center" color="0xE6E9EEFF" maxLines="1" />
+      <Label id="topSynopsis" translation="[42, 500]" width="940" height="44" wrap="true" maxLines="1" color="0x717986FF" visible="false" />
     </Group>
-    <Group id="keys" translation="[112, 480]" />
-    <PosterRail id="rail" translation="[0, 1084]" alwaysCaption="true" />
+    <Group id="keys" translation="[112, 600]" />
+    <PosterRail id="rail" translation="[0, 1342]" alwaysCaption="true" />
   </children>
 </component>

@@ -18,27 +18,47 @@ sub init()
   m.greeting = m.top.findNode("greeting")
   m.prompt = m.top.findNode("prompt")
   m.caption = m.top.findNode("caption")
+  m.capKicker = m.top.findNode("capKicker")
   m.browseBtn = m.top.findNode("browseBtn")
-  m.searchBtn = m.top.findNode("searchBtn")
-  m.greeting.font = tvmFont("bold", tvmTypeSize(116))
-  m.prompt.font = tvmFont("medium", tvmTypeSize(44))
+  ' Windows Hub: greeting 36 px bold, prompt 17 px, caption 11 px over 19 px bold.
+  m.greeting.font = tvmFont("bold", 72)
+  m.prompt.font = tvmFont("regular", 34)
   m.prompt.text = "What are you in the mood for?"
-  m.caption.font = tvmFontMeta()
+  m.caption.font = tvmFont("bold", 38)
+  m.capKicker.font = tvmFont("semibold", 22)
+  m.capKicker.text = ""
   m.browseBtn.variant = "glassPill"
-  m.browseBtn.pillWidth = 0
-  m.browseBtn.pillHeight = 112
+  m.browseBtn.pillShape = "tab"
+  m.browseBtn.pillWidth = 316
+  m.browseBtn.pillHeight = 92
+  m.browseBtn.fontSize = 28
   m.browseBtn.accent = true
   m.browseBtn.accentColor = "0x2F6BFFF2"
-  m.browseBtn.iconUri = "pkg:/images/icons/play.png"
   m.browseBtn.label = "Browse Home"
   m.browseBtn.itemId = "start-browse"
-  m.searchBtn.variant = "glassPill"
-  m.searchBtn.pillWidth = 0
-  m.searchBtn.pillHeight = 112
-  m.searchBtn.iconUri = "pkg:/images/icons/search.png"
-  m.searchBtn.label = "Search"
-  m.searchBtn.itemId = "start-search"
-  m.searchBtn.translation = [m.browseBtn.width + 24, 290]
+  ' The four shortcut tiles under the hero card, as on the Windows Hub.
+  m.shortcutSpecs = [
+    { id: "movies", label: "Movies", icon: "pkg:/images/icons/play.png" }
+    { id: "series", label: "Series", icon: "pkg:/images/icons/watchlist.png" }
+    { id: "live", label: "Live TV", icon: "pkg:/images/icons/live.png" }
+    { id: "search", label: "Search", icon: "pkg:/images/icons/search.png" }
+  ]
+  m.shortcuts = []
+  i = 0
+  while i < m.shortcutSpecs.Count()
+    tile = m.top.findNode("shortcut" + StrI(i).Trim())
+    tile.variant = "glassPill"
+    tile.pillShape = "tab"
+    tile.pillWidth = 900
+    tile.pillHeight = 104
+    tile.fontSize = 28
+    tile.plateTint = "0x1B2338A0"
+    tile.iconUri = m.shortcutSpecs[i].icon
+    tile.label = m.shortcutSpecs[i].label
+    tile.itemId = "start-" + m.shortcutSpecs[i].id
+    m.shortcuts.Push(tile)
+    i = i + 1
+  end while
   m.heroArt.observeField("loadStatus", "onHeroLoad")
   m.top.observeField("visible", "onVisible")
   m.zone = "hero"
@@ -51,7 +71,8 @@ sub init()
   m.watching = []
   m.channels = []
   m.apps = tvmAppList()
-  m.rowsY = 936
+  m.rowsY = 980
+  m.shortCol = 0
   m.heroUri = ""
   m.nav.activeId = "home"
   onGreeting()
@@ -82,9 +103,11 @@ sub onPayload()
   caption = ""
   if hero <> invalid
     uri = preferHeroUri(hero)
-    caption = "On Home  -  " + asText(aaGet(hero, "title", ""))
+    caption = asText(aaGet(hero, "title", ""))
   end if
   m.caption.text = caption
+  m.capKicker.text = ""
+  if caption <> "" then m.capKicker.text = "On Home"
   if uri <> m.heroUri
     m.heroUri = uri
     m.heroArt.opacity = 0
@@ -97,7 +120,7 @@ end sub
 sub onHeroLoad()
   if m.heroArt.loadStatus <> "ready" then return
   if m.heroFade = invalid or tvmReduceMotion()
-    m.heroArt.opacity = 1
+    m.heroArt.opacity = 0.8
   else
     m.heroFade.control = "stop"
     m.heroFade.control = "start"
@@ -112,7 +135,8 @@ end sub
 
 function rowHeightFor(id as String) as Integer
   if id = "continue" then return railRowHeight("landscape")
-  return 560
+  ' Heading, 41 px to the tile, the tile and its caption.
+  return 540
 end function
 
 sub rebuildRows()
@@ -124,7 +148,7 @@ sub rebuildRows()
   ids = startRowIds(m.watching.Count() > 0, m.channels.Count() > 0)
   y = 0
   for each id in ids
-    row = { id: id, y: y, first: -1, tiles: [], count: 0, pitch: 640 }
+    row = { id: id, y: y, first: -1, tiles: [], count: 0, pitch: 512 }
     group = CreateObject("roSGNode", "Group")
     group.translation = [0, y]
     if id = "continue"
@@ -138,21 +162,22 @@ sub rebuildRows()
       row.count = m.watching.Count()
     else
       heading = CreateObject("roSGNode", "Label")
-      heading.font = tvmFont("semibold", tvmTypeSize(44))
+      heading.font = tvmFont("bold", 48)
       heading.color = tvmText()
-      heading.translation = [112, 0]
+      heading.translation = [80, 0]
       heading.width = 3200
+      heading.height = 60
+      heading.vertAlign = "center"
       if id = "apps"
         heading.text = "Apps & services"
         row.count = m.apps.Count()
       else
         heading.text = "Free live TV"
         row.count = m.channels.Count()
-        row.pitch = 512
       end if
       group.appendChild(heading)
       track = CreateObject("roSGNode", "Group")
-      track.translation = [112, 84]
+      track.translation = [112, 112]
       group.appendChild(track)
       row.track = track
     end if
@@ -179,7 +204,6 @@ end sub
 ' Tiles of the apps and live rows: build the visible window around the focused column.
 sub paintTiles(row as Object, focusCol as Integer)
   visible = 7
-  if row.id = "apps" then visible = 5
   first = row.first
   if first < 0 then first = 0
   if focusCol >= 0
@@ -198,7 +222,9 @@ sub paintTiles(row as Object, focusCol as Integer)
         tile = CreateObject("roSGNode", "AppTile")
         tile.appId = m.apps[i].id
         tile.locked = tvmAppIsLocked(m.apps[i].id, true)
-        tile.scale = [2.0, 2.0]
+        ' Windows draws these 240 x 135 px; the tile art is 284 x 155 units.
+        tile.baseScale = 1.69
+        tile.scale = [1.69, 1.742]
       else
         tile = CreateObject("roSGNode", "ChannelTile")
         tile.item = m.channels[i]
@@ -208,6 +234,18 @@ sub paintTiles(row as Object, focusCol as Integer)
       tile.translation = [(i - first) * row.pitch, 0]
       row.track.appendChild(tile)
       row.tiles.Push(tile)
+      if row.id = "apps"
+        name = CreateObject("roSGNode", "Label")
+        name.font = tvmFont("regular", 34)
+        name.color = tvmMuted()
+        name.text = m.apps[i].name
+        if m.apps[i].id = "tvm-stream" then name.text = "Personal library"
+        name.width = 480
+        name.height = 40
+        name.vertAlign = "center"
+        name.translation = [(i - first) * row.pitch, 270 + 32]
+        row.track.appendChild(name)
+      end if
       i = i + 1
     end while
   end if
@@ -221,8 +259,12 @@ end sub
 sub paintFocus()
   m.nav.hasBarFocus = (m.zone = "nav")
   m.nav.focusCol = m.navCol
-  m.browseBtn.hasFocusStyle = (m.zone = "hero" and m.heroCol = 0)
-  m.searchBtn.hasFocusStyle = (m.zone = "hero" and m.heroCol = 1)
+  m.browseBtn.hasFocusStyle = (m.zone = "hero")
+  i = 0
+  while i < m.shortcuts.Count()
+    m.shortcuts[i].hasFocusStyle = (m.zone = "short" and m.shortCol = i)
+    i = i + 1
+  end while
   inRows = (m.zone = "rows" and m.rows.Count() > 0)
   r = 0
   while r < m.rows.Count()
@@ -239,9 +281,9 @@ sub paintFocus()
   m.heroCopy.visible = not inRows
   m.railScrim.visible = inRows
   if inRows
-    slideRows(840 - m.rows[m.row].y)
+    slideRows(194 - m.rows[m.row].y)
   else
-    slideRows(936)
+    slideRows(980)
   end if
 end sub
 
@@ -296,10 +338,16 @@ sub moveFocus(intent as String)
       m.zone = "hero"
     end if
   else if m.zone = "hero"
-    if intent = "left" or intent = "right"
-      m.heroCol = navStep(m.heroCol, intent, 2)
-    else if intent = "up"
+    if intent = "up"
       m.zone = "nav"
+    else if intent = "down"
+      m.zone = "short"
+    end if
+  else if m.zone = "short"
+    if intent = "left" or intent = "right"
+      m.shortCol = navStep(m.shortCol, intent, m.shortcuts.Count())
+    else if intent = "up"
+      m.zone = "hero"
     else if intent = "down" and m.rows.Count() > 0
       m.zone = "rows"
       m.row = 0
@@ -313,7 +361,7 @@ sub moveFocus(intent as String)
         m.row = m.row - 1
         clampCol()
       else
-        m.zone = "hero"
+        m.zone = "short"
       end if
     else if intent = "down" and m.row < m.rows.Count() - 1
       m.row = m.row + 1
@@ -334,8 +382,12 @@ sub activate()
     return
   end if
   if m.zone = "hero"
-    if m.heroCol = 0 then emit("browse", invalid)
-    if m.heroCol = 1 then emit("search", invalid)
+    emit("browse", invalid)
+    return
+  end if
+  if m.zone = "short"
+    spec = m.shortcutSpecs[m.shortCol]
+    if spec.id = "search" then emit("search", invalid) else emit("nav", { id: spec.id })
     return
   end if
   if m.rows.Count() = 0 then return

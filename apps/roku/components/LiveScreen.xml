@@ -12,20 +12,21 @@
   <script type="text/brightscript" uri="pkg:/source/media.brs" />
   <script type="text/brightscript" uri="pkg:/source/tokens.brs" />
   <script type="text/brightscript" uri="pkg:/source/fonts.brs" />
+  <script type="text/brightscript" uri="pkg:/source/screenFonts.brs" />
   <script type="text/brightscript" uri="pkg:/source/focus.brs" />
   <script type="text/brightscript" uri="LiveScreen.brs" />
   <children>
     <Rectangle width="3840" height="2160" color="0x07080BFF" />
     <Group id="channelList" visible="true">
       <NavStrip id="ribbon" activeId="live" />
-      <Label id="kicker" translation="[112, 212]" color="0x717986FF" text="CHANNELS" />
-      <Label id="heading" translation="[112, 244]" color="0xF5F7FAFF" text="Live TV" />
+      <Label id="kicker" translation="[112, 198]" width="1200" height="40" vertAlign="center" color="0x717986FF" text="CHANNELS" />
+      <Label id="heading" translation="[112, 232]" width="1800" height="100" vertAlign="center" color="0xF5F7FAFF" text="Live TV" />
       <Group id="capsuleBar" translation="[112, 344]">
-        <GlassPanel id="actionCapsule" shape="pill" tintColor="0x12151CA8" width="820" height="88" />
-        <Group id="actionItems" translation="[8, 8]" />
+        <GlassPanel id="actionCapsule" shape="pill" tintColor="0x12151CA8" width="820" height="100" />
+        <Group id="actionItems" translation="[10, 10]" />
       </Group>
-      <Label id="lede" translation="[112, 452]" width="3000" color="0xA9B0BCFF" text="" />
-      <Group id="grid" translation="[112, 520]" />
+      <Label id="lede" translation="[112, 474]" width="3000" height="40" vertAlign="center" color="0xA9B0BCFF" text="" />
+      <Group id="grid" translation="[112, 544]" />
       <EmptyState id="empty" translation="[0, 520]" />
       <ErrorState id="error" translation="[0, 520]" />
       <Label id="loading" translation="[112, 520]" color="0xA9B0BCFF" text="Loading..." />

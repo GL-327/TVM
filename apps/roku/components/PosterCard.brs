@@ -14,6 +14,8 @@ sub init()
   m.fallbackTitle = m.top.findNode("fallbackTitle")
   m.fallbackTitle.font = tvmFontSecondary()
   m.caption = m.top.findNode("caption")
+  m.captionSub = m.top.findNode("captionSub")
+  m.captionSub.font = tvmFont("regular", 28)
   m.progressTrack = m.top.findNode("progressTrack")
   m.progressFill = m.top.findNode("progressFill")
   m.badgeBg = m.top.findNode("badgeBg")
@@ -24,8 +26,8 @@ sub init()
   m.liftInterp = m.top.findNode("liftInterp")
   m.opacityInterp = m.top.findNode("opacityInterp")
   m.maskInterp = m.top.findNode("maskInterp")
-  m.caption.font = tvmFont("medium", tvmTypeSize(32))
-  if m.innerTitle <> invalid then m.innerTitle.font = tvmFont("semibold", tvmTypeSize(34))
+  m.caption.font = tvmFont("regular", 34)
+  if m.innerTitle <> invalid then m.innerTitle.font = tvmFont("semibold", 34)
   if m.badgeText <> invalid then m.badgeText.font = tvmFont("semibold", 24)
   if m.global <> invalid and m.global.hasField("posterTitles") then m.global.observeField("posterTitles", "onFocusStyle")
   if m.global <> invalid and m.global.hasField("rokuPrefs") then m.global.observeField("rokuPrefs", "onItem")
@@ -100,7 +102,10 @@ sub applyLayout()
   m.caption.height = 60
   m.caption.wrap = true
   m.caption.maxLines = 2
-  m.caption.translation = [0, h + 14]
+  m.caption.translation = [0, h + 36]
+  m.captionSub.width = w
+  m.captionSub.height = 44
+  m.captionSub.translation = [0, h + 80]
 end sub
 
 sub onItem()
@@ -127,6 +132,7 @@ sub onItem()
     end if
   end if
   m.caption.text = title
+  m.captionSub.text = asText(aaGet(item, "year", ""))
   m.fallbackTitle.text = title
   if spoilerHidden then m.fallbackTitle.text = "S" + asText(season) + " E" + asText(ep) + Chr(10) + "Spoiler hidden"
   m.fallbackTitle.visible = true
@@ -240,9 +246,11 @@ sub onFocusStyle()
   m.caption.visible = (not m.landscape) and (focused or m.top.alwaysCaption = true or posterTitlesOn())
   m.caption.color = tvmMuted()
   if focused then m.caption.color = tvmText()
-  m.caption.wrap = focused
+  ' A caption that is always shown (Search) keeps one line, with the year under it, as on Windows.
+  m.captionSub.visible = m.caption.visible and (m.top.alwaysCaption = true) and m.captionSub.text <> ""
+  m.caption.wrap = focused and m.top.alwaysCaption <> true
   m.caption.maxLines = 1
-  if focused then m.caption.maxLines = 2
+  if focused and m.top.alwaysCaption <> true then m.caption.maxLines = 2
   if focused
     if not tvmReduceMotion()
       toScale = [tvmPosterFocusScale(), tvmPosterFocusScale()]

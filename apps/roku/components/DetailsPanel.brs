@@ -28,14 +28,16 @@ sub init()
   m.save = m.top.findNode("save")
   m.picker = m.top.findNode("picker")
   m.seasonMenu = m.top.findNode("seasonMenu")
-  m.kicker.font = tvmFont("bold", tvmTypeSize(22))
-  m.title.font = tvmFont("bold", tvmTypeSize(92))
-  if m.imdbTag <> invalid then m.imdbTag.font = tvmFont("bold", tvmTypeSize(24))
-  m.imdb.font = tvmFont("semibold", tvmTypeSize(30))
-  m.meta.font = tvmFont("medium", tvmTypeSize(32))
+  m.kicker.font = tvmFont("bold", tvmExactSize(23))
+  m.title.font = tvmFont("bold", tvmExactSize(96))
+  if m.imdbTag <> invalid then m.imdbTag.font = tvmFont("bold", tvmExactSize(32))
+  m.imdb.font = tvmFont("bold", tvmExactSize(37))
+  m.imdbOf = m.top.findNode("imdbOf")
+  if m.imdbOf <> invalid then m.imdbOf.font = tvmFont("regular", tvmExactSize(26))
+  m.meta.font = tvmFont("medium", tvmExactSize(36))
   qBadge = m.top.findNode("qualityBadge")
-  if qBadge <> invalid then qBadge.font = tvmFont("semibold", tvmTypeSize(24))
-  m.synopsis.font = tvmFont("regular", tvmTypeSize(30))
+  if qBadge <> invalid then qBadge.font = tvmFont("bold", tvmExactSize(24))
+  m.synopsis.font = tvmFont("regular", tvmExactSize(32))
   if m.posterMask <> invalid then m.posterMask.maskSize = [358 * tvmUiScale(), 538 * tvmUiScale()]
   if m.global <> invalid
     if m.global.hasField("rokuPrefs") then m.global.observeField("rokuPrefs", "onPrefsChange")
@@ -46,25 +48,25 @@ sub init()
   m.play.accent = true
   m.play.accentColor = "0x2F6BFFFF"
   m.play.iconUri = "pkg:/images/icons/play.png"
-  m.play.pillWidth = 260
-  m.play.pillHeight = 86
+  m.play.pillWidth = 269
+  m.play.pillHeight = 91
   m.play.label = "Play"
   if m.versionsBtn <> invalid
     m.versionsBtn.variant = "glassPill"
     m.versionsBtn.pillShape = "tab"
-    m.versionsBtn.pillWidth = 0
-    m.versionsBtn.pillHeight = 86
+    m.versionsBtn.pillWidth = 320
+    m.versionsBtn.pillHeight = 91
     m.versionsBtn.label = "Versions"
   end if
   m.imdbBtn.variant = "glassPill"
-  m.imdbBtn.pillShape = "pill"
-  m.imdbBtn.pillWidth = 290
-  m.imdbBtn.pillHeight = 86
+  m.imdbBtn.pillShape = "tab"
+  m.imdbBtn.pillWidth = 320
+  m.imdbBtn.pillHeight = 91
   m.imdbBtn.label = ""
   m.save.variant = "glassPill"
   m.save.pillShape = "tab"
-  m.save.pillWidth = 0
-  m.save.pillHeight = 86
+  m.save.pillWidth = 464
+  m.save.pillHeight = 91
   m.save.label = "Add to My List"
   m.seq = 0
   m.itemId = ""
@@ -86,7 +88,7 @@ sub init()
   m.episodeCards = []
   m.seriesLike = false
   m.watchOn = m.top.findNode("watchOn")
-  m.watchOn.variant = "glassPill" : m.watchOn.pillShape = "tab" : m.watchOn.pillWidth = 0 : m.watchOn.pillHeight = 86 : m.watchOn.label = "Watch on"
+  m.watchOn.variant = "glassPill" : m.watchOn.pillShape = "tab" : m.watchOn.pillWidth = 608 : m.watchOn.pillHeight = 91 : m.watchOn.label = "Watch on"
   m.reviewDelay = m.top.findNode("reviewDelay")
   m.reviewDelay.observeField("fire", "showReviewPreview")
   m.top.findNode("reviewText").font = tvmFont("regular", 44)
@@ -108,13 +110,16 @@ sub buildActions()
   m.actions.Push({ id: "imdb", node: m.imdbBtn })
   m.play.visible = (not m.seriesLike or m.episodes.Count() > 0)
   x = 0
+  shift = detailsBadgeShift()
   for each entry in m.actions
-    entry.node.translation = [x, 268]
+    entry.node.translation = [x, 262 + shift]
     if entry.id = "imdb" and m.imdbOverlay <> invalid
-      m.imdbOverlay.translation = [x + 24, 289]
+      m.imdbOverlay.translation = [x + 21, 282 + shift]
     end if
-    x = x + entry.node.width + 20
+    x = x + entry.node.width + 24
   end for
+  m.synopsis.translation = [0, 385 + shift]
+  m.top.findNode("comingUp").translation = [0, 540 + shift]
   if m.col > m.actions.Count() - 1 then m.col = m.actions.Count() - 1
 end sub
 
@@ -143,7 +148,7 @@ sub clearPicker()
     while m.picker.getChildCount() > 0
       m.picker.removeChildIndex(0)
     end while
-    m.picker.translation = [112, 1320]
+    m.picker.translation = [80, 1370]
   end if
   if m.seasonMenu <> invalid
     while m.seasonMenu.getChildCount() > 0
@@ -181,10 +186,10 @@ sub onItem()
   m.seriesLike = (kind = "series")
   if m.seriesLike
     m.kicker.text = "SERIES"
-    kickerW = 148
+    kickerW = 136
   else
     m.kicker.text = "FILM"
-    kickerW = 120
+    kickerW = 108
   end if
   if m.kickerBg <> invalid then m.kickerBg.width = kickerW
   if m.kickerRim <> invalid then m.kickerRim.width = kickerW
@@ -207,34 +212,25 @@ sub onItem()
   if tvmExtraEnabled("ratings") then score = imdbScoreText(rating)
   m.imdbScore = score
   if score <> ""
-    m.imdb.text = score + " /10"
+    m.imdb.text = score
     if m.imdbOverlay <> invalid then m.imdbOverlay.visible = true
     m.imdbBtn.label = ""
     m.imdbBtn.pillShape = "pill"
-    m.imdbBtn.pillWidth = 290
+    m.imdbBtn.pillWidth = 320
   else
     m.imdb.text = ""
     if m.imdbOverlay <> invalid then m.imdbOverlay.visible = false
     m.imdbBtn.pillShape = "tab"
-    m.imdbBtn.pillWidth = 0
+    m.imdbBtn.pillWidth = 320
     if m.seriesLike then m.imdbBtn.label = "IMDb reviews" else m.imdbBtn.label = "IMDb"
   end if
 
   year = aaGet(item, "year", invalid)
   runtime = asText(aaGet(item, "runtime", ""))
-  bits = []
-  cert = certificateText(rating)
-  if cert <> "" then bits.Push(cert)
-  yearText = asText(year)
-  if yearText <> "" and yearText <> "0" then bits.Push(yearText)
-  if score = "" and rating <> "" then bits.Push(rating)
-  if runtime <> "" then bits.Push(runtime)
-  genres = aaArray(item, "genres")
-  for i = 0 to genres.Count() - 1
-    if i >= 2 then exit for
-    bits.Push(asText(genres[i]))
-  end for
-  m.meta.text = joinBits(bits)
+  m.metaYear = asText(year)
+  m.metaRuntime = runtime
+  m.metaGenres = aaArray(item, "genres")
+  refreshMeta()
   paintQualityBadge(item)
   m.synopsis.text = aaGet(item, "synopsis", "")
   buildActions()
@@ -258,13 +254,15 @@ sub onPrefsChange()
   paintFocus()
 end sub
 
+' Quality chips under the meta line, one per part, as the Windows page draws them.
 sub paintQualityBadge(item as Object)
-  bg = m.top.findNode("qualityBadgeBg")
-  lbl = m.top.findNode("qualityBadge")
-  if bg = invalid or lbl = invalid then return
-  if not tvmExtraEnabled("qualityBadges") or item = invalid
-    bg.visible = false : lbl.visible = false : return
-  end if
+  row = m.top.findNode("badgeRow")
+  if row = invalid then return
+  while row.getChildCount() > 0
+    row.removeChildIndex(0)
+  end while
+  m.badgeShown = false
+  if not tvmExtraEnabled("qualityBadges") or item = invalid then return
   parts = []
   q = aaGet(item, "resolution", aaGet(item, "height", 0))
   if q = 2160
@@ -280,20 +278,31 @@ sub paintQualityBadge(item as Object)
   if hdr = "hdr10+" then parts.Push("HDR10+")
   if hdr = "hdr10" or hdr = "hdr" then parts.Push("HDR10")
   if aaGet(item, "atmos", false) = true then parts.Push("Atmos")
-  badge = parts.Join("  ·  ")
-  if badge = ""
-    bg.visible = false : lbl.visible = false : return
-  end if
-  w = Int(Len(badge) * 24) + 72
-  if w < 180 then w = 180
-  if w > 720 then w = 720
-  metaTextLen = Len(m.meta.text) * 19 + 40
-  bx = metaTextLen
-  if bx > 1850 then bx = 1850
-  bg.width = w : bg.translation = [bx, 196]
-  lbl.width = w - 32 : lbl.translation = [bx + 16, 200]
-  lbl.text = badge
-  bg.visible = true : lbl.visible = true
+  x = 0
+  for each part in parts
+    w = Len(part) * 15 + 34
+    if x + w > 1472 then exit for
+    bg = CreateObject("roSGNode", "Poster")
+    bg.uri = "pkg:/images/glass/chip-fill.9.png"
+    bg.blendColor = "0x232733D8"
+    bg.width = w : bg.height = 45 : bg.translation = [x, 0]
+    row.appendChild(bg)
+    rim = CreateObject("roSGNode", "Poster")
+    rim.uri = "pkg:/images/glass/chip.9.png"
+    rim.blendColor = "0xFFFFFF44"
+    rim.width = w : rim.height = 45 : rim.translation = [x, 0]
+    row.appendChild(rim)
+    lbl = CreateObject("roSGNode", "Label")
+    lbl.font = tvmFont("bold", tvmExactSize(24))
+    lbl.color = tvmText()
+    lbl.text = part
+    lbl.width = w : lbl.height = 45 : lbl.horizAlign = "center" : lbl.vertAlign = "center"
+    lbl.translation = [x, 0]
+    row.appendChild(lbl)
+    x = x + w + 14
+  end for
+  m.badgeShown = (parts.Count() > 0)
+  buildActions()
 end sub
 
 sub onSaved()
@@ -332,24 +341,17 @@ sub renderSeasonView(season as Integer)
   btn.variant = "glassPill"
   btn.pillShape = "tab"
   btn.pillWidth = 0
-  btn.pillHeight = 84
+  btn.pillHeight = 88
   btn.label = "Season " + StrI(season).Trim() + "  ▾"
+  if season = 0 then btn.label = "Specials  ▾"
+  ' Windows sizes the tab from its longest label: 1.2rem + 0.56rem a letter + 2.4rem.
+  btn.pillWidth = Int(2 * (19.2 + (Len(btn.label) - 3) * 0.56 * 16 + 38.4))
   btn.translation = [0, 0]
   m.picker.appendChild(btn)
   m.seasonDropBtn = btn
 
-  epCount = CreateObject("roSGNode", "Label")
-  epCount.text = StrI(m.episodes.Count()).Trim() + " episodes"
-  epCount.font = tvmFont("medium", tvmTypeSize(30))
-  epCount.color = tvmFaint()
-  epCount.translation = [btn.width + 28, 14]
-  epCount.width = 400
-  epCount.height = 56
-  epCount.vertAlign = "center"
-  m.picker.appendChild(epCount)
-
   m.episodesHost = CreateObject("roSGNode", "Group")
-  m.episodesHost.translation = [0, 108]
+  m.episodesHost.translation = [0, 126]
   m.picker.appendChild(m.episodesHost)
 
   if m.episodeCol >= m.episodes.Count() then m.episodeCol = 0
@@ -365,16 +367,18 @@ sub paintEpisodeWindow()
   end while
   m.episodeCards = []
   if m.episodes.Count() = 0 then return
-  visibleMax = 4
+  ' Three rows are whole above the foot of the screen; a fourth shows its top, as the Windows page does.
+  visibleMax = 3
   if m.episodeCol < m.episodeFirst then m.episodeFirst = m.episodeCol
   if m.episodeCol > m.episodeFirst + visibleMax - 1 then m.episodeFirst = m.episodeCol - visibleMax + 1
   if m.episodeFirst < 0 then m.episodeFirst = 0
-  last = m.episodeFirst + visibleMax - 1
+  last = m.episodeFirst + visibleMax
+  if last >= m.episodes.Count() then last = m.episodes.Count() - 1
   if last >= m.episodes.Count() then last = m.episodes.Count() - 1
   spoilerSetting = tvmExtraEnabled("spoilerBlur", false)
   rowW = 2048
   rowH = 158
-  gap = 20
+  gap = 18
   for i = m.episodeFirst to last
     ep = m.episodes[i]
     y = (i - m.episodeFirst) * (rowH + gap)
@@ -444,7 +448,7 @@ sub paintEpisodeWindow()
     if Len(epStr) = 1 then epStr = "0" + epStr
     codeLbl = CreateObject("roSGNode", "Label")
     codeLbl.text = "S" + seasonStr + "E" + epStr
-    codeLbl.font = tvmFont("semibold", tvmTypeSize(30))
+    codeLbl.font = tvmFont("semibold", tvmExactSize(30))
     codeLbl.color = "0x5B92FFFF"
     codeLbl.translation = [268, 20]
     codeLbl.width = 160
@@ -455,7 +459,7 @@ sub paintEpisodeWindow()
     epTitle = asText(aaGet(ep, "episodeName", aaGet(ep, "title", "Episode")))
     if spoilerHidden then epTitle = "Episode " + asText(aaGet(ep, "episode", i + 1))
     titleLbl.text = epTitle
-    titleLbl.font = tvmFont("bold", tvmTypeSize(34))
+    titleLbl.font = tvmFont("bold", tvmExactSize(34))
     titleLbl.color = tvmText()
     titleLbl.translation = [428, 18]
     titleLbl.width = 1380
@@ -467,7 +471,7 @@ sub paintEpisodeWindow()
     if rtText <> ""
       rtLbl = CreateObject("roSGNode", "Label")
       rtLbl.text = rtText
-      rtLbl.font = tvmFont("regular", tvmTypeSize(28))
+      rtLbl.font = tvmFont("regular", tvmExactSize(28))
       rtLbl.color = tvmFaint()
       rtLbl.horizAlign = "right"
       rtLbl.translation = [1820, 22]
@@ -480,7 +484,7 @@ sub paintEpisodeWindow()
     descText = asText(aaGet(ep, "synopsis", aaGet(ep, "overview", "")))
     if spoilerHidden then descText = "Description hidden until watched."
     descLbl.text = descText
-    descLbl.font = tvmFont("regular", tvmTypeSize(28))
+    descLbl.font = tvmFont("regular", tvmExactSize(28))
     descLbl.color = tvmMuted()
     descLbl.translation = [268, 72]
     descLbl.width = 1720
@@ -515,9 +519,9 @@ sub buildSeasonDropdown()
   end while
   m.seasonMenuRows = []
   if m.seasons.Count() = 0 then return
-  menuW = 540
-  rowH = 88
-  pad = 12
+  menuW = 480
+  rowH = 75
+  pad = 10
   panelH = pad * 2 + m.seasons.Count() * rowH
   bg = CreateObject("roSGNode", "GlassPanel")
   bg.shape = "panel"
@@ -529,35 +533,44 @@ sub buildSeasonDropdown()
     y = pad + i * rowH
     plate = CreateObject("roSGNode", "GlassPanel")
     plate.shape = "tab"
-    plate.width = menuW - 24
-    plate.height = rowH - 8
-    plate.translation = [12, y + 4]
+    plate.width = menuW - 20
+    plate.height = rowH - 4
+    plate.translation = [10, y + 2]
     plate.visible = false
     m.seasonMenu.appendChild(plate)
 
     lbl = CreateObject("roSGNode", "Label")
-    lbl.text = "Season " + StrI(m.seasons[i]).Trim()
-    lbl.font = tvmFont("semibold", tvmTypeSize(32))
+    if m.seasons[i] = 0 then lbl.text = "Specials" else lbl.text = "Season " + StrI(m.seasons[i]).Trim()
+    lbl.font = tvmFont("bold", tvmExactSize(32))
     lbl.color = tvmText()
-    lbl.translation = [36, y + 4]
-    lbl.width = 240
-    lbl.height = rowH - 8
+    lbl.translation = [32, y + 2]
+    lbl.width = 200
+    lbl.height = rowH - 4
     lbl.vertAlign = "center"
     m.seasonMenu.appendChild(lbl)
 
     cnt = episodesForSeason(m.top.children, m.seasons[i]).Count()
     rightLbl = CreateObject("roSGNode", "Label")
-    checkStr = ""
-    if i = m.seasonIdx then checkStr = "  ✓"
-    rightLbl.text = StrI(cnt).Trim() + " ep" + checkStr
-    rightLbl.font = tvmFont("regular", tvmTypeSize(28))
+    if cnt = 1 then rightLbl.text = "1 episode" else rightLbl.text = StrI(cnt).Trim() + " episodes"
+    rightLbl.font = tvmFont("medium", tvmExactSize(24))
     rightLbl.color = tvmMuted()
-    rightLbl.horizAlign = "right"
-    rightLbl.translation = [260, y + 4]
-    rightLbl.width = menuW - 304
-    rightLbl.height = rowH - 8
+    rightLbl.translation = [214, y + 2]
+    rightLbl.width = 190
+    rightLbl.height = rowH - 4
     rightLbl.vertAlign = "center"
     m.seasonMenu.appendChild(rightLbl)
+
+    checkLbl = CreateObject("roSGNode", "Label")
+    checkLbl.text = ""
+    if i = m.seasonIdx then checkLbl.text = "✓"
+    checkLbl.font = tvmFont("bold", tvmExactSize(30))
+    checkLbl.color = "0x6EA0FFFF"
+    checkLbl.horizAlign = "right"
+    checkLbl.translation = [menuW - 76, y + 2]
+    checkLbl.width = 48
+    checkLbl.height = rowH - 4
+    checkLbl.vertAlign = "center"
+    m.seasonMenu.appendChild(checkLbl)
 
     m.seasonMenuRows.Push({ plate: plate, lbl: lbl, rightLbl: rightLbl })
   end for
@@ -568,7 +581,7 @@ function joinBits(bits as Object) as String
   text = bits[0]
   i = 1
   while i < bits.Count()
-    text = text + "  ·  " + bits[i]
+    text = text + " · " + bits[i]
     i = i + 1
   end while
   return text
@@ -622,6 +635,7 @@ sub paintFocus()
       card.bg.tintColor = "0x12141ABD"
     end if
   end for
+  paintCollectionFocus()
   rememberFocus()
 end sub
 
@@ -643,7 +657,7 @@ sub onRestoreKey()
   if parsed.zone = "collection" then m.pendingCollectionId = parsed.a
   if parsed.zone = "collection" and m.collectionRail <> invalid
     for i = 0 to m.collectionItems.Count() - 1
-      if m.collectionItems[i].id = parsed.a then m.zone = "collection" : m.collectionCol = i : m.collectionRail.focusCol = i
+      if m.collectionItems[i].id = parsed.a then m.zone = "collection" : m.collectionCol = i
     end for
   end if
   if parsed.zone = "actions"
@@ -850,3 +864,44 @@ sub onReviewPreview()
   m.top.findNode("reviewText").text = text
   m.top.findNode("reviewPopover").visible = (m.reviewShown = true and m.zone = "actions" and currentActionId() = "imdb")
 end sub
+
+' The meta line as the Windows page lists it: year, runtime, seasons (series), then up to three genres.
+sub refreshMeta()
+  bits = []
+  if m.metaYear <> invalid and m.metaYear <> "" and m.metaYear <> "0" then bits.Push(m.metaYear)
+  if m.metaRuntime <> invalid and m.metaRuntime <> "" then bits.Push(detailsRuntimeText(m.metaRuntime))
+  if m.seriesLike and m.seasons.Count() > 0
+    if m.seasons.Count() = 1 then bits.Push("1 season") else bits.Push(StrI(m.seasons.Count()).Trim() + " seasons")
+  end if
+  if m.metaGenres <> invalid
+    for i = 0 to m.metaGenres.Count() - 1
+      if i >= 3 then exit for
+      bits.Push(asText(m.metaGenres[i]))
+    end for
+  end if
+  m.meta.text = joinBits(bits)
+  paintQualityBadge(m.top.item)
+end sub
+
+' "126 min" reads "2h 6m", as on Windows. Other text is left as it came.
+function detailsRuntimeText(text as String) as String
+  digits = ""
+  for i = 1 to Len(text)
+    ch = Mid(text, i, 1)
+    if ch >= "0" and ch <= "9" then digits = digits + ch else exit for
+  end for
+  rest = LCase(Mid(text, Len(digits) + 1)).Trim()
+  if digits = "" or (rest <> "min" and rest <> "mins" and rest <> "m") then return text
+  total = Val(digits)
+  if total < 60 then return StrI(total).Trim() + "m"
+  hours = Int(total / 60)
+  mins = total - hours * 60
+  if mins = 0 then return StrI(hours).Trim() + "h"
+  return StrI(hours).Trim() + "h " + StrI(mins).Trim() + "m"
+end function
+
+' How far the chips under the meta line push the buttons and synopsis down (2rem on Windows).
+function detailsBadgeShift() as Integer
+  if m.badgeShown = true then return 64
+  return 0
+end function
