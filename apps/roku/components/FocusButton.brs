@@ -12,6 +12,9 @@ sub init()
   m.pillAnim = m.top.findNode("pillAnim")
   m.pillScale = m.top.findNode("pillScale")
   m.pillLift = m.top.findNode("pillLift")
+  m.pillTarget = invalid
+  m.pillLiftTarget = invalid
+  if m.pillAnim <> invalid then m.pillAnim.observeField("state", "onPillAnimState")
   m.pressTimer = invalid
   m.text.font = tvmFont("bold", 42)
   m.sub.font = tvmFont("regular", 32)
@@ -462,23 +465,59 @@ sub paintGlassPill()
   animatePill(toScale, toLift)
 end sub
 
+' Compares against the size last asked for, not the pill's current size: two style changes in one key press
+' (off then on again at the end of a list) used to start a shrink and then skip the grow, leaving the focused
+' button flat. A button that is hidden, or whose animation stops early, is put straight at its target size.
 sub animatePill(toScale as Object, toLift as Object)
+  if m.pillTarget <> invalid and m.pillLiftTarget <> invalid
+    if Abs(m.pillTarget[0] - toScale[0]) < 0.002 and Abs(m.pillLiftTarget[1] - toLift[1]) < 0.5 then return
+  end if
+  m.pillTarget = toScale
+  m.pillLiftTarget = toLift
   fromScale = m.pill.scale
   fromLift = m.pill.translation
   if fromScale = invalid then fromScale = [1.0, 1.0]
   if fromLift = invalid then fromLift = [0.0, 0.0]
-  if tvmReduceMotion() or m.pillAnim = invalid
-    m.pill.scale = toScale
-    m.pill.translation = toLift
+  if tvmReduceMotion() or m.pillAnim = invalid or not pillOnScreen() or (Abs(fromScale[0] - toScale[0]) < 0.002 and Abs(fromLift[1] - toLift[1]) < 0.5)
+    snapPill()
     return
   end if
-  if Abs(fromScale[0] - toScale[0]) < 0.002 and Abs(fromLift[1] - toLift[1]) < 0.5 then return
   m.pillAnim.control = "stop"
   m.pillAnim.duration = tvmMotionFocus()
   if m.top.pressed = true then m.pillAnim.duration = tvmMotionPress()
   m.pillScale.keyValue = [fromScale, toScale]
   m.pillLift.keyValue = [fromLift, toLift]
   m.pillAnim.control = "start"
+end sub
+
+sub snapPill()
+  if m.pillAnim <> invalid then m.pillAnim.control = "stop"
+  if m.pillTarget <> invalid then m.pill.scale = m.pillTarget
+  if m.pillLiftTarget <> invalid then m.pill.translation = m.pillLiftTarget
+end sub
+
+function pillOnScreen() as Boolean
+  node = m.top
+  while node <> invalid
+    if node.visible = false then return false
+    node = node.getParent()
+  end while
+  return true
+end function
+
+sub onPillAnimState()
+  if m.pillAnim.state = "stopped" and m.pillTarget <> invalid
+    m.pill.scale = m.pillTarget
+    m.pill.translation = m.pillLiftTarget
+  end if
+end sub
+
+sub onSettle()
+  if m.pill = invalid or m.top.variant <> "glassPill" then return
+  m.pillTarget = invalid
+  m.pillLiftTarget = invalid
+  paintGlassPill()
+  snapPill()
 end sub
 
 ' Setting pressed = true plays the 80 ms press (scale 0.98), then releases.

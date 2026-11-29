@@ -33,6 +33,7 @@ sub init()
   m.emailChipGlass = m.top.findNode("emailChipGlass")
   m.emailChipText = m.top.findNode("emailChipText")
   m.btnChipChange = m.top.findNode("btnChipChange")
+  m.settledPhase = ""
 
   m.regNameGroup = m.top.findNode("regNameGroup")
   m.regNameCaption = m.top.findNode("regNameCaption")
@@ -389,6 +390,7 @@ sub paint()
     grid = focusGrid()
     reconcileFocusId(grid, prevFocusId)
     applyFocusStyle(grid)
+    settleButtonsOnPhaseChange(phase)
     return
   end if
 
@@ -398,6 +400,17 @@ sub paint()
   grid = focusGrid()
   reconcileFocusId(grid, prevFocusId)
   applyFocusStyle(grid)
+  settleButtonsOnPhaseChange(phase)
+end sub
+
+' A button animating while its group was hidden kept its focused lift when the group came back
+' (Privacy & terms looked selected after Back). On a new phase every button jumps to its real size.
+sub settleButtonsOnPhaseChange(phase as String)
+  if m.settledPhase = phase then return
+  m.settledPhase = phase
+  for each btn in [m.btnUseForm, m.btnNewCode, m.btnPhonePrivacy, m.btnChipChange, m.btnPrimary, m.btnShowPass, m.btnForgot, m.btnPrevPage, m.btnNextPage, m.btnSecondary1, m.btnSecondary2, m.btnLink]
+    btn.settle = true
+  end for
 end sub
 
 sub reconcileFocusId(grid as Object, targetId as String)

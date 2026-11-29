@@ -3,6 +3,37 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.14",
+      "date": "2026-11-29",
+      "title": "Roku buttons stay lit",
+      "highlights": [
+        "On Roku, the selected button keeps its raised look, and only one button looks selected at a time."
+      ],
+      "changes": [
+        {
+          "area": "Account",
+          "text": "Pressing Up or Down at the end of a Roku button list no longer makes the selected button go flat.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Account",
+          "text": "Coming back from Privacy & terms on Roku no longer leaves that button looking selected next to the real one.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.13",
       "date": "2026-11-29",
       "title": "Roku checked on a real TV",

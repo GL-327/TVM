@@ -17,6 +17,8 @@
     <field id="quiet" type="boolean" value="false" onChange="onFocusStyle" />
     <field id="hideDisabledHint" type="boolean" value="false" onChange="onFocusStyle" />
     <field id="pressed" type="boolean" onChange="onPressed" />
+    <!-- Set after the button's screen is shown or hidden: puts the pill at its resting/focused size without animating. -->
+    <field id="settle" type="boolean" alwaysNotify="true" onChange="onSettle" />
     <field id="pillWidth" type="integer" value="0" onChange="layout" />
     <field id="pillHeight" type="integer" value="0" onChange="layout" />
     <field id="pillShape" type="string" value="tab" onChange="layout" />
