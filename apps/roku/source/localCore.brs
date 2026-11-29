@@ -1287,7 +1287,7 @@ function lcGetPremiumLibrary(ctx as Object) as Object
 end function
 
 function lcPremiumTorrentInfo(cfg as Object, token as String, torrentId as String) as Dynamic
-  res = lcPremiumRequest(cfg, token, "/torrents/mylist?id=" + lcUrlEncode(torrentId), "GET")
+  res = lcPremiumRequest(cfg, token, "/torrents/mylist?bypass_cache=true&id=" + lcUrlEncode(torrentId), "GET")
   if not res.ok or res.json = invalid then return invalid
   if lcAaBool(res.json, "success", false) <> true then return invalid
   data = lcAaGet(res.json, "data", invalid)
@@ -1694,15 +1694,21 @@ function lcPlayback(ctx as Object) as Object
       tried = tried + 1
       dl = invalid
       streamUrl = lcAaText(row.stream, "url", "").Trim()
+      hintName = lcAaText(lcAaGet(row.stream, "behaviorHints", {}), "filename")
       if streamUrl <> "" and lcIsResolvedPremiumLink(streamUrl, cfg.linkHosts)
         dl = { download: streamUrl, mimeType: lcMimeFromPath(streamUrl) }
+      else if streamUrl <> "" and Instr(1, LCase(streamUrl), "torrentio.strem.fun/resolve/") > 0
+        ' Same route as Windows: Torrentio adds the torrent, picks the file and redirects to the stream.
+        mimeSource = hintName
+        if mimeSource = "" then mimeSource = streamUrl
+        dl = { download: streamUrl, mimeType: lcMimeFromPath(mimeSource) }
       else
         hash = lcStreamHash(row.stream)
         if hash.hash <> ""
           if existingList = invalid then existingList = lcPremiumListLibrary(cfg, tok)
           idx = invalid
           if hash.index >= 0 then idx = hash.index
-          dl = lcResolveMagnetViaPremium(cfg, tok, hash.hash, idx, existingList, lcAaText(lcAaGet(row.stream, "behaviorHints", {}), "filename"))
+          dl = lcResolveMagnetViaPremium(cfg, tok, hash.hash, idx, existingList, hintName)
         end if
       end if
       if dl <> invalid

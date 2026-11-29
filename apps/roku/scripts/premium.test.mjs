@@ -188,7 +188,7 @@ sub Main()
   m.mockHttp["POST https://api.premium.test/v1/api/torrents/createtorrent"] = {
     ok: true, status: 200, json: { success: true, data: { torrent_id: 99 } }
   }
-  m.mockHttp["GET https://api.premium.test/v1/api/torrents/mylist?id=99"] = {
+  m.mockHttp["GET https://api.premium.test/v1/api/torrents/mylist?bypass_cache=true&id=99"] = {
     ok: true, status: 200, json: {
       success: true, data: {
         id: 99, hash: h2, download_finished: true, progress: 1,

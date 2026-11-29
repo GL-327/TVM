@@ -3,6 +3,26 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.6",
+      "date": "2026-11-29",
+      "title": "Roku streams like Windows",
+      "highlights": [
+        "Roku now starts streams the same way as Windows."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "Roku hands streams to the player the same way Windows does, so films that failed on Roku should play.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Roku playback still needs a check on the TV. Sideload to get it."
+      ]
+    },
+    {
       "version": "1.6.5",
       "date": "2026-11-29",
       "title": "Roku plays 4K again",
