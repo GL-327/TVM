@@ -225,12 +225,15 @@ end sub
 ' Focus lands on this device first (the node marked isCurrent), else the orb.
 function focusFirst(arg as Dynamic) as String
   target = "account"
-  for each d in m.top.devices
-    if aaGet(d, "isCurrent", false) = true
-      id = asText(aaGet(d, "id", ""))
-      if spatialNodeById(m.layout, id) <> invalid then target = id
-    end if
-  end for
+  devs = m.top.devices
+  if devs <> invalid
+    for each d in devs
+      if aaGet(d, "isCurrent", false) = true
+        id = asText(aaGet(d, "id", ""))
+        if spatialNodeById(m.layout, id) <> invalid then target = id
+      end if
+    end for
+  end if
   m.focusId = target
   m.top.focusId = target
   paintFocus()

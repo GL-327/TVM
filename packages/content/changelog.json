@@ -3,6 +3,44 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.13",
+      "date": "2026-11-29",
+      "title": "Roku checked on a real TV",
+      "highlights": [
+        "Roku start-up, sign-in and the main screens were checked on a real Roku TV, with small fixes."
+      ],
+      "changes": [
+        {
+          "area": "Home",
+          "text": "The Roku start-up animation was checked on a real TV and its flare layer loads at the right size.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Account",
+          "text": "Roku sign-in code and QR screen was checked on a real TV and holds steady while it waits.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Settings",
+          "text": "Roku Settings and Hub no longer crash when their data is missing.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.12",
       "date": "2026-11-29",
       "title": "Roku start-up in 4K",

@@ -97,9 +97,12 @@ function categories() as Object
       switchAction("toggleHubDemo", "Hub demo data", "Show sample devices without sending commands.")
     ] })
   end if
-  for each home in m.top.homeRows
-    data[5].rows.Push({ id: "homeSection", section: home.id, label: home.title, body: "OK to show or hide. Left and Right move this row.", type: "home" })
-  end for
+  rows = m.top.homeRows
+  if rows <> invalid
+    for each home in rows
+      data[5].rows.Push({ id: "homeSection", section: home.id, label: home.title, body: "OK to show or hide. Left and Right move this row.", type: "home" })
+    end for
+  end if
   return data
 end function
 

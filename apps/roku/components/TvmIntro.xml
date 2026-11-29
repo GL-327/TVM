@@ -56,7 +56,7 @@
 
       <!-- 4. Star arrival cross-flare & 4-point pinched star at [2918, 624] -->
       <Group id="flareWrap" translation="[2178, 64]" scaleRotateCenter="[740, 560]" scale="[0.6, 0.6]" opacity="0">
-        <Poster id="flareArt" width="1480" height="1120" uri="pkg:/images/intro/boot-flare-4k.png" />
+        <Poster id="flareArt" width="1480" height="1120" loadWidth="1480" loadHeight="1080" loadDisplayMode="scaleToFill" uri="pkg:/images/intro/boot-flare-4k.png" />
       </Group>
       <Group id="starWrap" translation="[2736, 398]" scaleRotateCenter="[182, 226]" scale="[0.0, 0.0]" opacity="0">
         <Poster id="starArt" width="364" height="447" uri="pkg:/images/intro/boot-star-4k.png" />
