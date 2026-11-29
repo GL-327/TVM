@@ -1717,7 +1717,12 @@ sub restoreScreenFocus()
   if m.stack = invalid then return
   top = activeEntry(m.stack)
   screen = visibleScreen(m.stack)
-  if top.kind = "modal" then return
+  if top.kind = "modal"
+    ' A pop-up opened while the start-up animation held focus (What's new after an update): hand it the remote.
+    count = m.overlayHost.getChildCount()
+    if count > 0 then m.overlayHost.getChild(count - 1).setFocus(true)
+    return
+  end if
   node = screenNode(screen.name)
   if node <> invalid then node.setFocus(true)
 end sub
@@ -2588,7 +2593,7 @@ sub loadCatalog(params as Object)
   end if
   if kind = "watchlist" then path = "/api/watchlist"
   if kind = "search" then path = "/api/search?q=" + encodeQuery(m.catalogQuery)
-  if kind = "children" then path = "/api/media/children?id=" + encodeQuery(aaGet(params, "id", ""))
+  if kind = "children" then path = "/api/media/children?id=" + encodeQuery(aaGet(params, "id", "")) + "&kind=series"
   m.catalogTask = startApiGet(joinCorePath(m.coreUrl, path), "onCatalogDone")
 end sub
 
@@ -3023,8 +3028,9 @@ sub loadDetails(params as Object)
   m.detailsNode.item = item
   loadDetailsExtras(item)
   if id = "" then return
-  m.detailsTask = startApiGet(joinCorePath(m.coreUrl, "/api/media?id=" + encodeQuery(id)), "onDetailsMedia")
-  m.detailsChildrenTask = startApiGet(joinCorePath(m.coreUrl, "/api/media/children?id=" + encodeQuery(id)), "onDetailsChildren")
+  kind = asText(aaGet(item, "kind", aaGet(item, "type", "")))
+  m.detailsTask = startApiGet(joinCorePath(m.coreUrl, "/api/media?id=" + encodeQuery(id) + "&kind=" + encodeQuery(kind)), "onDetailsMedia")
+  m.detailsChildrenTask = startApiGet(joinCorePath(m.coreUrl, "/api/media/children?id=" + encodeQuery(id) + "&kind=" + encodeQuery(kind)), "onDetailsChildren")
 end sub
 
 sub onDetailsMedia()
@@ -3184,9 +3190,11 @@ sub startPlayback(item as Object)
   end if
   mediaKind = asText(aaGet(item, "kind", ""))
   id = asText(aaGet(item, "id", ""))
-  if mediaKind = "series" and id <> "" and Left(id, 5) <> "live:"
+  ' An episode (it has a season and number) plays straight away; it used to reopen the episode list.
+  isEpisode = aaGet(item, "season", 0) > 0 and aaGet(item, "episode", 0) > 0
+  if mediaKind = "series" and not isEpisode and id <> "" and Left(id, 5) <> "live:"
     m.pendingPlayItem = item
-    m.childrenTask = startApiGet(joinCorePath(m.coreUrl, "/api/media/children?id=" + encodeQuery(id)), "onChildrenForPlay")
+    m.childrenTask = startApiGet(joinCorePath(m.coreUrl, "/api/media/children?id=" + encodeQuery(id) + "&kind=series"), "onChildrenForPlay")
     return
   end if
   postPlayback(item)
@@ -3199,8 +3207,16 @@ sub onChildrenForPlay()
   if task <> invalid and task.ok
     items = itemsFromJson(task.json)
     if items.Count() > 0
-      parentId = asText(aaGet(item, "id", ""))
-      navigate("push", "catalog", { kind: "children", id: parentId })
+      ' Play on a show starts the episode in progress, else the first one not yet watched, else the first.
+      pick = invalid
+      for each episode in items
+        if pick = invalid and aaGet(episode, "progress", 0) > 0 and aaGet(episode, "watched", false) <> true then pick = episode
+      end for
+      for each episode in items
+        if pick = invalid and aaGet(episode, "watched", false) <> true then pick = episode
+      end for
+      if pick = invalid then pick = items[0]
+      postPlayback(pick)
       return
     end if
   end if

@@ -342,8 +342,8 @@ sub renderSeasonView(season as Integer)
   btn.pillShape = "tab"
   btn.pillWidth = 0
   btn.pillHeight = 88
-  btn.label = "Season " + StrI(season).Trim() + "  ▾"
-  if season = 0 then btn.label = "Specials  ▾"
+  btn.label = "Season " + StrI(season).Trim() + "  ›"
+  if season = 0 then btn.label = "Specials  ›"
   ' Windows sizes the tab from its longest label: 1.2rem + 0.56rem a letter + 2.4rem.
   btn.pillWidth = Int(2 * (19.2 + (Len(btn.label) - 3) * 0.56 * 16 + 38.4))
   btn.translation = [0, 0]

@@ -238,7 +238,7 @@ sub paintGuide()
   if m.group > 1 then group = m.groups[m.group - 2]
   search = "Search"
   if m.top.query <> "" then search = m.top.query
-  labels = ["‹", guideDayLabel(), "›", group + "  ▾", search, "Channels"]
+  labels = ["‹", guideDayLabel(), "›", group + "  ›", search, "Channels"]
   widths = [88, 212, 88, 416, 308, 200]
   x = 384
   for i = 0 to labels.Count() - 1

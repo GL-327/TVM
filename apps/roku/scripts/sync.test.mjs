@@ -455,7 +455,7 @@ sub Main()
   assertEq(lcReg().Exists("syncPrefs"), false, "signout deletes syncPrefs")
   assertEq(lcGetWatchlist("main").Count(), 0, "signout clears watchlist")
   assertEq(lcExtrasPrefs({ profileId: "" }).quality, "1080", "signout keeps device quality")
-  assertEq(lcExtrasPrefs({ profileId: "" }).audioLanguage, "original", "signout clears synced audioLanguage")
+  assertEq(lcExtrasPrefs({ profileId: "" }).audioLanguage, "eng", "signout resets audioLanguage to the English default")
 
   ' Sign into User B directly (even without signout) never merges User A data
   m.cloudAccountId = "acc_user_b"

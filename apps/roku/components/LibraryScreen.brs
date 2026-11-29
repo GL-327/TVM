@@ -178,7 +178,7 @@ sub rebuildLibraryView()
     end if
   end for
   m.kicker.text = StrI(m.allSaved.Count()).Trim() + " SAVED · " + StrI(movies.Count()).Trim() + " FILMS · " + StrI(series.Count()).Trim() + " SERIES"
-  m.sortLabel.text = "Sort: " + m.sortModes[m.sortIdx] + "  ▾"
+  m.sortLabel.text = "Sort: " + m.sortModes[m.sortIdx] + "  ›"
 
   m.rails = []
   if (m.filter = "all" or m.filter = "movies") and movies.Count() > 0

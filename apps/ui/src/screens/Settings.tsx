@@ -214,6 +214,7 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
     home: [
       ...(/TVM-iOS|TVM-Android/.test(navigator.userAgent) ? [] : [
         toggle('hero-previews', 'Hero previews', 'Play a muted clip when one is available.', prefs.heroPreviews, (heroPreviews) => save({ heroPreviews })),
+        toggle('menu-sounds', 'Menu sounds', 'A soft click when you move, select and go back.', prefs.menuSounds, (menuSounds) => save({ menuSounds })),
       ]),
       toggle('spotlight-events', 'Spotlight events', 'Feature film and TV releases at the top of Home.', prefs.spotlightEvents, (spotlightEvents) => save({ spotlightEvents })),
       ...homeSections.map((item, index) => ({

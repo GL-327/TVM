@@ -75,7 +75,7 @@ function lcExtrasPrefs(ctx as Object) as Object
   return {
     skipSegments: mode, autoplayNext: lcAaBool(merged, "autoplayNext", true)
     subtitleLanguages: lcAaGet(merged, "subtitleLanguages", ["eng"]), subtitleLanguage: lcAaText(merged, "subtitleLanguage", "eng")
-    quality: lcAaText(merged, "quality", "original"), audioLanguage: lcAaText(merged, "audioLanguage", "original")
+    quality: lcAaText(merged, "quality", "original"), audioLanguage: lcAaText(merged, "audioLanguage", "eng")
     skipUpscaled: lcAaBool(merged, "skipUpscaled", true), subtitleMode: lcAaText(merged, "subtitleMode", "foreign")
     subtitleStyle: lcAaGet(merged, "subtitleStyle", { size: "m", color: "white", background: "shadow" })
     extras: extras, sleepDefault: lcAaText(merged, "sleepDefault", "off")

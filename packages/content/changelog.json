@@ -3,6 +3,67 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.5.17",
+      "date": "2026-11-29",
+      "title": "Roku series play again",
+      "highlights": [
+        "Roku series show their episodes and play again, in English, and menus click on Windows and the web too."
+      ],
+      "changes": [
+        {
+          "area": "Details",
+          "text": "Roku series open with their own episodes again instead of an unrelated film.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "Play on a Roku series starts the episode you are on, and an episode plays straight from its page.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "Roku now picks English audio unless you choose another language.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "The What's new box on Roku answers the remote and shows its whole text.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Settings",
+          "text": "Menus click softly as you move and select on Windows, the web and phones, with a Menu sounds switch.",
+          "platforms": [
+            "windows",
+            "web",
+            "ios"
+          ]
+        },
+        {
+          "area": "Details",
+          "text": "Roku season and sort buttons show a proper arrow instead of a box.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "The new Roku screens were checked in a Roku simulator; a full pass on a real Roku is still to come.",
+        "Android still asks for an email at sign-in; username sign-in comes next.",
+        "Sync on phones and Roku has not been tried on a real device yet.",
+        "The streamed trailer is untested on iPhone.",
+        "Stats, the sleep timer and night mode on phones have not been tried on a real phone yet."
+      ]
+    },
+    {
       "version": "1.5.16",
       "date": "2026-11-29",
       "title": "Roku menu sounds and Next episode",

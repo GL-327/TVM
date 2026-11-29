@@ -7,6 +7,7 @@ export const SKIP_SEGMENTS_STORAGE_KEY = 'tvm.skipSegments';
 export const AUTOPLAY_NEXT_STORAGE_KEY = 'tvm.autoplayNext';
 export const SUBTITLE_LANGUAGES_STORAGE_KEY = 'tvm.subtitleLanguages';
 export const HERO_PREVIEWS_STORAGE_KEY = 'tvm.heroPreviews';
+export const MENU_SOUNDS_STORAGE_KEY = 'tvm.menuSounds';
 export const PREFS_CHANGED_EVENT = 'tvm:prefs';
 
 export type SkipSegmentsMode = 'off' | 'button' | 'auto';
@@ -82,6 +83,7 @@ export interface AppPrefs extends PolishPrefs {
   autoplayNext: boolean;
   subtitleLanguages: string[];
   heroPreviews: boolean;
+  menuSounds: boolean;
 }
 
 function storage(): Storage | null {
@@ -208,6 +210,20 @@ export function readHeroPreviews(): boolean {
   return true;
 }
 
+export function readMenuSounds(): boolean {
+  const stored = storage()?.getItem(MENU_SOUNDS_STORAGE_KEY);
+  return !(stored === '0' || stored === 'off' || stored === 'false');
+}
+
+export function applyMenuSounds(enabled: boolean): boolean {
+  try {
+    storage()?.setItem(MENU_SOUNDS_STORAGE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // private mode
+  }
+  return enabled;
+}
+
 export function applyHeroPreviews(enabled: boolean): boolean {
   try {
     storage()?.setItem(HERO_PREVIEWS_STORAGE_KEY, enabled ? 'on' : 'off');
@@ -246,6 +262,7 @@ export function readPrefs(): AppPrefs {
     autoplayNext: readAutoplayNext(),
     subtitleLanguages: readSubtitleLanguages(),
     heroPreviews: readHeroPreviews(),
+    menuSounds: readMenuSounds(),
   };
 }
 
@@ -269,6 +286,7 @@ export async function savePrefs(patch: Partial<AppPrefs>): Promise<AppPrefs> {
     autoplayNext: patch.autoplayNext ?? current.autoplayNext,
     subtitleLanguages: patch.subtitleLanguages !== undefined ? normalizeSubtitleLanguageList(patch.subtitleLanguages) : current.subtitleLanguages,
     heroPreviews: patch.heroPreviews ?? current.heroPreviews,
+    menuSounds: patch.menuSounds ?? current.menuSounds,
   };
   applyLanguage(next.language);
   applyAutoUpdate(next.autoUpdate);
@@ -276,6 +294,7 @@ export async function savePrefs(patch: Partial<AppPrefs>): Promise<AppPrefs> {
   applyAutoplayNext(next.autoplayNext);
   applySubtitleLanguages(next.subtitleLanguages);
   applyHeroPreviews(next.heroPreviews);
+  applyMenuSounds(next.menuSounds);
   storePolishPrefs(next);
   broadcastPrefs(next);
   // Preserve the user's order when several switches are changed in quick succession.

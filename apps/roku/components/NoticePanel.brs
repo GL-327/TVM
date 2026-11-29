@@ -43,7 +43,7 @@ sub paginateNotice()
   if m.lede = invalid then return
   count = 4
   if m.top.tall then count = 12
-  m.pages = tvmTextPages(m.top.body, 30, count)
+  m.pages = tvmTextPages(m.top.body, 58, count)
   if m.page >= m.pages.Count() then m.page = m.pages.Count() - 1
   paintNoticePage()
 end sub

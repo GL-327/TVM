@@ -918,7 +918,7 @@ function syncPrefDefaults() as Object
   defaults = {
     "subtitleLanguages": ["eng"]
     "subtitleStyle": { size: "m", color: "white", background: "shadow" }
-    "audioLanguage": "original"
+    "audioLanguage": "eng"
     "skipSegments": "button"
     "autoplayNext": true
     "homeSections": []

@@ -119,9 +119,9 @@ function lcRoute(ctx as Object) as Object
   else if path = "/api/search" and mth = "GET"
     return { status: 200, json: { items: lcSearch(lcAaText(ctx.query, "q", "")) } }
   else if path = "/api/media" and mth = "GET"
-    return lcGetMedia(lcAaText(ctx.query, "id", ""))
+    return lcGetMedia(lcAaText(ctx.query, "id", ""), lcAaText(ctx.query, "kind", ""))
   else if path = "/api/media/children" and mth = "GET"
-    return { status: 200, json: { items: lcGetChildren(lcAaText(ctx.query, "id", "")) } }
+    return { status: 200, json: { items: lcGetChildren(lcAaText(ctx.query, "id", ""), lcAaText(ctx.query, "kind", "")) } }
   else if Left(path, 10) = "/api/apps/" and mth = "GET"
     return { status: 200, json: lcGetServiceApp(Mid(path, 11)) }
   else if path = "/api/rd/status" and mth = "GET"
@@ -945,21 +945,25 @@ function lcSearch(query as String) as Object
   return lcDedupeItems(combined)
 end function
 
-function lcFetchMetaRaw(id as String) as Object
+' The kind the title was listed as is tried first: Cinemeta's film lookup can answer a series id with an
+' unrelated film (The Body came back as a 1932 film), which hid every episode and played the wrong streams.
+function lcFetchMetaRaw(id as String, hint = "" as String) as Object
   base = id
   colon = Instr(1, id, ":")
   if colon > 0 then base = Left(id, colon - 1)
   if Left(LCase(base), 2) <> "tt" then return invalid
+  order = ["movie", "series"]
+  if LCase(hint) = "series" or LCase(hint) = "tv" or colon > 0 then order = ["series", "movie"]
 
-  cached = lcReadTmpJson("tvm_meta_" + base + ".json", 3600)
+  cached = lcReadTmpJson("tvm_meta2_" + order[0] + "_" + base + ".json", 3600)
   if cached <> invalid then return cached
 
-  for each kind in ["movie", "series"]
+  for each kind in order
     res = lcHttp("https://v3-cinemeta.strem.io/meta/" + kind + "/" + base + ".json", "GET", "", {}, 8000)
     if res.ok and res.json <> invalid
       meta = lcAaGet(res.json, "meta", invalid)
       if meta <> invalid and lcAaText(meta, "name", "") <> ""
-        lcWriteTmpJson("tvm_meta_" + base + ".json", meta)
+        lcWriteTmpJson("tvm_meta2_" + order[0] + "_" + base + ".json", meta)
         return meta
       end if
     end if
@@ -967,8 +971,8 @@ function lcFetchMetaRaw(id as String) as Object
   return invalid
 end function
 
-function lcGetMedia(id as String) as Object
-  meta = lcFetchMetaRaw(id)
+function lcGetMedia(id as String, kind = "" as String) as Object
+  meta = lcFetchMetaRaw(id, kind)
   if meta <> invalid
     item = lcMetaToItem(meta, "movie")
     if item <> invalid then return { status: 200, json: item }
@@ -979,8 +983,8 @@ function lcGetMedia(id as String) as Object
   return { status: 404, json: { error: "Not found" } }
 end function
 
-function lcGetChildren(id as String) as Object
-  meta = lcFetchMetaRaw(id)
+function lcGetChildren(id as String, kind = "" as String) as Object
+  meta = lcFetchMetaRaw(id, kind)
   if meta = invalid then return []
   videos = lcAaGet(meta, "videos", [])
   if Type(videos) <> "roArray" then return []
@@ -1438,7 +1442,7 @@ function lcPlayback(ctx as Object) as Object
       if hash.index >= 0 then idx = hash.index
       dl = lcResolveMagnetViaRd(tok, hash.hash, idx)
       if dl <> invalid
-        audio = lcAaText(prefs, "audioLanguage", "original")
+        audio = lcAaText(prefs, "audioLanguage", "eng")
         if audio = "original" then audio = request.original
         return { status: 200, json: {
           kind: "stream", url: dl.download, mimeType: dl.mimeType, title: title, startAt: startAt
@@ -1521,7 +1525,9 @@ function lcPlaybackSelection(args as Object, token as String, prefs as Object, c
   if parts.Count() >= 3 and season < 0
     season = Int(Val(parts[1])) : episode = Int(Val(parts[2]))
   end if
-  meta = lcFetchMetaRaw(imdb)
+  metaHint = lcAaText(args, "kind", "")
+  if season >= 0 or parts.Count() >= 3 then metaHint = "series"
+  meta = lcFetchMetaRaw(imdb, metaHint)
   if LCase(lcAaText(meta, "type")) = "series" and (season < 0 or episode < 0)
     videos = lcAaGet(meta, "videos", [])
     if Type(videos) = "roArray"

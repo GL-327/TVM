@@ -450,6 +450,7 @@ void SettingsScreen::BuildRows() {
     cat = kHome;
     group("Home");
     pref(Ctl::Switch, "hero-previews", "Hero previews", "Play a muted clip when one is available.", "heroPreviews");
+    pref(Ctl::Switch, "menu-sounds", "Menu sounds", "A soft click when you move, select and go back.", "menuSounds");
     pref(Ctl::Switch, "spotlight-events", "Spotlight events", "Feature film and TV releases at the top of Home.",
          "spotlightEvents");
     group("Home rows");
@@ -659,6 +660,7 @@ std::string SettingsScreen::PrefValue(const std::string& pref) const {
     if (pref == "sleepTimerDefault") return store_.SleepTimerDefault();
     if (pref == "accent") return store_.Accent();
     if (pref == "showFps") return store_.ShowFps() ? "1" : "0";
+    if (pref == "menuSounds") return store_.MenuSounds() ? "1" : "0";
     if (pref == "volumeBoostMax" && !settings_.values.contains(pref)) return std::to_string(store_.VolumeBoostMax());
     if (pref == "posterTitles" && !settings_.values.contains(pref)) return store_.PosterTitles() ? "1" : "0";
     if (pref == "spotlightEvents") return store_.SpotlightEvents() ? "1" : "0";
@@ -681,13 +683,15 @@ void SettingsScreen::SetPref(const std::string& pref, const std::string& value) 
         store_.SaveAccent(value);
     } else if (pref == "showFps") {
         store_.SaveShowFps(value == "1");
+    } else if (pref == "menuSounds") {
+        store_.SaveMenuSounds(value == "1");
     } else {
         if (pref == "volumeBoostMax") store_.SaveVolumeBoostMax(std::atoi(value.c_str()));
         if (pref == "posterTitles") store_.SavePosterTitles(value == "1");
         settings_.values[pref] = value;
     }
     RefreshDetails();
-    if (sink_ && pref != "accent" && pref != "showFps") sink_(CoreSettings::Patch(pref, value));
+    if (sink_ && pref != "accent" && pref != "showFps" && pref != "menuSounds") sink_(CoreSettings::Patch(pref, value));
 }
 
 std::string SettingsScreen::DetailFor(const Row& row) const {

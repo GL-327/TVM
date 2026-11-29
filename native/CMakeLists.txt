@@ -194,6 +194,7 @@ add_library(tvm_platform STATIC
   src/platform/app_account.cpp
   src/platform/app_update.cpp
   src/platform/app_extras.cpp
+  src/platform/menu_sounds.cpp
   src/platform/app_guide.cpp
   src/platform/app_content.cpp
   src/platform/app_services.cpp

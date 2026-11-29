@@ -1,5 +1,6 @@
 #include "platform/app.h"
 #include "platform/core_host.h"
+#include "platform/menu_sounds.h"
 #include <shellapi.h>
 #include <timeapi.h>
 
@@ -1021,6 +1022,12 @@ bool App::HandleKey(WPARAM virtualKey, LPARAM flags) {
     // Any remote press hides the cursor, as it does in the web app.
     shell_->KeyPressed();
     if (ui::PlayerScreen* player = shell_->ActivePlayer()) { player->ShowChrome(now); dirty_ = true; }
+    else if (store_ && store_->MenuSounds() && !IsEditingText()) {
+        const bool repeat = (flags & (1 << 30)) != 0;
+        if (virtualKey == VK_LEFT || virtualKey == VK_RIGHT || virtualKey == VK_UP || virtualKey == VK_DOWN) PlayMenuSound(MenuSound::Move);
+        else if (!repeat && (virtualKey == VK_RETURN || virtualKey == VK_SPACE)) PlayMenuSound(MenuSound::Select);
+        else if (!repeat && (virtualKey == VK_ESCAPE || virtualKey == VK_BACK || virtualKey == VK_BROWSER_BACK)) PlayMenuSound(MenuSound::Back);
+    }
 
     // While the open sting is on screen, OK, Enter, Escape and Space end it and do nothing else.
     if ((virtualKey == VK_RETURN || virtualKey == VK_ESCAPE || virtualKey == VK_SPACE) && SkipIntro()) return true;

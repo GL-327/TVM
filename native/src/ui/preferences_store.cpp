@@ -189,6 +189,18 @@ void FilePreferenceStore::SaveShowFps(bool on) {
     SaveUiJson(std::move(json));
 }
 
+bool FilePreferenceStore::MenuSounds() const {
+    const auto& json = UiJson();
+    const auto value = json.find("menuSounds");
+    return value == json.end() || !value->is_boolean() || value->get<bool>();
+}
+
+void FilePreferenceStore::SaveMenuSounds(bool on) {
+    auto json = UiJson();
+    json["menuSounds"] = on;
+    SaveUiJson(std::move(json));
+}
+
 bool FilePreferenceStore::SpotlightEvents() const {
     const nlohmann::ordered_json& json = UiJson();
     const auto value = json.find("spotlightEvents");

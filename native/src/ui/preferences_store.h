@@ -51,6 +51,8 @@ public:
     virtual bool PosterTitles() const { return true; }
     virtual void SavePosterTitles(bool /*on*/) {}
     virtual bool ShowFps() const { return false; }
+    virtual bool MenuSounds() const { return true; }
+    virtual void SaveMenuSounds(bool /*on*/) {}
     virtual void SaveShowFps(bool /*on*/) {}
     virtual bool SpotlightEvents() const { return true; }
     virtual void SaveSpotlightEvents(bool /*on*/) {}
@@ -91,6 +93,8 @@ public:
     bool PosterTitles() const override;
     void SavePosterTitles(bool on) override;
     bool ShowFps() const override;
+    bool MenuSounds() const override;
+    void SaveMenuSounds(bool on) override;
     void SaveShowFps(bool on) override;
     bool SpotlightEvents() const override;
     void SaveSpotlightEvents(bool on) override;
