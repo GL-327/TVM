@@ -6,10 +6,9 @@ function tvmReadJsonOnce(path as String) as Dynamic
   cache = g.tvmJsonCache
   if cache.DoesExist(path) then return cache[path]
   value = invalid
-  if CreateObject("roFileSystem").Exists(path)
-    raw = ReadAsciiFile(path)
-    if raw <> invalid and raw <> "" then value = ParseJson(raw)
-  end if
+  ' No roFileSystem here: it's MAIN|TASK-only and this runs on the render thread. ReadAsciiFile gives "" when missing.
+  raw = ReadAsciiFile(path)
+  if raw <> invalid and raw <> "" then value = ParseJson(raw)
   if value <> invalid or Left(path, 4) = "pkg:" then cache[path] = value
   return value
 end function

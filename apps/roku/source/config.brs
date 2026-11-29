@@ -4,12 +4,13 @@ end function
 
 function readPkgConfig() as Object
   if m.pkgConfigMissing = true then return invalid
-  if not CreateObject("roFileSystem").Exists("pkg:/config.json")
+  ' ReadAsciiFile returns "" for a missing file. Don't use roFileSystem here: this runs on the render thread at start-up,
+  ' where Roku refuses MAIN|TASK-only objects (it returned invalid and crashed behind the splash screen in 1.5.10).
+  raw = ReadAsciiFile("pkg:/config.json")
+  if raw = invalid or raw = ""
     m.pkgConfigMissing = true
     return invalid
   end if
-  raw = ReadAsciiFile("pkg:/config.json")
-  if raw = invalid or raw = "" then return invalid
   return ParseJson(raw)
 end function
 

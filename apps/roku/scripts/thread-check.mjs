@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const RENDER_FORBIDDEN = ['rourltransfer', 'roappmanager', 'rochannelstore', 'roinput', 'roimagemetadata', 'rovideoplayer', 'roaudioplayer', 'roaudioresource', 'rotexturemanager', 'rodatagramsocket', 'rostreamsocket'];
+const RENDER_FORBIDDEN = ['rourltransfer', 'rofilesystem', 'roappmanager', 'rochannelstore', 'roinput', 'roimagemetadata', 'rovideoplayer', 'roaudioplayer', 'roaudioresource', 'rotexturemanager', 'rodatagramsocket', 'rostreamsocket'];
 const RENDER_BLOCKING = [/\bwait\s*\(/i, /\bsleep\s*\(/i, /\.waitmessage\s*\(/i];
 
 const BASE = ['id', 'visible', 'opacity', 'translation', 'rotation', 'scale', 'scaleRotateCenter', 'childRenderOrder', 'inheritParentTransform', 'inheritParentOpacity', 'clippingRect', 'renderPass', 'muteAudioGuide', 'focusable', 'focusedChild', 'change', 'metadata', 'enableRenderTracking', 'renderTracking'];
