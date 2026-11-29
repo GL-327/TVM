@@ -12,7 +12,7 @@
       "changes": [
         {
           "area": "Home",
-          "text": "Roku buttons, menu rows and navigation icons are bigger, with a solid white highlight on the one you have selected.",
+          "text": "Roku buttons, menus and icons are bigger, with a solid white highlight on what you have selected.",
           "platforms": [
             "roku"
           ]
