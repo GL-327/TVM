@@ -235,7 +235,7 @@ function lcReleaseDetails(stream as Object, runtime as Integer) as Object
   if label = "" then label = title
   cached = CreateObject("roRegex", "\+(?:\]|\s|$)", "").IsMatch(name) or lcAaBool(stream, "cached")
   return {
-    version: { id: id, label: label, height: height, hdr: hdr, source: grades[source], codec: codec, sizeBytes: size, bitrateMbps: bitrate, audio: { codec: sound, channels: channels, atmos: Instr(1, text, "atmos") > 0 }, languages: lcStreamLanguage(stream, release + " " + title), upscaled: upscaled, cached: cached, recommended: false }
+    version: { id: id, label: label, height: height, hdr: hdr, source: grades[source], codec: codec, container: container, sizeBytes: size, bitrateMbps: bitrate, audio: { codec: sound, channels: channels, atmos: Instr(1, text, "atmos") > 0 }, languages: lcStreamLanguage(stream, release + " " + title), upscaled: upscaled, cached: cached, recommended: false }
     stream: stream, container: container, grade: source, lowQuality: lowQuality, rawText: title + " " + desc
   }
 end function
@@ -320,6 +320,11 @@ function lcTooHeavy(version as Object) as Boolean
   return version.bitrateMbps > lcRokuBitrateCap(h)
 end function
 
+function lcContainerRank(row as Object) as Integer
+  if lcAaText(row, "container", "") = "mp4" then return 1
+  return 0
+end function
+
 function lcVersionBefore(a as Object, b as Object, saver as Boolean) as Boolean
   if a.languageMatch <> b.languageMatch then return a.languageMatch
   if a.heavy <> b.heavy then return not a.heavy
@@ -347,6 +352,10 @@ function lcVersionBefore(a as Object, b as Object, saver as Boolean) as Boolean
     if aHeight <> bHeight then return aHeight < bHeight
   else
     if aHeight <> bHeight then return aHeight > bHeight
+    ' At the same height an MP4 starts faster and stalls less than an MKV on a Roku.
+    aBox = lcContainerRank(a)
+    bBox = lcContainerRank(b)
+    if aBox <> bBox then return aBox > bBox
     if a.grade <> b.grade then return a.grade > b.grade
     aRate = 0.0#
     bRate = 0.0#

@@ -39,6 +39,7 @@ sub init()
   m.playVersions = []
   m.failedVersionIds = {}
   m.versionRetryCount = 0
+  m.requestedVersionId = ""
   m.publicConfig = {}
   m.screenHost = m.top.findNode("screenHost")
   m.overlayHost = m.top.findNode("overlayHost")
@@ -1385,19 +1386,9 @@ sub onPlayerAction()
   end if
   if kind = "versionFailed"
     failedId = asText(aaGet(action, "versionId", ""))
-    if failedId <> "" then m.failedVersionIds[failedId] = true
-    nextId = pickNextFallbackVersion(m.playVersions, m.failedVersionIds)
-    if nextId <> "" and m.versionRetryCount < 4
-      m.versionRetryCount = m.versionRetryCount + 1
-      m.selectedVersionId = nextId
-      m.selectedQuality = 0
-      m.qualityResume = aaGet(action, "position", 0)
-      navigate("pop", "", {})
-      postPlayback(m.playItem)
-      return
-    end if
-    ' Every version failed: stay on this title, never move on to another episode.
     navigate("pop", "", {})
+    if tryNextVersion(failedId, aaGet(action, "position", 0)) then return
+    ' Every version failed: stay on this title, never move on to another episode.
     navigate("modal", "notice", { title: "Can't play this right now", body: "None of the versions would start on this TV. Press OK, then try again later or pick another version." })
     return
   end if
@@ -3103,16 +3094,36 @@ end sub
 
 function pickNextFallbackVersion(versions as Object, failed as Object) as String
   if versions = invalid or versions.Count() = 0 then return ""
-  ' Try the next untried 2160p (4K) source first before falling back to lower resolutions.
+  ' Best untried version: cached first (it starts at once), then MP4 (the MKV that just stalled is not repeated), then 4K.
+  bestId = ""
+  bestScore = -1
   for each v in versions
     vid = asText(aaGet(v, "id", ""))
-    if vid <> "" and not failed.DoesExist(vid) and aaGet(v, "height", 0) >= 2160 then return vid
+    if vid <> "" and not failed.DoesExist(vid)
+      score = 0
+      if aaGet(v, "cached", false) = true then score = score + 4
+      if LCase(asText(aaGet(v, "container", ""))) = "mp4" then score = score + 2
+      if aaGet(v, "height", 0) >= 2160 then score = score + 1
+      if score > bestScore
+        bestScore = score
+        bestId = vid
+      end if
+    end if
   end for
-  for each v in versions
-    vid = asText(aaGet(v, "id", ""))
-    if vid <> "" and not failed.DoesExist(vid) then return vid
-  end for
-  return ""
+  return bestId
+end function
+
+' Marks a version as failed and plays the next untried one. False when none is left or the retry limit is reached.
+function tryNextVersion(failedId as String, position as Dynamic) as Boolean
+  if failedId <> "" then m.failedVersionIds[failedId] = true
+  nextId = pickNextFallbackVersion(m.playVersions, m.failedVersionIds)
+  if nextId = "" or m.versionRetryCount >= 6 then return false
+  m.versionRetryCount = m.versionRetryCount + 1
+  m.selectedVersionId = nextId
+  m.selectedQuality = 0
+  m.qualityResume = position
+  postPlayback(m.playItem)
+  return true
 end function
 
 sub startPlayback(item as Object)
@@ -3175,7 +3186,10 @@ sub postPlayback(item as Object)
       reqItem[k] = item[k]
     end for
     reqItem.versionId = m.selectedVersionId
+    m.requestedVersionId = m.selectedVersionId
     m.selectedVersionId = ""
+  else
+    m.requestedVersionId = ""
   end if
   body = ParseJson(playbackBody(reqItem))
   if m.selectedQuality <> invalid and m.selectedQuality > 0 then body.quality = m.selectedQuality
@@ -3201,6 +3215,18 @@ sub onPlayDone(event as Object)
   if task <> invalid then json = task.json
   kind = asText(aaGet(json, "kind", ""))
   hubFinishPlayCommand(kind = "stream")
+  asked = asText(m.requestedVersionId)
+  if asked <> ""
+    gotId = asText(aaGet(aaGet(json, "version", {}), "id", ""))
+    wrongOne = (kind = "stream" and gotId <> asked)
+    if wrongOne or asText(aaGet(json, "reason", "")) = "version-unavailable"
+      ' The chosen version would not start: skip it, never replay the one that already failed.
+      if aaArray(json, "versions").Count() > 0 then m.playVersions = aaArray(json, "versions")
+      if tryNextVersion(asked, m.qualityResume) then return
+      navigate("modal", "notice", { title: "Can't play this right now", body: "None of the versions would start on this TV. Press OK, then try again later or pick another version." })
+      return
+    end if
+  end if
   if kind = "stream"
     url = absoluteCoreUrl(m.coreUrl, asText(aaGet(json, "url", "")))
     if url = ""

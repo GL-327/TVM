@@ -1685,6 +1685,11 @@ function lcPlayback(ctx as Object) as Object
   for each row in request.rows
     versions.Push(row.version)
   end for
+  ids = []
+  for each row in request.rows
+    ids.Push(row.version.id)
+  end for
+  print "[TVM player] request version=" + requested + " rows=" + ids.Join(",")
   existingList = invalid
   tried = 0
   for each row in request.rows
@@ -1718,13 +1723,17 @@ function lcPlayback(ctx as Object) as Object
         if audio = "original" then audio = request.original
         return { status: 200, json: {
           kind: "stream", url: dl.download, mimeType: dl.mimeType, title: title, startAt: startAt
-          resolution: version.height, version: version, versions: versions
+          resolution: version.height, version: version, versions: versions, requestedVersionId: requested
           originalLanguage: request.original, audioLanguage: audio, audioLanguages: version.languages
           subtitleMode: lcAaText(prefs, "subtitleMode", "foreign")
         } }
       end if
     end if
   end for
+  if requested <> ""
+    ' The chosen version was not offered or would not resolve: say so, never play a different one.
+    return { status: 409, json: { kind: "unavailable", reason: "version-unavailable", versionId: requested, versions: versions } }
+  end if
   return { status: 409, json: { kind: "unavailable", reason: "not-in-library" } }
 end function
 

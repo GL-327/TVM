@@ -3,6 +3,33 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.8",
+      "date": "2026-11-30",
+      "title": "Roku version fallback",
+      "highlights": [
+        "Roku tries a different version when one won't start."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "When a version won't start on Roku, it moves on to a different one instead of retrying the same file.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "Roku prefers MP4 files over MKV at the same quality.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Some 4K MKV files still stall while buffering on Roku."
+      ]
+    },
+    {
       "version": "1.6.7",
       "date": "2026-11-29",
       "title": "Roku stream test",
