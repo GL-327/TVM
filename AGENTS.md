@@ -6,9 +6,10 @@ These apply to every contributor and every AI agent (Claude, Codex, Gemini).
 
 Every change a viewer can notice updates `packages/content/changelog.json` in
 the same commit, following [CHANGELOG-RULES.md](CHANGELOG-RULES.md): short,
-plain, specific lines that read like a person wrote them. A release bumps the
-root `package.json` version and its notes must match. `pnpm check` runs
-`scripts/check-changelog.mjs` and fails when the notes are missing or read
+plain, specific lines that read like a person wrote them. To release, run
+`node docs/agents/tools/bump-version.mjs <from> <to>`, make the notes match, and
+copy `changelog.json` into the iPhone, Android and Roku folders. `pnpm check`
+runs `scripts/check-changelog.mjs` and fails when the notes are missing or read
 like filler.
 
 ## Release events
@@ -26,10 +27,11 @@ editing it.
 
 ## Platforms
 
-Windows is the C++ client in `native/`; web, macOS/Linux, iPhone and Android
-use the React UI in `apps/ui/` with the Node Core in `apps/core/`; Roku is
-`apps/roku/` and must work on a TV with a remote. A feature lands on every
-platform unless it cannot work there, and the changelog says which.
+Windows is the C++ client in `native/`; web and macOS/Linux use the React UI in
+`apps/ui/` with the Node Core in `apps/core/`; iPhone and Android show the same
+UI on their own Swift and Kotlin engines; Roku is `apps/roku/` and must work on a
+TV with a remote. A feature lands on every platform unless it cannot work there,
+and the changelog says which.
 
 ## Commits
 
@@ -44,4 +46,3 @@ tool's default attribution says: GitHub counts co-authors as contributors.
 
 Work lands on `main`. Do not create or push other branches unless it is truly
 unavoidable (and then merge it into `main` and delete it the same day).
-Never leave stray branches on GitHub.
