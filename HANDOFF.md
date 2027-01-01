@@ -26,9 +26,13 @@ Rewritten 2026-11-27 by the lead session (Claude, owner's PC). Delete this file,
 ## Mac app (1 January 2027)
 
 `apps/mac` is a real app for the Mac: Core and the desktop screens as on Windows, with VLC (the iPhone's engine) playing.
-Built and photographed by the **Mac app** workflow (`mac.yml`). `apps/mac/README.md` has the table of what matches Windows.
-It stays off TVM Downloads, and out of the changelog, until the owner has tried it on a real Mac and says so. Then: add it
-to `scripts/publish-device-package.sh` and the downloads page, and write its changelog line (`desktop`).
+What is only for the Mac in the shared page is in `apps/ui/src/mac/` and asks `inMacApp()` first.
+
+- `apps/mac/PASS-LIST.md` has all of Windows' screens, settings, keys and streams, and how the Mac stands on each.
+- The **Mac app** workflow (`mac.yml`) builds it, uses it and photographs it. It runs for a branch called `mac-app` only.
+- It stays off TVM Downloads, and out of the changelog, until the owner has tried it on a real Mac and says so. Then: add it
+  to `scripts/publish-device-package.sh` and the downloads page, write its changelog line (`desktop`), and give the app a
+  way to update itself from that release.
 
 ## Open, in order
 
