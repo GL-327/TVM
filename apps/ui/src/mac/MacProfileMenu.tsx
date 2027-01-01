@@ -27,7 +27,7 @@ export function MacProfileMenu({ onClose }: { onClose: () => void }): React.JSX.
         {profile.id === registry.activeId && <span className="mac-menu__tick" aria-hidden="true">✓</span>}
       </FocusButton>
     ))}
-    <FocusButton id="menu-manage" tabIndex={0} className="polish-nav__menu-item mac-menu__first" onSelect={() => { onClose(); navigate.push('profiles'); }}>
+    <FocusButton id="menu-manage" tabIndex={0} className="polish-nav__menu-item mac-menu__first" onSelect={() => { onClose(); navigate.push('profiles', { params: { manage: true } }); }}>
       Manage profiles
     </FocusButton>
     {!isKidsProfile(peekActiveProfile()) && <FocusButton id="menu-settings" tabIndex={0} className="polish-nav__menu-item"

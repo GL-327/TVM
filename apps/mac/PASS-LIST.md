@@ -18,12 +18,12 @@ does beside it. It is done when no line says missing.
 | 4 | Core runs hidden behind the window | seen: log, "Core answers" |
 | 5 | Nothing of the window's is left running after closing (Windows keeps Core for the Roku; the Mac stops it on purpose) | seen: log, "left running" is empty |
 | 6 | TVM's logo plays as it opens, and a key skips it | built |
-| 7 | "Who's watching?" comes up when it opens | missing |
-| 8 | Setting to turn that off ("Choose profile on launch") | missing |
-| 9 | Esc on the first page asks "Quit TVM?" | missing |
-| 10 | A film pauses when the window is minimised, and goes on when it's back | missing: it pauses, and stays paused |
+| 7 | "Who's watching?" comes up when it opens | built |
+| 8 | Setting to turn that off ("Choose profile on launch") | built |
+| 9 | Esc on the first page asks "Quit TVM?" | built |
+| 10 | A film pauses when the window is minimised, and goes on when it's back | built |
 | 11 | The screen stays on while a film plays | built |
-| 12 | The window updates itself | missing |
+| 12 | The window updates itself | missing: it needs a published release to update from, which is for the owner to decide |
 | 13 | Core and the screens update themselves | built |
 | 14 | Opens a second time without asking anything | seen: log, a copy marked as let through opens |
 
@@ -31,8 +31,8 @@ does beside it. It is done when no line says missing.
 
 | # | Windows | Mac |
 |---|---|---|
-| 15 | Bar at the top: Home, Movies, Series, Live TV, Library, search | missing: it also has Hub and a gear |
-| 16 | The round picture opens a list of profiles, Manage profiles and Settings | missing: a longer menu without the profiles |
+| 15 | Bar at the top: Hub, Home, Movies, Series, Live TV, Library, search | built: the gear is gone, as on Windows |
+| 16 | The round picture opens a list of profiles, Manage profiles and Settings | built |
 | 17 | TVM's name at the top left goes to the Hub | built |
 | 18 | Arrow keys move, Enter chooses, Esc or Backspace goes back | built |
 | 19 | / or Ctrl K opens search (Cmd K on a Mac) | built |
@@ -53,7 +53,7 @@ does beside it. It is done when no line says missing.
 | 29 | Movies and Series: big picture, wide cards, rows by genre | built |
 | 30 | Library: All, Movies, Series, and Sort | built |
 | 31 | Search as you type, with the best match first | seen: 05-search. It opens over the page, where Windows gives it a page |
-| 32 | Title page: poster low on the left, Play blue, one line of facts | missing: the same things, laid out higher and in another order |
+| 32 | Title page: poster low on the left, Play blue, one line of facts | built |
 | 33 | Title page: add to My List, Download, Trailer, Versions, IMDb score, collection | seen: 06-title, except Versions |
 | 34 | Series page: season list, episodes, watched marks | built |
 | 35 | Live TV page: channels by group, Choose channels, Login, Playlist | seen: 14-live-tv, as the guide, with those at the bottom |
@@ -61,7 +61,7 @@ does beside it. It is done when no line says missing.
 | 37 | Who's watching, add, edit, kids, age limit, PIN, avatars | built |
 | 38 | Account, plans, donate, legal and data export | built |
 | 39 | Downloads: what, season, audio, quality, folder, list with progress | built |
-| 40 | Show file, for a finished download | missing |
+| 40 | Show file, for a finished download | built |
 | 41 | Your stats | built |
 | 42 | Apps and streaming services, opened in the browser | built |
 | 43 | Roku set-up and updates | built |
@@ -75,10 +75,10 @@ does beside it. It is done when no line says missing.
 | # | Windows | Mac |
 |---|---|---|
 | 48 | The same 14 groups, a search box and the version | seen: 16-settings |
-| 49 | Small headings inside a group ("Sign in and access", "Services") | missing |
+| 49 | Small headings inside a group ("Sign in and access", "Services") | built |
 | 50 | Quality, skip upscaled, audio language | built |
 | 51 | Autoplay next, skip intro and credits, sleep timer to start with | built |
-| 52 | Volume boost to 300% | missing: stops at 200% |
+| 52 | Volume boost to 300% | built: above 200% through VLC's equaliser, never heard |
 | 53 | Subtitle mode, languages in order, size, colour, background, preview | built |
 | 54 | Night mode | built |
 | 55 | Theme, font, accent, reduce transparency, reduce motion, performance mode, poster titles, language | built |
@@ -92,8 +92,8 @@ does beside it. It is done when no line says missing.
 
 | # | Windows | Mac |
 |---|---|---|
-| 61 | Controls: sound on the left, play and skip in the middle, CC, Audio, quality, speed and Menu as words on the right | missing: play and skip on the left, pictures for words |
-| 62 | At the top: Now playing, the title, the episode and time left | missing: the title is at the bottom |
+| 61 | Controls: sound on the left, play and skip in the middle, CC, Audio, quality, speed and Menu as words on the right | built |
+| 62 | At the top: Now playing, the title, the episode and time left | built |
 | 63 | Space, or a click on the picture, plays and pauses | seen: log, "after Space" |
 | 64 | Left and right skip 10 seconds, and 30 or 60 when held | seen: log, for 10 seconds |
 | 65 | Up and down, or the wheel, change the sound | seen: log, for the key |
@@ -108,11 +108,11 @@ does beside it. It is done when no line says missing.
 | 74 | Subtitles in the film | seen: 11-stats |
 | 75 | Subtitles found online | built: listed in 08-subtitles-menu, never seen drawn |
 | 76 | Which subtitles it starts with follows Settings | seen: log, off for an English film |
-| 77 | Subtitle names as words with a tick, no codes | missing: "English eng" |
+| 77 | Subtitle names as words with a tick, no codes | built |
 | 78 | Size, colour and background from Settings | built |
-| 79 | Styled subtitles (anime) take those too | missing: they keep their own style |
-| 80 | Quality menu for a film: Auto, then each height | missing: only whole versions, in the menu |
-| 81 | Quality menu for a live channel | missing |
+| 79 | Styled subtitles (anime) take those too | can't: VLC draws styled subtitles itself and has no setting to restyle them |
+| 80 | Quality menu for a film: Auto, then each height | built |
+| 81 | Quality menu for a live channel | built |
 | 82 | Versions in the menu | built |
 | 83 | Speed from 0.5 to 2 | built |
 | 84 | Sound above 100% | built |

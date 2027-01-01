@@ -91,6 +91,12 @@ final class TVMMacDownloads {
             }
             do { ok(try queue.enqueue(items, language: preferences["language"] as? String ?? "en", maxHeight: preferences["maxHeight"] as? Int ?? 1080)) }
             catch { refuse(error.localizedDescription) }
+        case ("POST", _) where path.hasSuffix("/show"):
+            let id = String(path.dropFirst("/api/downloads/".count).dropLast("/show".count))
+            let job = (queue?.list()["jobs"] as? [[String: Any]] ?? []).first { $0["id"] as? String == id }
+            guard let file = job?["path"] as? String, FileManager.default.fileExists(atPath: file) else { refuse("That file isn't there any more."); return }
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)])
+            ok(["ok": true])
         default:
             guard method == "POST", path.hasPrefix("/api/downloads/"), path.hasSuffix("/cancel") else { reply(["status": 404, "body": ["error": "not_found"]]); return }
             queue?.cancel(String(path.dropFirst("/api/downloads/".count).dropLast("/cancel".count)))

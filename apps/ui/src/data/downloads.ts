@@ -1,5 +1,6 @@
 import { apiFetch, currentProfileId } from './media';
 import { readToken } from './sessionToken';
+import { inMacApp } from '../mac/macApp';
 
 export interface DownloadJob {
   id: string; title: string; state: 'queued' | 'resolving' | 'downloading' | 'complete' | 'failed' | 'cancelled';
@@ -119,7 +120,8 @@ const coreBridge: DownloadBridge = {
     return (await coreJson<{ jobs?: DownloadJob[] }>('/api/downloads', { method: 'POST', body: JSON.stringify({ items: input.items, preferences: input.preferences }) })).jobs ?? [];
   },
   async cancel(id) { await coreJson(`/api/downloads/${encodeURIComponent(id)}/cancel`, { method: 'POST' }); coreChanged(); },
-  async show() {},
+  // The Finder shows a finished file on a Mac; the phones have nowhere to show one.
+  async show(id) { if (inMacApp()) await coreJson(`/api/downloads/${encodeURIComponent(id)}/show`, { method: 'POST' }); },
   onChanged(listener) {
     // The core does the work; while anyone is watching, it is asked how it is going.
     coreSubscribers.add(listener);

@@ -1,3 +1,4 @@
+import { hoursAndMinutes, inMacApp } from '../mac/macApp';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Artwork } from '../components/Artwork';
 import { BackButton } from '../components/BackButton';
@@ -361,6 +362,9 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
       .finally(() => setSaving(false));
   };
 
+  const imdbBadge = showRatings && (score !== null || imdbUrl !== null) ? <ImdbBadge id="details-imdb-badge" mediaId={title.id} rating={score}
+    isSeries={seriesLike} onOpenExternal={(url) => openExternalUrl(url)} /> : null;
+
   return (
     <DetailsShell
       series={seriesLike}
@@ -392,18 +396,10 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
             <p className="details__anime-subtitle">{englishSubtitle}</p>
           )}
           <p className="stage__meta">
-            {showRatings && (score !== null || imdbUrl !== null) && (
-              <ImdbBadge
-                id="details-imdb-badge"
-                mediaId={title.id}
-                rating={score}
-                isSeries={seriesLike}
-                onOpenExternal={(url) => openExternalUrl(url)}
-              />
-            )}
+            {!inMacApp() && imdbBadge}
             {certificate !== null && <Chip>{certificate}</Chip>}
             {title.year > 0 && <span>{title.year}</span>}
-            {title.runtime !== undefined && title.runtime !== '' && <span>{title.runtime}</span>}
+            {title.runtime !== undefined && title.runtime !== '' && <span>{inMacApp() ? hoursAndMinutes(title.runtime) : title.runtime}</span>}
             {seriesLike && title.seasons !== undefined && title.seasons > 0 && (
               <span>{title.seasons === 1 ? '1 season' : `${title.seasons} seasons`}</span>
             )}
@@ -420,12 +416,13 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
             {!isKidsProfile(peekActiveProfile()) && (
               <FocusButton id="download" className="tvm-button--glass" onSelect={() => navigate.pushModal('downloads', { params: { id: title.id, title: title.title, series: seriesLike, episodes: files } })}>Download</FocusButton>
             )}
-            {imdbUrl !== null && (
+            {inMacApp() && imdbBadge}
+            {imdbUrl !== null && !inMacApp() && (
               <FocusButton id="imdb" className="tvm-button--glass" onSelect={() => openExternalUrl(imdbUrl)}>
                 IMDb
               </FocusButton>
             )}
-            {seriesLike && (
+            {seriesLike && !inMacApp() && (
               <FocusButton
                 id="series-graph"
                 className="tvm-button--glass"

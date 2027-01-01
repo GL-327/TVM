@@ -122,11 +122,13 @@
   });
   define(HTMLMediaElement.prototype, 'textTracks', function () { return isPlayer(this) ? listsFor(this).text : nativeText.get.call(this); });
 
-  // VLC names a track "Track 1 - [English]" when the file gives it no name.
+  // VLC says "SDH - [English]", or "Track 1 - [English]" when the file names nothing. Windows says "English · SDH".
   function nameOf(row) {
     var name = String(row.name || '').trim();
-    var bracket = /^Track \d+(?: - \[(.+)\])?$/i.exec(name);
-    return bracket ? (bracket[1] || '') : name;
+    var parts = /^(.*?)(?: - \[(.+)\])?$/.exec(name);
+    var own = /^Track \d+$/i.test(parts[1]) ? '' : parts[1];
+    if (!parts[2]) return own;
+    return !own ? parts[2] : own.toLowerCase().indexOf(parts[2].toLowerCase()) >= 0 ? own : parts[2] + ' \u00b7 ' + own;
   }
   function showTracks(data) {
     var video = document.querySelector('.player__video');

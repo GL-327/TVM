@@ -4,6 +4,7 @@ import { FocusButton } from '../components/FocusButton';
 import { fieldValue, FocusField } from '../components/FocusField';
 import { Switch } from '../components/Switch';
 import { GlassSegmented } from '../components/GlassSegmented';
+import { PageScene } from '../components/PageScene';
 import { PinPadModal } from '../components/PinPadModal';
 import { ProfileOrb } from '../components/ProfileOrb';
 import { getAvatarsContent, type AvatarSet } from '../data/content';
@@ -27,6 +28,7 @@ import {
 } from '../data/profiles';
 import type { AgeLimitValue } from '../data/content';
 import { profileEaster } from '../brand/easterEggs';
+import { inMacApp } from '../mac/macApp';
 import { bindKeyboardFields } from '../nav/pointerInput';
 import { useNavigate } from '../nav/ViewStackContext';
 import type { ScreenProps } from '../nav/registry';
@@ -68,6 +70,8 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
   const [profilesMax, setProfilesMax] = useState(10);
   const [busy, setBusy] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
+  // As on Windows, a profile is edited from here only after Manage profiles.
+  const [managing, setManaging] = useState(inMacApp() && params['manage'] === true);
 
   // Editor form state
   const [draftName, setDraftName] = useState('');
@@ -322,6 +326,7 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
 
   return (
     <main ref={pageRef} className="page page--profiles" data-keyboard-fields="">
+      {inMacApp() && <PageScene />}
       <header className="page__toolbar">
         <div className="page__toolbar-lead">
           <BackButton
@@ -334,7 +339,7 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
           <div>
             <p className="stage__kicker">TVM Stream</p>
             <h1 className="page__heading">
-              {mode.kind === 'chooser' ? "Who's watching?" : mode.kind === 'create' ? 'New profile' : `Edit ${mode.profile.name}`}
+              {mode.kind === 'chooser' ? managing ? 'Manage profiles' : "Who's watching?" : mode.kind === 'create' ? 'New profile' : `Edit ${mode.profile.name}`}
             </h1>
           </div>
         </div>
@@ -350,7 +355,7 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
                 <FocusButton
                   id={index === 0 ? 'profile-pick' : `profile-${profile.id}`}
                   className="profile-tile__pick"
-                  onSelect={() => void open(profile)}
+                  onSelect={() => { if (managing) startEdit(profile); else void open(profile); }}
                 >
                   <ProfileOrb
                     name={profile.name}
@@ -364,11 +369,11 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
                     {isKidsProfile(profile) ? `Kids · ${ageLimitLabel(effectiveProfileMaxAge(profile))}` : ageLimitLabel(effectiveProfileMaxAge(profile))}
                   </span>
                 </FocusButton>
-                <div className="profile-tile__actions" data-wrap="row">
+                {!inMacApp() && <div className="profile-tile__actions" data-wrap="row">
                   <FocusButton id={`edit-${profile.id}`} className="tvm-button--glass" onSelect={() => startEdit(profile)}>
                     Edit
                   </FocusButton>
-                </div>
+                </div>}
               </div>
             ))}
             {registry.profiles.length < profilesMax && (
@@ -378,6 +383,9 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
               </FocusButton>
             )}
           </div>
+          {inMacApp() && <FocusButton id="profiles-manage" variant="primary" className="mac-chooser__manage" onSelect={() => setManaging(!managing)}>
+            {managing ? 'Done' : 'Manage profiles'}
+          </FocusButton>}
         </>
       ) : (
         <section className="profile-editor glass glass--sheet glass-appear" aria-label="Profile editor">
