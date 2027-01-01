@@ -50,11 +50,12 @@ final class TVMVideoEngine: NSObject {
     private var resumeAt: Double
     private var pauseAfterOpen = false
     #if os(macOS)
-    /// As on Windows, the sound can be turned up to twice the file's own level.
-    private static let loudest = 2.0
+    /// As on Windows, the sound can be turned up to three times the file's own level.
+    private static let loudest = 3.0
     private static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) TVM-Mac"
     private var levelApplied = false
     private var tracksKey = ""
+    private var tallest = 0
     private var sidecars: [String: Int32] = [:]
     private var pendingSidecar: (url: String, known: Set<Int32>)?
     private var sought: (to: Double, at: Date)?
@@ -202,6 +203,9 @@ final class TVMVideoEngine: NSObject {
         for (k, v) in Self.compressorOptions(enabled: nightModeEnabled) {
             options[k] = v
         }
+        #if os(macOS)
+        if tallest > 0 { options["adaptive-maxheight"] = tallest }
+        #endif
         media.addOptions(options)
         player.media = media
         player.play()
@@ -209,12 +213,28 @@ final class TVMVideoEngine: NSObject {
         emitState(buffering: true, hasFrame: false)
     }
 
+    private func setVolume(_ level: Int32) {
+        #if os(macOS)
+        // VLC's own volume ends at 200%. Its equaliser, left flat, adds what is above that (12 dB is its "no change").
+        player.audio?.volume = min(200, level)
+        if level > 200 {
+            let equalizer = player.equalizer ?? VLCAudioEqualizer()
+            equalizer.preAmplification = Float(12 + 20 * log10(Double(level) / 200))
+            player.equalizer = equalizer
+        } else if player.equalizer != nil {
+            player.equalizer = nil
+        }
+        #else
+        player.audio?.volume = level
+        #endif
+    }
+
     private func applyCurrentAudioLevel() {
         let factor = sleepTracker.fadeFactor
         let effective = max(0, min(Self.loudest, baseVolume * factor))
         let level = Int32(effective * 100)
         audioLevel = level
-        player.audio?.volume = level
+        setVolume(level)
         player.audio?.isMuted = initiallyMuted || level == 0
     }
 
@@ -308,7 +328,7 @@ final class TVMVideoEngine: NSObject {
                 initiallyMuted = clamped == 0
                 let level = Int32(clamped * 100)
                 audioLevel = level
-                player.audio?.volume = level
+                setVolume(level)
                 player.audio?.isMuted = initiallyMuted || level == 0
             }
         case "mute":
@@ -353,6 +373,12 @@ final class TVMVideoEngine: NSObject {
             if let track = data["track"] as? Int { audioChecked = true; player.currentAudioTrackIndex = Int32(track); emitTracks(force: true) }
         case "subtitleTrack":
             if let track = data["track"] as? Int { player.currentVideoSubTitleIndex = Int32(track); emitTracks(force: true) }
+        case "quality":
+            // A channel opens again at its live edge, no taller than this; 0 lets VLC choose.
+            guard live, let height = data["height"] as? Int, height != tallest else { break }
+            tallest = height
+            player.stop()
+            startPlayback()
         case "subtitleFile":
             if let raw = data["url"] as? String { showSubtitleFile(raw) }
         #endif

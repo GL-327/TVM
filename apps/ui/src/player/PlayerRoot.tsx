@@ -19,7 +19,8 @@ import { KeyboardLayer } from './features/KeyboardLayer';
 import { applyIdleChromeHost, isInRecapWindow, useIdleChrome } from './features/useIdleChrome';
 import { FocusButton } from '../components/FocusButton';
 import { fullscreenAvailable, toggleFullscreen } from './features/KeyboardMap';
-import { inMacApp } from '../data/macApp';
+import { inMacApp } from '../mac/macApp';
+import { MacQuality } from '../mac/MacPlayer';
 import type { PlaybackSegments, PlaybackSubtitle } from '../data/media';
 import './features/player-chrome.css';
 import './features/perf.css';
@@ -300,7 +301,7 @@ export function PlayerRoot({ session: sourceSession, children }: PlayerRootProps
           progress={<Slot><ProgressBar {...visibleSession} /></Slot>}
           volume={<Slot><VolumeControl {...visibleSession} /></Slot>}
           // The Windows player shows these beside its menu, and so does the Mac's.
-          quickTools={inMacApp() ? pickers : undefined}
+          quickTools={inMacApp() ? <>{pickers}<Slot><MacQuality session={visibleSession} /></Slot></> : undefined}
           tools={<>{inMacApp() ? null : pickers}{extras.tools}</>}
           fullscreen={<FullscreenControl />}
           actions={<>

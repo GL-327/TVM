@@ -121,6 +121,7 @@ final class TVMMacWebHost: NSView, WKNavigationDelegate, WKUIDelegate, WKScriptM
         picture.addSubview(next.view)
         picture.isHidden = false
         next.start()
+        if live { listQualities(of: url, for: id) }
     }
 
     private func heard(_ event: [String: Any]) {
@@ -141,6 +142,29 @@ final class TVMMacWebHost: NSView, WKNavigationDelegate, WKUIDelegate, WKScriptM
             MPNowPlayingInfoPropertyPlaybackRate: paused ? 0.0 : 1.0,
         ]
         centre.playbackState = paused ? .paused : .playing
+    }
+
+    /// The heights a channel's playlist offers, for the page's Quality menu.
+    private func listQualities(of url: URL, for id: String) {
+        Task { @MainActor [weak self] in
+            let request = URLRequest(url: url, timeoutInterval: 10)
+            guard let (bytes, _) = try? await URLSession.shared.bytes(for: request) else { return }
+            var lines: [String] = []
+            do {
+                for try await line in bytes.lines {
+                    // Anything but a playlist (a plain broadcast never ends) is left at its first line.
+                    if lines.isEmpty, !line.hasPrefix("#EXTM3U") { return }
+                    lines.append(line)
+                    if lines.count > 400 { break }
+                }
+            } catch { return }
+            let heights = lines.filter { $0.hasPrefix("#EXT-X-STREAM-INF") }.compactMap { line -> Int? in
+                guard let size = line.range(of: #"RESOLUTION=\d+x\d+"#, options: .regularExpression) else { return nil }
+                return Int(line[size].split(separator: "x").last ?? "")
+            }
+            guard let self, self.engine?.sessionID == id, !heights.isEmpty else { return }
+            self.publish(["id": id, "command": "qualities", "heights": Array(Set(heights)).sorted(by: >)])
+        }
     }
 
     private func rest() {
@@ -193,6 +217,9 @@ final class TVMMacWebHost: NSView, WKNavigationDelegate, WKUIDelegate, WKScriptM
         case "still":
             guard let stills, engine?.sessionID == data["id"] as? String, let seconds = data["seconds"] as? Double else { replyHandler(nil, nil); return }
             stills.take(at: seconds) { replyHandler($0, nil) }
+        case "quit":
+            replyHandler(true, nil)
+            NSApp.terminate(nil)
         case "downloads":
             downloads.handle(data, window: window) { replyHandler($0, nil) }
         default: replyHandler(nil, "unknown")

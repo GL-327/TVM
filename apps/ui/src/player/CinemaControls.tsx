@@ -2,6 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { FocusButton } from '../components/FocusButton';
 import { requestFocus } from '../nav/focusEngine';
 import { useFocusScope } from '../nav/ViewStackContext';
+import { inMacApp } from '../mac/macApp';
+import { MacNowPlaying } from '../mac/MacPlayer';
 import type { PlayerSession } from './PlayerRoot';
 
 export type PlayerGlyphName = 'back' | 'play' | 'pause' | 'rewind' | 'forward' | 'fullscreen' | 'download';
@@ -50,12 +52,14 @@ export function CinemaControls({ session, progress, volume, quickTools, tools, a
       <FocusButton id="player-exit" className="cinema-chrome__back" ariaLabel="Back" title="Back" onSelect={session.close}>
         <PlayerGlyph name="back" /><span>Back to browse</span>
       </FocusButton>
+      {inMacApp() && <MacNowPlaying session={session} />}
       <div className="cinema-chrome__actions">{actions}<span className="cinema-chrome__brand" aria-label="TVM Cinema">TVM<span>CINEMA</span></span></div>
     </header>
     <footer className="cinema-chrome__footer">
       <div className="cinema-chrome__recap" data-slot="skip-recap" />
       <div className="cinema-chrome__timeline">{progress}</div>
       <div className="cinema-chrome__toolbar" data-wrap="row">
+        {inMacApp() && <div className="mac-volume" data-wrap="row">{volume}<span>{`${Math.round((session.muted ? 0 : session.volume) * 100)}%`}</span></div>}
         <div className="cinema-chrome__transport" data-player-transport="true" data-wrap="row">
           <FocusButton id="player-play" className="cinema-chrome__play" ariaLabel={session.paused ? 'Play' : 'Pause'} title={session.paused ? 'Play (Space)' : 'Pause (Space)'} disabled={session.busy || !!session.error} onSelect={session.togglePlayback}>
             <PlayerGlyph name={session.paused ? 'play' : 'pause'} />
@@ -64,7 +68,7 @@ export function CinemaControls({ session, progress, volume, quickTools, tools, a
             <FocusButton id="player-seek-back" ariaLabel="Back 10 seconds" title="Back 10 seconds" disabled={session.busy || !!session.error} onSelect={() => session.seek(-10)}><PlayerGlyph name="rewind" /></FocusButton>
             <FocusButton id="player-seek-fwd" ariaLabel="Forward 10 seconds" title="Forward 10 seconds" disabled={session.busy || !!session.error} onSelect={() => session.seek(10)}><PlayerGlyph name="forward" /></FocusButton>
           </>}
-          {volume}
+          {!inMacApp() && volume}
         </div>
         <div className="cinema-chrome__now"><span>{session.title === 'Loading' ? 'Preparing your film' : session.title}</span>{episode && <small>{episode}</small>}</div>
         <div className="cinema-chrome__tools" data-wrap="row">
@@ -72,6 +76,7 @@ export function CinemaControls({ session, progress, volume, quickTools, tools, a
           <div className="cinema-chrome__settings-group" data-open={settingsOpen ? 'true' : 'false'}>
             <FocusButton id="player-settings" className="cinema-chrome__settings-toggle" ariaLabel="Playback settings" ariaExpanded={settingsOpen} title="Playback settings" onSelect={() => { session.showControls(); setSettingsOpen(!settingsOpen); }}>
               <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h24M4 16h24M4 23h24" /><circle cx="11" cy="9" r="3" fill="#14171c" /><circle cx="22" cy="16" r="3" fill="#14171c" /><circle cx="14" cy="23" r="3" fill="#14171c" /></svg>
+              {inMacApp() && <span className="mac-word">Menu</span>}
             </FocusButton>
             <div ref={settingsPanel} className="cinema-chrome__settings-panel" data-player-menu={settingsOpen ? 'settings' : undefined} data-wrap="row"><span className="cinema-chrome__settings-heading">Playback settings</span>{tools}</div>
           </div>

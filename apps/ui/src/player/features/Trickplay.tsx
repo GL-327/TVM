@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { usePlayerSession } from '../PlayerRoot';
-import { inMacApp } from '../../data/macApp';
+import { inMacApp } from '../../mac/macApp';
 
 export const SKIP_LADDER = [10, 30, 60] as const;
 export type SkipStep = (typeof SKIP_LADDER)[number];

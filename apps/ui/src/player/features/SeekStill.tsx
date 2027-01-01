@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { inMacApp } from '../../data/macApp';
+import { inMacApp } from '../../mac/macApp';
 import { uiExtraEnabled, useExtraPrefs } from '../../data/uiExtras';
 import { usePlayerSession } from '../PlayerRoot';
 

@@ -6,7 +6,7 @@
  * Left from an open picker.
  */
 
-import { inMacApp } from '../../data/macApp';
+import { inMacApp } from '../../mac/macApp';
 
 export const DEFAULT_SEEK_STEP_SECONDS = 10;
 export const DEFAULT_VOLUME_STEP = 0.1;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FocusButton } from '../components/FocusButton';
 import { TopBar } from '../components/TopBar';
 import { fetchTerms, type TermsDocument } from '../data/account';
-import { inMacApp } from '../data/macApp';
+import { inMacApp } from '../mac/macApp';
 import { useNavigate } from '../nav/ViewStackContext';
 import type { ScreenProps } from '../nav/registry';
 import './billing.css';

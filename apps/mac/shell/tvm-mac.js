@@ -40,6 +40,14 @@
     window.webkit.messageHandlers.tvmPlayer.postMessage(Object.assign({ id: id, command: command }, more || {}));
   }
 
+  // "Quit TVM?" answered with Quit (MacShell.tsx). A film the minimised window paused goes on when it is back, as on Windows.
+  window.close = function () { ask({ command: 'quit' }); };
+  var pausedByHiding = false;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') pausedByHiding = Boolean(session) && clock.paused === false;
+    else if (pausedByHiding) { pausedByHiding = false; intent('play'); }
+  }, true);
+
   /* 1. Full screen */
   var full = false;
   function define(target, name, get) { Object.defineProperty(target, name, { configurable: true, get: get }); }

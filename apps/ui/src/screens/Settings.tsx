@@ -1,3 +1,5 @@
+import { inMacApp } from '../mac/macApp';
+import { chooseProfileOnLaunch, macSettingsGroups, saveChooseProfileOnLaunch } from '../mac/macPrefs';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BackButton } from '../components/BackButton';
 import { FocusButton } from '../components/FocusButton';
@@ -128,6 +130,7 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
     }
   }, [category, query]);
 
+  const [chooseProfile, setChooseProfile] = useState(chooseProfileOnLaunch);
   const save = (patch: Partial<AppPrefs>): void => { void savePrefs(patch); };
   const jump = (screen: string): (() => void) => () => navigate.push(screen);
   const triggerUpdateNow = (): void => {
@@ -187,7 +190,11 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
       action('streaming-services', 'Streaming services', 'Connect your external streaming services.', jump('your-services')),
       action('privacy', 'Privacy & terms', 'Terms, data export and account deletion.', jump('legal')),
     ],
-    profiles: [action('profiles', 'Manage profiles', 'Add or edit a profile, or switch who is watching.', jump('profiles'))],
+    profiles: [
+      action('profiles', 'Manage profiles', 'Add or edit a profile, or switch who is watching.', jump('profiles')),
+      ...(inMacApp() ? [toggle('choose-profile', 'Choose profile on launch', "Ask who's watching when TVM opens.", chooseProfile,
+        (value) => { saveChooseProfileOnLaunch(value); setChooseProfile(value); })] : []),
+    ],
     playback: playbackRows(prefs, save),
     audio: audioRows(prefs, save),
     appearance: [
@@ -325,6 +332,7 @@ export function Settings({ params }: ScreenProps): React.JSX.Element {
           </header>
           {term ? results.length ? results.map((result) => <div key={result.id}>{renderGroup(result.rows, result.name)}</div>)
             : <p className="settings-empty">No settings match “{query.trim()}”.</p>
+            : inMacApp() ? macSettingsGroups(active[0], rows[active[0]]).map(([heading, items]) => <div key={heading ?? 'all'}>{renderGroup(items, heading)}</div>)
             : renderGroup(rows[active[0]])}
         </section>
       </div>

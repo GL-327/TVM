@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attachedHls, HLS_INSTANCE_CHANGE } from '../hlsBridge';
 import { FocusButton } from '../../components/FocusButton';
-import { inMacApp } from '../../data/macApp';
+import { inMacApp } from '../../mac/macApp';
 import { requestFocus } from '../../nav/focusEngine';
 import { useScopedFocusKey } from '../../nav/ViewStackContext';
 import { usePlayerSession } from '../PlayerRoot';

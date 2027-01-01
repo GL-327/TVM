@@ -1,7 +1,7 @@
 import type { EngineEvents, EngineOptions, EngineStream, PlayerEngine } from './engine';
-import { inMacApp } from '../data/macApp';
+import { inMacApp } from '../mac/macApp';
 import { readPolishPrefs } from '../data/polishPrefs';
-import { MAX_BOOST_VOLUME, TEMPORARY_VOLUME_EVENT } from './audioGain';
+import { TEMPORARY_VOLUME_EVENT } from './audioGain';
 
 type NativeMessage = { id: string; command: string; [key: string]: unknown };
 type NativeBridge = { postMessage(message: NativeMessage): void };
@@ -32,9 +32,9 @@ export function nativePlaybackBridge(): NativeBridge | undefined {
   return iosPlaybackBridge() ?? androidPlaybackBridge();
 }
 
-/** The phones stop at the file's own level; the Mac's player goes to 200%, as Windows does. */
+/** The phones stop at the file's own level; the Mac's goes as far as Settings allows, as Windows does. */
 export function nativeVolumeCap(): number {
-  return inMacApp() ? Math.max(1, Math.min(MAX_BOOST_VOLUME, readPolishPrefs().volumeBoostMax / 100)) : 1;
+  return inMacApp() ? Math.max(1, Math.min(3, readPolishPrefs().volumeBoostMax / 100)) : 1;
 }
 
 export interface NativeStatsSnapshot {

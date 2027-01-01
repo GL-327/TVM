@@ -7,7 +7,10 @@ import { SelectionDroplet } from './SelectionDroplet';
 import { useLiquidLens } from './liquidLens';
 import { fetchExtrasStats } from '../data/extras';
 import { uiExtraEnabled, useExtraPrefs } from '../data/uiExtras';
+import { inMacApp } from '../mac/macApp';
+import { MacProfileMenu } from '../mac/MacProfileMenu';
 import { usePhoneShell } from '../nav/usePhoneShell';
+import { ProfileOrb } from './ProfileOrb';
 
 type RibbonTab = 'hub' | 'home' | 'movies' | 'shows' | 'library' | 'search' | 'live' | 'apps' | 'settings' | 'profile' | 'watchlist';
 const lastSelection = { left: 0, width: 0 };
@@ -28,7 +31,8 @@ export function Ribbon({ active = 'home', onLane }: {
   useLiquidLens(sheet, { blur: 7, active: more });
   useLiquidLens(capsule, { blur: 4 });
   const [kids, setKids] = useState(() => isKidsProfile(peekActiveProfile()));
-  useEffect(() => subscribeProfiles(() => setKids(isKidsProfile(peekActiveProfile()))), []);
+  const [profile, setProfile] = useState(peekActiveProfile);
+  useEffect(() => subscribeProfiles(() => { setKids(isKidsProfile(peekActiveProfile())); setProfile(peekActiveProfile()); }), []);
 
   useEffect(() => {
     if (!more) return;
@@ -96,17 +100,18 @@ export function Ribbon({ active = 'home', onLane }: {
       </div>
       <div className="polish-nav__side" data-wrap={phone ? 'row' : 'none'}>
         {phone && searchButton}
-        {!kids && <FocusButton id="settings" className="polish-nav__icon polish-nav__settings" title="Settings"
+        {!kids && !inMacApp() && <FocusButton id="settings" className="polish-nav__icon polish-nav__settings" title="Settings"
           ariaLabel="Settings" tabIndex={0} onSelect={() => navigate.push('settings')}><IconSettings /></FocusButton>}
         <FocusButton id="more" className="polish-nav__icon" title="Profile and more" ariaLabel="Profile and more"
           ariaExpanded={more} tabIndex={0} onSelect={() => setMore(!more)}>
-          <span className="ribbon__avatar"><IconProfile className="ribbon__avatar-svg" /></span>
+          {inMacApp() && profile !== null ? <ProfileOrb name={profile.name} hue={profile.hue} avatar={profile.avatar} />
+            : <span className="ribbon__avatar"><IconProfile className="ribbon__avatar-svg" /></span>}
         </FocusButton>
       </div>
       {more && <>
         <button className="polish-nav__dismiss" type="button" aria-label="Close menu" onClick={() => setMore(false)} />
         <div ref={sheet} className="polish-nav__menu glass glass--sheet" aria-label="Profile and more" data-wrap="y">
-          {menu.filter(([, , screen]) => (!kids || !['profile', 'settings', 'stats'].includes(screen)) &&
+          {inMacApp() ? <MacProfileMenu onClose={() => setMore(false)} /> : menu.filter(([, , screen]) => (!kids || !['profile', 'settings', 'stats'].includes(screen)) &&
             (screen !== 'stats' || statsEnabled && statsAvailable)).map(([id, label, screen]) => (
             <FocusButton key={id} id={id} tabIndex={0} className="polish-nav__menu-item" onSelect={() => {
               setMore(false);

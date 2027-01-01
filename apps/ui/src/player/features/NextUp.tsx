@@ -5,7 +5,7 @@ import { Artwork } from '../../components/Artwork';
 import { FocusButton } from '../../components/FocusButton';
 import { IconPlay } from '../../components/Icons';
 import { episodeHeading } from '../../data/episodes';
-import { inMacApp } from '../../data/macApp';
+import { inMacApp } from '../../mac/macApp';
 import {
   asTitle,
   fetchChildren,

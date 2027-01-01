@@ -4,7 +4,7 @@ import { FocusButton } from '../components/FocusButton';
 import { Switch } from '../components/Switch';
 import { GlassSegmented, type SegmentedOption } from '../components/GlassSegmented';
 import { useScopedFocusKey } from '../nav/ViewStackContext';
-import { inMacApp } from '../data/macApp';
+import { inMacApp } from '../mac/macApp';
 import type { AppPrefs } from '../data/prefs';
 import { SUBTITLE_LANGUAGE_OPTIONS, subtitleLanguageDisplayName } from '../data/prefs';
 import { extraEnabled, isExtraAllowed, EXTRA_OPTIONS, type SleepTimer, type SubtitleStyle } from '../data/polishPrefs';

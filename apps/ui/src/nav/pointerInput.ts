@@ -1,7 +1,7 @@
 import { focusKeyFor } from './railNav';
 import { requestFocus } from './focusEngine';
 import { cancelPendingReveal, suppressNextReveal } from './revealFocused';
-import { inMacApp } from '../data/macApp';
+import { inMacApp } from '../mac/macApp';
 import { animate, cancelScrollAnim, scrollTarget } from './scrollAnim';
 import { cancelLoopingTrack, wrapPointerScroll } from './loopingRail';
 

@@ -11,6 +11,8 @@ import {
   visibleScreen,
 } from '@tvm/nav';
 import type { PushOptions, ViewEntry, ViewStackAction } from '@tvm/nav';
+import { inMacApp } from '../mac/macApp';
+import { MacShell } from '../mac/MacShell';
 import {
   activateFocused,
   currentFocusKey,
@@ -461,6 +463,7 @@ function ViewStack({ root }: { root: string }): React.JSX.Element {
 
   return (
     <ViewStackContextProvider value={contextValue}>
+      {inMacApp() && root !== 'donate' && <MacShell />}
       <div className="app">
         {/* inert keeps the screen beneath a modal out of reach of the pointer,
             the tab order and assistive technology; isFocusBoundary on the

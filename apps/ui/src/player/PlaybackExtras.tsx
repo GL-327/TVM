@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FocusButton } from '../components/FocusButton';
 import { useVersions, VersionSelect } from '../components/VersionSelect';
-import { inMacApp } from '../data/macApp';
+import { inMacApp } from '../mac/macApp';
 import { savePrefs } from '../data/prefs';
 import { PLAYBACK_INFO_EVENT, readPlaybackInfo } from '../data/playbackVersions';
 import { uiExtraEnabled, useExtraPrefs } from '../data/uiExtras';
