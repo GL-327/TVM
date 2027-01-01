@@ -1,3 +1,4 @@
+import { inMacApp } from '../mac/macApp';
 import { TITLES, type Title } from './catalog';
 import { preferBackdrop, preferPoster } from './artwork';
 import { imdbScore } from './playId';
@@ -223,7 +224,8 @@ export function asTitle(item: MediaItem): Title {
   if (/^tt\d+/i.test(item.id)) {
     return {
       ...base,
-      kind: base.kind === 'series' || match.kind === 'series' ? 'series' : match.kind,
+      // A film can share its name with a series TVM knows (Severance). The Mac app believes Core, as Windows does.
+      kind: inMacApp() ? base.kind : base.kind === 'series' || match.kind === 'series' ? 'series' : match.kind,
       poster: base.poster !== '' ? base.poster : match.poster,
       backdrop: base.backdrop !== '' ? base.backdrop : match.backdrop,
     };

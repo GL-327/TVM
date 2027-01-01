@@ -3,20 +3,13 @@ name: Mac app
 # TVM.app for Macs with an Apple chip or an Intel one (apps/mac): the shared
 # screens and Core, with VLC playing. Signed with no name, as TVM has no Apple
 # membership, so a Mac asks before it opens it the first time. The zip stays
-# with its run: it is not on TVM Downloads yet.
+# with its run: it is not on TVM Downloads yet. It runs for the mac-app
+# branch only, so an ordinary push to main never starts it.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, mac-app]
-    paths:
-      - "apps/mac/**"
-      - "apps/ios/TVM/TVMVideoEngine.swift"
-      - "apps/ios/TVM/TVMDownloads.swift"
-      - "apps/core/**"
-      - "apps/ui/**"
-      - "packages/**"
-      - ".github/workflows/mac.yml"
+    branches: [mac-app]
 
 concurrency:
   group: mac-${{ github.ref }}
