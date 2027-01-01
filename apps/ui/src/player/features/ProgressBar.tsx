@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from 'react';
 import { FocusButton } from '../../components/FocusButton';
+import { SeekStill } from './SeekStill';
 import { IconChevronLeft } from '../../components/Icons';
 import type { PlaybackSegments } from '../../data/media';
 import { uiExtraEnabled, useExtraPrefs } from '../../data/uiExtras';
@@ -289,6 +290,14 @@ const CSS = `
     0 0.35rem 1rem rgba(0, 0, 0, 0.5);
 }
 
+.tvm-progress__still {
+  display: block;
+  width: 15rem;
+  aspect-ratio: 16 / 9;
+  margin: 0.15rem 0 0.35rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
 .tvm-progress__bubble {
   position: absolute;
   bottom: calc(100% + 0.45rem);
@@ -743,6 +752,7 @@ export function ProgressBar({
           <span className="tvm-progress__knob" style={{ left: `${playedRatio * 100}%` }} />
           {showBubble && seekable && (
             <span className="tvm-progress__bubble" style={{ left: bubbleLeft }}>
+              {(hover !== null || scrub !== null) && <SeekStill time={bubbleTime} />}
               {bubbleLabel}
             </span>
           )}

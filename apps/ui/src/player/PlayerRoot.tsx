@@ -19,6 +19,7 @@ import { KeyboardLayer } from './features/KeyboardLayer';
 import { applyIdleChromeHost, isInRecapWindow, useIdleChrome } from './features/useIdleChrome';
 import { FocusButton } from '../components/FocusButton';
 import { fullscreenAvailable, toggleFullscreen } from './features/KeyboardMap';
+import { inMacApp } from '../data/macApp';
 import type { PlaybackSegments, PlaybackSubtitle } from '../data/media';
 import './features/player-chrome.css';
 import './features/perf.css';
@@ -264,6 +265,8 @@ export function PlayerRoot({ session: sourceSession, children }: PlayerRootProps
     if (player) applyIdleChromeHost(player, idle.chromeVisible, idle.recapVisible);
   }, [idle.chromeVisible, idle.recapVisible]);
 
+  const pickers = <><Slot><SubtitlePicker {...visibleSession} /></Slot><Slot><AudioPicker {...visibleSession} /></Slot><Slot><QualityPicker {...visibleSession} /></Slot><Slot><PlaybackSpeed {...visibleSession} /></Slot></>;
+
   return (
     <PlayerSessionContext.Provider value={visibleSession}>
       <div
@@ -296,7 +299,9 @@ export function PlayerRoot({ session: sourceSession, children }: PlayerRootProps
         <div inert={extras.holdChrome || undefined}><CinemaControls session={visibleSession} settingsOpen={settingsOpen} setSettingsOpen={setSettingsOpen}
           progress={<Slot><ProgressBar {...visibleSession} /></Slot>}
           volume={<Slot><VolumeControl {...visibleSession} /></Slot>}
-          tools={<><Slot><SubtitlePicker {...visibleSession} /></Slot><Slot><AudioPicker {...visibleSession} /></Slot><Slot><QualityPicker {...visibleSession} /></Slot><Slot><PlaybackSpeed {...visibleSession} /></Slot>{extras.tools}</>}
+          // The Windows player shows these beside its menu, and so does the Mac's.
+          quickTools={inMacApp() ? pickers : undefined}
+          tools={<>{inMacApp() ? null : pickers}{extras.tools}</>}
           fullscreen={<FullscreenControl />}
           actions={<>
             {!session.live && <FocusButton id="player-download" ariaLabel="Download" title="Download" onSelect={() => {

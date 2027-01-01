@@ -1,6 +1,11 @@
+#if os(macOS)
+import AppKit
+import VLCKit
+#else
 import UIKit
 import AVFoundation
 import MobileVLCKit
+#endif
 
 /// The film's picture and sound, drawn by VLC under the page.
 ///
@@ -12,6 +17,8 @@ import MobileVLCKit
 /// sleepTimer, sleepResume, stats, playbackInfo, extrasUi) and reports state,
 /// stats, sleep, ended, error and closed back to it while drawing frosted glass
 /// stats and sleep overlays over the video.
+/// The Mac app (apps/mac) plays with this same engine; there the page draws
+/// those overlays itself, and the engine also lists sound tracks and subtitles.
 /// VLC plays what Apple's player cannot (MKV, HEVC in Matroska, DTS, AC-3).
 final class TVMVideoEngine: NSObject {
     let sessionID: String
@@ -19,7 +26,11 @@ final class TVMVideoEngine: NSObject {
     /// Called once the engine has let go of the picture (stop, end, close).
     var onFinish: (() -> Void)?
     /// The picture. The host lays it under the web view, filling the screen.
+    #if os(macOS)
+    let view = NSView()
+    #else
     let view = UIView()
+    #endif
     /// Transparent pass-through overlay drawn above the video (stats glass card, tap target, sleep badge).
     let overlayView: TVMNativeVideoOverlayView
     private let source: URL
@@ -38,7 +49,32 @@ final class TVMVideoEngine: NSObject {
     private var driftBase: Double = 0
     private var resumeAt: Double
     private var pauseAfterOpen = false
+    #if os(macOS)
+    /// As on Windows, the sound can be turned up to twice the file's own level.
+    private static let loudest = 2.0
+    private static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) TVM-Mac"
+    private var levelApplied = false
+    private var tracksKey = ""
+    private var sidecars: [String: Int32] = [:]
+    private var pendingSidecar: (url: String, known: Set<Int32>)?
+    private var sought: (to: Double, at: Date)?
+    private let player: VLCMediaPlayer
+
+    /// Settings, Audio & subtitles: the same sizes, colours and backgrounds as the Windows player.
+    private static func options(subtitles style: [String: Any]) -> [String] {
+        let size = ["s": 70, "l": 105, "xl": 127][style["size"] as? String ?? ""] ?? 86
+        let colour = ["yellow": 0xFFFF00, "cyan": 0x00FFFF][style["color"] as? String ?? ""] ?? 0xFFFFFF
+        let background = style["background"] as? String ?? "shadow"
+        return ["--sub-text-scale=\(size)", "--freetype-color=\(colour)",
+                "--freetype-background-opacity=\(background == "box" ? 170 : 0)",
+                "--freetype-outline-thickness=\(background == "none" ? 0 : 4)",
+                "--freetype-shadow-opacity=\(background == "shadow" ? 128 : 0)"]
+    }
+    #else
     private let player = VLCMediaPlayer()
+    private static let loudest = 1.0
+    private static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 TVM-iOS"
+    #endif
     private var baseVolume: Double = 1
     private var audioLevel: Int32 = 100
     private var initiallyMuted = false
@@ -63,19 +99,27 @@ final class TVMVideoEngine: NSObject {
     private let audioLanguage: String
 
     init(id: String, url: URL, startAt: Double, live: Bool, initialVolume: Double = 1, initialMuted: Bool = false,
-         audioLanguage: String = "eng") {
+         audioLanguage: String = "eng", subtitleStyle: [String: Any] = [:]) {
+        #if os(macOS)
+        player = VLCMediaPlayer(options: Self.options(subtitles: subtitleStyle))
+        #endif
         sessionID = id; source = url; resumeAt = startAt; self.live = live
         let code = audioLanguage.trimmingCharacters(in: .whitespaces).lowercased()
         self.audioLanguage = (2...3).contains(code.count) && code.allSatisfy({ $0 >= "a" && $0 <= "z" }) ? code : "eng"
-        let clampedVol = initialVolume.isFinite ? max(0, min(1, initialVolume)) : 1
+        let clampedVol = initialVolume.isFinite ? max(0, min(Self.loudest, initialVolume)) : 1
         baseVolume = clampedVol
-        audioLevel = Int32(max(0, min(100, clampedVol * 100)))
+        audioLevel = Int32(clampedVol * 100)
         initiallyMuted = initialMuted
         overlayView = TVMNativeVideoOverlayView()
         super.init()
+        #if os(macOS)
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.black.cgColor
+        #else
         view.backgroundColor = .black
         view.clipsToBounds = true
         view.isUserInteractionEnabled = false
+        #endif
         overlayView.onToggleStats = { [weak self] in
             guard let self else { return }
             self.setStatsVisible(!self.statsVisible, notify: true)
@@ -86,7 +130,10 @@ final class TVMVideoEngine: NSObject {
         overlayView.onDismissSleep = { [weak self] in
             self?.dismissSleepExpiredOverlay()
         }
+        // A film carries on behind other windows on a Mac; the page pauses it when the window is minimised.
+        #if !os(macOS)
         NotificationCenter.default.addObserver(self, selector: #selector(backgrounded), name: UIApplication.willResignActiveNotification, object: nil)
+        #endif
     }
 
     deinit { timer?.invalidate(); NotificationCenter.default.removeObserver(self) }
@@ -94,7 +141,9 @@ final class TVMVideoEngine: NSObject {
     /// Starts once the picture is on screen.
     func start() {
         guard timer == nil, !finished else { return }
+        #if !os(macOS)
         UIApplication.shared.isIdleTimerDisabled = true
+        #endif
         player.drawable = view
         player.scaleFactor = 0
         player.videoAspectRatio = nil
@@ -105,12 +154,14 @@ final class TVMVideoEngine: NSObject {
 
     /// The picture keeps its own shape, centred, whatever the screen's.
     func layout() {
+        #if !os(macOS)
         let mid = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
         for sub in view.subviews {
             sub.isUserInteractionEnabled = false
             if sub.bounds.isEmpty { continue }
             sub.center = mid
         }
+        #endif
     }
 
     static func compressorOptions(enabled: Bool) -> [String: Any] {
@@ -129,8 +180,12 @@ final class TVMVideoEngine: NSObject {
     }
 
     private func startPlayback() {
+        #if os(macOS)
+        sought = nil; levelApplied = false; tracksKey = ""; sidecars = [:]; pendingSidecar = nil
+        #else
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         failed = false; sawPlayback = false; startedAt = Date(); audioChecked = false
         errorSince = nil; lastProgressAt = Date(); lastGoodPosition = 0
         // Reopening reconnects at the live edge, so the gap starts again at zero.
@@ -141,7 +196,7 @@ final class TVMVideoEngine: NSObject {
             "network-caching": 8000,
             "file-caching": 3000,
             "live-caching": 3000,
-            "http-user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 TVM-iOS",
+            "http-user-agent": Self.userAgent,
             "audio-language": audioLanguage,
         ]
         for (k, v) in Self.compressorOptions(enabled: nightModeEnabled) {
@@ -156,8 +211,8 @@ final class TVMVideoEngine: NSObject {
 
     private func applyCurrentAudioLevel() {
         let factor = sleepTracker.fadeFactor
-        let effective = max(0, min(1, baseVolume * factor))
-        let level = Int32(max(0, min(100, effective * 100)))
+        let effective = max(0, min(Self.loudest, baseVolume * factor))
+        let level = Int32(effective * 100)
         audioLevel = level
         player.audio?.volume = level
         player.audio?.isMuted = initiallyMuted || level == 0
@@ -246,12 +301,12 @@ final class TVMVideoEngine: NSObject {
         case "seek": if let seconds = data["seconds"] as? Double { seek(seconds) }
         case "volume":
             if let volume = data["volume"] as? Double, volume.isFinite {
-                let clamped = max(0, min(1, volume))
+                let clamped = max(0, min(Self.loudest, volume))
                 if !sleepTracker.fading && !sleepTracker.expired {
                     baseVolume = clamped
                 }
                 initiallyMuted = clamped == 0
-                let level = Int32(max(0, min(100, clamped * 100)))
+                let level = Int32(clamped * 100)
                 audioLevel = level
                 player.audio?.volume = level
                 player.audio?.isMuted = initiallyMuted || level == 0
@@ -293,6 +348,14 @@ final class TVMVideoEngine: NSObject {
             player.stop()
             startPlayback()
         case "stop": shutdown()
+        #if os(macOS)
+        case "audioTrack":
+            if let track = data["track"] as? Int { audioChecked = true; player.currentAudioTrackIndex = Int32(track); emitTracks(force: true) }
+        case "subtitleTrack":
+            if let track = data["track"] as? Int { player.currentVideoSubTitleIndex = Int32(track); emitTracks(force: true) }
+        case "subtitleFile":
+            if let raw = data["url"] as? String { showSubtitleFile(raw) }
+        #endif
         default: break
         }
     }
@@ -308,7 +371,7 @@ final class TVMVideoEngine: NSObject {
             liveDrift = max(0, driftBase + elapsed - position)
         }
         let phase = tvmNativePhase(player.state)
-        if phase != .ended {
+        if phase != .ended, !awaitingSeek(position) {
             if position + 0.75 < lastGoodPosition {
                 // VLC often rewinds its clock during a buffer; keep the last good time.
             } else {
@@ -323,6 +386,11 @@ final class TVMVideoEngine: NSObject {
             if resumeAt > 0, player.isSeekable { seek(resumeAt); resumeAt = 0 }
             if pauseAfterOpen { pauseAfterOpen = false; player.pause() }
             preferMainAudio()
+            #if os(macOS)
+            // VLC opens the Mac's sound output after the film starts, at the level it last used there.
+            if !levelApplied, position > 0 { levelApplied = true; applyCurrentAudioLevel() }
+            emitTracks(force: false)
+            #endif
         }
         let nowMs = Date().timeIntervalSince1970 * 1000
         let sleepStep = sleepTracker.step(nowMs: nowMs, position: lastPosition, duration: lastDuration, paused: !player.isPlaying)
@@ -406,6 +474,49 @@ final class TVMVideoEngine: NSObject {
             player.currentAudioTrackIndex = main.1.int32Value
         }
     }
+
+    #if os(macOS)
+    /// The sound tracks and subtitles the page's pickers list, sent when they change.
+    private func emitTracks(force: Bool) {
+        func rows(_ names: [String], _ ids: [NSNumber], current: Int32) -> [[String: Any]] {
+            let details = (player.media?.tracksInformation as? [[AnyHashable: Any]]) ?? []
+            return zip(names, ids).compactMap { name, id in
+                guard id.int32Value >= 0 else { return nil }
+                let info = details.first { ($0[VLCMediaTracksInformationId] as? NSNumber)?.int32Value == id.int32Value }
+                let language = info?[VLCMediaTracksInformationLanguage] as? String ?? ""
+                return ["id": id.intValue, "name": name, "language": language == "und" ? "" : language,
+                        "selected": id.int32Value == current]
+            }
+        }
+        let subtitleIds = player.videoSubTitlesIndexes as? [NSNumber] ?? []
+        if let pending = pendingSidecar, let added = subtitleIds.map(\.int32Value).first(where: { $0 >= 0 && !pending.known.contains($0) }) {
+            sidecars[pending.url] = added
+            pendingSidecar = nil
+            player.currentVideoSubTitleIndex = added
+        }
+        let fromFiles = Set(sidecars.values)
+        let audio = rows(player.audioTrackNames as? [String] ?? [], player.audioTrackIndexes as? [NSNumber] ?? [], current: player.currentAudioTrackIndex)
+        let subtitles = rows(player.videoSubTitlesNames as? [String] ?? [], subtitleIds, current: player.currentVideoSubTitleIndex)
+            .filter { !fromFiles.contains(Int32($0["id"] as? Int ?? -1)) }
+        let title = player.currentTitleIndex
+        let chapters = (title < 0 ? [] : player.chapterDescriptions(ofTitle: title) ?? []).compactMap { raw -> [String: Any]? in
+            guard let chapter = raw as? [AnyHashable: Any], let start = (chapter[VLCChapterDescriptionTimeOffset] as? NSNumber)?.doubleValue else { return nil }
+            return ["start": start / 1000, "name": chapter[VLCChapterDescriptionName] as? String ?? ""]
+        }
+        let key = (try? JSONSerialization.data(withJSONObject: [audio, subtitles, chapters], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        guard force || key != tracksKey else { return }
+        tracksKey = key
+        emit("tracks", ["audio": audio, "subtitles": subtitles, "chapters": chapters])
+    }
+
+    /// A subtitle file beside the film (the page offers those Core found).
+    private func showSubtitleFile(_ raw: String) {
+        if let known = sidecars[raw] { player.currentVideoSubTitleIndex = known; return }
+        guard let url = URL(string: raw), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
+        pendingSidecar = (raw, Set((player.videoSubTitlesIndexes as? [NSNumber] ?? []).map(\.int32Value)))
+        player.addPlaybackSlave(url, type: .subtitle, enforce: true)
+    }
+    #endif
 
     private func collectStatsPayload() -> [String: Any] {
         let size = player.videoSize
@@ -516,11 +627,27 @@ final class TVMVideoEngine: NSObject {
         if player.media != nil { player.play() } else { startPlayback() }
     }
 
+    /// VLC reports the old time for a moment after a jump; until it catches up, the clock shows where it is going.
+    private func awaitingSeek(_ position: Double) -> Bool {
+        #if os(macOS)
+        guard let target = sought else { return false }
+        if abs(position - target.to) > 2, Date().timeIntervalSince(target.at) < 5 { return true }
+        sought = nil
+        #endif
+        return false
+    }
+
     private func seek(_ seconds: Double) {
         guard seconds.isFinite, player.isSeekable, !live else { return }
         let end = lastDuration > 0 ? lastDuration : Double(Int32.max) / 1000
         let clamped = min(Double(Int32.max), max(0, min(seconds, end)) * 1000)
         player.time = VLCTime(int: Int32(clamped))
+        #if os(macOS)
+        // The clock follows a jump back too.
+        lastPosition = clamped / 1000; lastGoodPosition = lastPosition; lastProgressAt = Date()
+        sought = (lastPosition, Date())
+        emitState(buffering: false)
+        #endif
     }
 
     /// Lets go of the picture and the sound. The page closes its own screen.
@@ -528,8 +655,10 @@ final class TVMVideoEngine: NSObject {
         guard !finished else { return }; finished = true
         timer?.invalidate(); timer = nil
         player.stop(); player.drawable = nil
+        #if !os(macOS)
         UIApplication.shared.isIdleTimerDisabled = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
         onFinish?()
     }
 
@@ -1017,6 +1146,7 @@ enum TVMNativeStatsBuilder {
     }
 }
 
+#if !os(macOS)
 class TVMPassThroughOverlayView: UIView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
@@ -1329,3 +1459,4 @@ final class TVMNativeVideoOverlayView: TVMPassThroughOverlayView {
     @objc private func resumeTapped() { onResumeSleep?() }
     @objc private func dismissSleepTapped() { onDismissSleep?() }
 }
+#endif

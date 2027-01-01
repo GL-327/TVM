@@ -4,6 +4,7 @@ import { FocusButton } from '../components/FocusButton';
 import { Switch } from '../components/Switch';
 import { GlassSegmented, type SegmentedOption } from '../components/GlassSegmented';
 import { useScopedFocusKey } from '../nav/ViewStackContext';
+import { inMacApp } from '../data/macApp';
 import type { AppPrefs } from '../data/prefs';
 import { SUBTITLE_LANGUAGE_OPTIONS, subtitleLanguageDisplayName } from '../data/prefs';
 import { extraEnabled, isExtraAllowed, EXTRA_OPTIONS, type SleepTimer, type SubtitleStyle } from '../data/polishPrefs';
@@ -124,11 +125,11 @@ function Webhook({ url, onSave }: { url: string | null; onSave: (url: string | n
 
 export function extraRows(prefs: AppPrefs, save: Save): SettingsRow[] {
   const phoneApp = /TVM-iOS|TVM-Android/.test(navigator.userAgent);
-  // Seek previews need a second mpv, which only the Windows app has, so this UI never offers it.
-  const rows = EXTRA_OPTIONS.filter(([id]) => isExtraAllowed(id) && id !== 'seekPreviews' &&
+  // Seek previews need a second player: the Windows app has one, and so has the Mac app. Nowhere else does.
+  const rows = EXTRA_OPTIONS.filter(([id]) => isExtraAllowed(id) && (id !== 'seekPreviews' || inMacApp()) &&
     (!phoneApp || !['trailerBackdrops', 'themeSongs', 'pauseOnMinimize', 'shortcutsOverlay'].includes(id)))
     .map(([id, , name, detail, platform]) =>
-      toggle('extra-' + id, name, platform ? detail + ' ' + platform + '.' : detail, extraEnabled(id, prefs),
+      toggle('extra-' + id, name, platform && id !== 'seekPreviews' ? detail + ' ' + platform + '.' : detail, extraEnabled(id, prefs),
         (value) => save({ extras: { [id]: value } })));
   if (extraEnabled('webhook', prefs)) rows.push({ id: 'webhook-url', title: 'Webhook URL', detail: 'Where Core sends playback events.',
     control: <Webhook url={prefs.webhookUrl} onSave={(webhookUrl) => save({ webhookUrl })} /> });

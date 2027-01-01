@@ -1,5 +1,7 @@
 import type { EngineEvents, EngineOptions, EngineStream, PlayerEngine } from './engine';
-import { TEMPORARY_VOLUME_EVENT } from './audioGain';
+import { inMacApp } from '../data/macApp';
+import { readPolishPrefs } from '../data/polishPrefs';
+import { MAX_BOOST_VOLUME, TEMPORARY_VOLUME_EVENT } from './audioGain';
 
 type NativeMessage = { id: string; command: string; [key: string]: unknown };
 type NativeBridge = { postMessage(message: NativeMessage): void };
@@ -28,6 +30,11 @@ export function androidPlaybackBridge(): NativeBridge | undefined {
 /** Whichever native player owns this shell, if any. */
 export function nativePlaybackBridge(): NativeBridge | undefined {
   return iosPlaybackBridge() ?? androidPlaybackBridge();
+}
+
+/** The phones stop at the file's own level; the Mac's player goes to 200%, as Windows does. */
+export function nativeVolumeCap(): number {
+  return inMacApp() ? Math.max(1, Math.min(MAX_BOOST_VOLUME, readPolishPrefs().volumeBoostMax / 100)) : 1;
 }
 
 export interface NativeStatsSnapshot {
@@ -103,7 +110,7 @@ export function createIOSPlayerEngine(stream: EngineStream, options: EngineOptio
   };
   const temporaryVolume = (raw: Event): void => {
     const volume = (raw as CustomEvent<{ volume?: number }>).detail?.volume;
-    if (typeof volume === 'number' && Number.isFinite(volume)) send('volume', { volume: Math.max(0, Math.min(1, volume)) });
+    if (typeof volume === 'number' && Number.isFinite(volume)) send('volume', { volume: Math.max(0, Math.min(nativeVolumeCap(), volume)) });
   };
   const receive = (event: Event): void => {
     const data = (event as CustomEvent<NativeMessage>).detail;
@@ -152,9 +159,10 @@ export function createIOSPlayerEngine(stream: EngineStream, options: EngineOptio
         title: stream.title,
         startAt: position,
         live: options.live,
-        initialVolume: Math.max(0, Math.min(1, options.initialVolume ?? 1)),
+        initialVolume: Math.max(0, Math.min(nativeVolumeCap(), options.initialVolume ?? 1)),
         initialMuted: options.initialMuted ?? false,
         ...(options.audioLanguage ? { audioLanguage: options.audioLanguage } : {}),
+        ...(inMacApp() ? { subtitleStyle: readPolishPrefs().subtitleStyle } : {}),
       });
       opened = true;
       for (const [command, payload] of pendingCommands) send(command, payload);
@@ -172,7 +180,7 @@ export function createIOSPlayerEngine(stream: EngineStream, options: EngineOptio
     toggle: () => send(paused ? 'play' : 'pause'), // paused starts true so the first toggle plays
     seekBy: (delta) => send('seek', { seconds: Math.max(0, position + delta) }),
     seekTo: (seconds) => send('seek', { seconds }),
-    setVolume: (volume) => send('volume', { volume: Math.max(0, Math.min(1, volume)) }),
+    setVolume: (volume) => send('volume', { volume: Math.max(0, Math.min(nativeVolumeCap(), volume)) }),
     setMuted: (muted) => send('mute', { muted }),
     setRate: (rate) => send('rate', { rate }),
     position: () => position, duration: () => duration,

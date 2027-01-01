@@ -1,0 +1,73 @@
+name: Mac app
+
+# TVM.app for Macs with an Apple chip or an Intel one (apps/mac): the shared
+# screens and Core, with VLC playing. Signed with no name, as TVM has no Apple
+# membership, so a Mac asks before it opens it the first time. The zip stays
+# with its run: it is not on TVM Downloads yet.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, mac-app]
+    paths:
+      - "apps/mac/**"
+      - "apps/ios/TVM/TVMVideoEngine.swift"
+      - "apps/ios/TVM/TVMDownloads.swift"
+      - "apps/core/**"
+      - "apps/ui/**"
+      - "packages/**"
+      - ".github/workflows/mac.yml"
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: apps/mac/build/cache
+          key: mac-parts-${{ hashFiles('apps/mac/build.sh') }}
+      - name: Build Core and the page
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @tvm/core run build
+          pnpm --filter @tvm/ui run build
+      - name: Build TVM.app
+        run: bash apps/mac/build.sh 2>&1 | tee /tmp/mac-build.log; exit "${PIPESTATUS[0]}"
+      # One file, not zipped again, so the download is the zip itself.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: apps/mac/build/TVM-mac.zip
+          archive: false
+          if-no-files-found: error
+      - name: Open it, use it and photograph it
+        timeout-minutes: 10
+        run: |
+          command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install -q ffmpeg
+          bash apps/mac/smoke/tour.sh
+      - name: Open a copy that came through a browser
+        if: always()
+        timeout-minutes: 3
+        continue-on-error: true
+        run: bash apps/mac/smoke/quarantine.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tvm-mac-pictures
+          path: apps/mac/build/tour/pictures
+          if-no-files-found: ignore

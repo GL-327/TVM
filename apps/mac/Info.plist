@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleDisplayName</key><string>TVM</string>
+    <key>CFBundleExecutable</key><string>TVM</string>
+    <key>CFBundleIconFile</key><string>TVM</string>
+    <key>CFBundleIdentifier</key><string>com.tvm.mac</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>TVM</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0</string>
+    <key>CFBundleVersion</key><string>0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
+    <key>LSMinimumSystemVersion</key><string>12.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSHumanReadableCopyright</key><string>Plays with VLCKit by VideoLAN (LGPL 2.1 or later). Core runs on Node.js (MIT). Licences are inside the app, in Contents/Resources/licenses.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>TVM uses your network to play channels and to set up TVM on a Roku, if you ask it to.</string>
+    <key>NSAppTransportSecurity</key><dict>
+        <key>NSAllowsLocalNetworking</key><true/>
+        <key>NSAllowsArbitraryLoadsInWebContent</key><true/>
+        <key>NSAllowsArbitraryLoadsForMedia</key><true/>
+    </dict>
+</dict></plist>

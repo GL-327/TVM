@@ -6,6 +6,8 @@
  * Left from an open picker.
  */
 
+import { inMacApp } from '../../data/macApp';
+
 export const DEFAULT_SEEK_STEP_SECONDS = 10;
 export const DEFAULT_VOLUME_STEP = 0.1;
 
@@ -58,7 +60,15 @@ const SHORTCUT_DESCRIPTIONS: Partial<Record<PlayerKeyBinding, string>> = {
   showChromeOrVolumeDown: 'Show controls / volume down when volume is focused', stats: 'Toggle playback stats', shortcuts: 'Toggle this sheet',
 };
 
+/** The Mac app's keys, which are the Windows app's (apps/mac/shell/tvm-mac.js). */
+const MAC_SHORTCUTS: [string, string][] = [
+  ['Space', 'Play / pause'], ['Left, Right', 'Back or forward 10 seconds, faster when held'], ['Up, Down', 'Volume'], ['M', 'Mute'],
+  ['F', 'Full screen'], ['Esc', 'Close a menu, leave full screen, then close the player'], ['S', 'Skip intro / recap when available'],
+  ['[  ]', 'Previous or next chapter'], ['I', 'Playback stats'], ['?', 'This list'],
+];
+
 export function playerShortcutRows(): [string, string][] {
+  if (inMacApp()) return MAC_SHORTCUTS;
   const seen = new Set<PlayerKeyBinding>();
   return Object.entries(PLAYER_KEY_MAP).flatMap(([key, action]) => {
     if (seen.has(action)) return [];

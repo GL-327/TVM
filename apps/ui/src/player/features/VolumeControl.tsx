@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { FocusButton } from '../../components/FocusButton';
 import { IconVolume, IconVolumeMute } from '../../components/Icons';
 import { applyBoostedVolume, isMediaCorsLimited, MAX_BOOST_VOLUME } from '../audioGain';
+import { nativeVolumeCap } from '../iosEngine';
 
 export const PLAYER_MUTE_ID = 'player-mute';
 export const VOLUME_STEP = 0.1;
@@ -328,7 +329,7 @@ export function VolumeControl({
   });
 
   const canBoost = engine !== 'native' && !nativeShell(hostRef.current);
-  const maxVolume = canBoost && !corsLimited ? MAX_BOOST_VOLUME : 1;
+  const maxVolume = canBoost && !corsLimited ? MAX_BOOST_VOLUME : nativeVolumeCap();
   const maxPercent = Math.round(maxVolume * 100);
   const volume = clampVolume(volumeProp ?? localVolume, maxVolume);
   logicalVolRef.current = volume;
@@ -339,7 +340,7 @@ export function VolumeControl({
   const applyLevel = useCallback(
     (next: number): void => {
       if (mode !== 'programmable') return;
-      const requested = clampVolume(next, canBoost ? MAX_BOOST_VOLUME : 1);
+      const requested = clampVolume(next, canBoost ? MAX_BOOST_VOLUME : nativeVolumeCap());
       bumpActivity(showControls);
       const media = resolveVideo();
       let value = requested;

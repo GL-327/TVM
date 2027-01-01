@@ -23,6 +23,13 @@ Rewritten 2026-11-27 by the lead session (Claude, owner's PC). Delete this file,
   (`docs/1.4/report-roku-hub.md`).
 - Phone sync is green in CI (iOS and Android tests). The Android job caches Gradle and Robolectric jars.
 
+## Mac app (1 January 2027)
+
+`apps/mac` is a real app for the Mac: Core and the desktop screens as on Windows, with VLC (the iPhone's engine) playing.
+Built and photographed by the **Mac app** workflow (`mac.yml`). `apps/mac/README.md` has the table of what matches Windows.
+It stays off TVM Downloads, and out of the changelog, until the owner has tried it on a real Mac and says so. Then: add it
+to `scripts/publish-device-package.sh` and the downloads page, and write its changelog line (`desktop`).
+
 ## Open, in order
 
 1. **Real-device tests (owner):** iPhone streams, staying signed in, sync between a phone, Roku and the PC, the

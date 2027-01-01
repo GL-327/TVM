@@ -17,8 +17,8 @@ export function PlayerGlyph({ name }: { name: PlayerGlyphName }): React.JSX.Elem
   </svg>;
 }
 
-export function CinemaControls({ session, progress, volume, tools, actions, fullscreen, settingsOpen, setSettingsOpen }: {
-  session: PlayerSession; progress: ReactNode; volume: ReactNode; tools: ReactNode; actions: ReactNode; fullscreen: ReactNode;
+export function CinemaControls({ session, progress, volume, quickTools, tools, actions, fullscreen, settingsOpen, setSettingsOpen }: {
+  session: PlayerSession; progress: ReactNode; volume: ReactNode; quickTools?: ReactNode; tools: ReactNode; actions: ReactNode; fullscreen: ReactNode;
   settingsOpen: boolean; setSettingsOpen: (open: boolean) => void;
 }): React.JSX.Element {
   const visible = session.controlsVisible;
@@ -68,6 +68,7 @@ export function CinemaControls({ session, progress, volume, tools, actions, full
         </div>
         <div className="cinema-chrome__now"><span>{session.title === 'Loading' ? 'Preparing your film' : session.title}</span>{episode && <small>{episode}</small>}</div>
         <div className="cinema-chrome__tools" data-wrap="row">
+          {quickTools}
           <div className="cinema-chrome__settings-group" data-open={settingsOpen ? 'true' : 'false'}>
             <FocusButton id="player-settings" className="cinema-chrome__settings-toggle" ariaLabel="Playback settings" ariaExpanded={settingsOpen} title="Playback settings" onSelect={() => { session.showControls(); setSettingsOpen(!settingsOpen); }}>
               <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h24M4 16h24M4 23h24" /><circle cx="11" cy="9" r="3" fill="#14171c" /><circle cx="22" cy="16" r="3" fill="#14171c" /><circle cx="14" cy="23" r="3" fill="#14171c" /></svg>

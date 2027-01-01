@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { attachedHls, HLS_INSTANCE_CHANGE } from '../hlsBridge';
 import { FocusButton } from '../../components/FocusButton';
+import { inMacApp } from '../../data/macApp';
 import { requestFocus } from '../../nav/focusEngine';
 import { useScopedFocusKey } from '../../nav/ViewStackContext';
 import { usePlayerSession } from '../PlayerRoot';
@@ -328,7 +329,8 @@ export function AudioPicker(props: AudioPickerProps): React.JSX.Element | null {
     [closeMenu],
   );
 
-  if (engine === 'native') return null;
+  // The phones' players do not list their sound tracks; the Mac's does.
+  if (engine === 'native' && !inMacApp()) return null;
   if (listed.length < 2) return null;
 
   const classes = ['player-audio', props.className].filter(Boolean).join(' ');

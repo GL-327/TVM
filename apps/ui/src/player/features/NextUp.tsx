@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { activeEntry } from '@tvm/nav';
 import { Artwork } from '../../components/Artwork';
 import { FocusButton } from '../../components/FocusButton';
 import { IconPlay } from '../../components/Icons';
 import { episodeHeading } from '../../data/episodes';
+import { inMacApp } from '../../data/macApp';
 import {
   asTitle,
   fetchChildren,
@@ -382,6 +384,11 @@ export function NextUp(props: NextUpProps = {}): React.JSX.Element | null {
     return () => window.clearInterval(timer);
   }, [autoplayNext, paused, playNext, visible]);
 
+  // As in the Windows player, the Mac's keeps Next episode beside the other tools for the whole episode.
+  const tools = !visible && next !== null && !identity.live && !blocked && inMacApp() ? document.querySelector('.cinema-chrome__tools') : null;
+  if (tools !== null) {
+    return createPortal(<FocusButton id="player-next-episode" ariaLabel="Next episode" title="Next episode" onSelect={playNext}>Next episode</FocusButton>, tools);
+  }
   if (!visible || next === null) return null;
 
   const remaining = Math.max(0, clock.duration - clock.position);

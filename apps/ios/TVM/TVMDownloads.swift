@@ -1,5 +1,7 @@
 import Foundation
+#if !os(macOS)
 import UIKit
+#endif
 
 /// What a download asks for: the audio language (a must) and the tallest picture.
 struct TVMDownloadPrefs: Equatable {
@@ -76,7 +78,12 @@ final class TVMDownloads: NSObject, URLSessionDataDelegate {
         }
     }
 
+    #if os(macOS)
+    /// The Mac app (apps/mac) saves into the folder the viewer picks.
+    static var folderName = ""
+    #else
     static let folderName = "On this iPhone › TVM"
+    #endif
     static let active: Set<String> = ["queued", "resolving", "downloading"]
     private static let retries = 6
     private let store: TVMStore
@@ -179,8 +186,13 @@ final class TVMDownloads: NSObject, URLSessionDataDelegate {
 
     private func work() async {
         // A little more time when the app goes to the background mid-file.
+        #if os(macOS)
+        let background = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "TVM is downloading")
+        defer { ProcessInfo.processInfo.endActivity(background) }
+        #else
         let background = await MainActor.run { UIApplication.shared.beginBackgroundTask(withName: "tvm-downloads", expirationHandler: nil) }
         defer { Task { @MainActor in UIApplication.shared.endBackgroundTask(background) } }
+        #endif
         while true {
             lock.lock()
             guard let job = jobs.first(where: { $0.state == "queued" }) else { running = false; lock.unlock(); return }

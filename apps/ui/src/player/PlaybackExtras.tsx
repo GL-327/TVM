@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { FocusButton } from '../components/FocusButton';
 import { useVersions, VersionSelect } from '../components/VersionSelect';
+import { inMacApp } from '../data/macApp';
+import { savePrefs } from '../data/prefs';
 import { PLAYBACK_INFO_EVENT, readPlaybackInfo } from '../data/playbackVersions';
 import { uiExtraEnabled, useExtraPrefs } from '../data/uiExtras';
 import type { SleepTimer } from '../data/polishPrefs';
@@ -264,8 +266,12 @@ export function usePlaybackExtras(session: PlayerSession): {
       ...(info.durationSeconds != null ? { durationSeconds: info.durationSeconds } : {}),
     });
   }, [session.engine, info]);
+  // The Mac's player measures only while the panel is open, however it was opened (I, or the menu).
+  useEffect(() => {
+    if (inMacApp() && session.engine === 'native') sendNativePlayerCommand('stats', { visible: stats });
+  }, [session.engine, session.mediaId, stats]);
   const remainingLabel = formatRemainingSleep(sleepRemainingMs);
-  const nativeOverlayOwned = session.engine === 'native' && Boolean(nativePlaybackBridge());
+  const nativeOverlayOwned = session.engine === 'native' && Boolean(nativePlaybackBridge()) && !inMacApp();
   const toggleStats = (): void => {
     setStats((value) => {
       const next = !value;
@@ -294,6 +300,7 @@ export function usePlaybackExtras(session: PlayerSession): {
       <FocusButton id="player-extra-stats" onSelect={toggleStats} ariaLabel="Playback stats">Stats</FocusButton>
       {versionsEnabled && versions.length > 0 && <FocusButton id="player-extra-versions" onSelect={() => open('versions')}>Version</FocusButton>}
       {timerEnabled && <FocusButton id="player-extra-sleep" onSelect={() => open('sleep')}>{remainingLabel ? `Sleep timer · ${remainingLabel}` : 'Sleep timer'}</FocusButton>}
+      {inMacApp() && <FocusButton id="player-extra-night" onSelect={() => { void savePrefs({ extras: { nightMode: !night } }); }}>{night ? 'Night mode ✓' : 'Night mode'}</FocusButton>}
       {shortcutsEnabled && <FocusButton id="player-extra-shortcuts" onSelect={() => open('shortcuts')}>Shortcuts</FocusButton>}
     </>,
     overlays: <>

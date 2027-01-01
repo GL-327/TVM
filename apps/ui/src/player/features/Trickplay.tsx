@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { usePlayerSession } from '../PlayerRoot';
+import { inMacApp } from '../../data/macApp';
 
 export const SKIP_LADDER = [10, 30, 60] as const;
 export type SkipStep = (typeof SKIP_LADDER)[number];
@@ -197,6 +198,11 @@ function applySeek(video: HTMLVideoElement | null, from: number, target: number,
   }
   if (html5) {
     video.currentTime = clampTime(target, video.duration);
+    return;
+  }
+  // The Mac's player goes straight to the time; its <video> is empty and always reads 0.
+  if (inMacApp() && fns.seekTo !== undefined) {
+    fns.seekTo(target);
     return;
   }
   const hops = Math.max(1, Math.round(Math.abs(target - from) / 10));

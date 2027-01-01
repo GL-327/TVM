@@ -1,6 +1,7 @@
 import { focusKeyFor } from './railNav';
 import { requestFocus } from './focusEngine';
 import { cancelPendingReveal, suppressNextReveal } from './revealFocused';
+import { inMacApp } from '../data/macApp';
 import { animate, cancelScrollAnim, scrollTarget } from './scrollAnim';
 import { cancelLoopingTrack, wrapPointerScroll } from './loopingRail';
 
@@ -511,6 +512,8 @@ export function startPointerInput(): () => void {
     event.stopImmediatePropagation();
   };
 
+  // A quick flick on a Mac's trackpad starts with small steps and grows past 80: still one flick, never a tween.
+  let flickAt = -Infinity;
   const onWheel = (event: WheelEvent): void => {
     if (event.ctrlKey || event.defaultPrevented) return; // preserve pinch-zoom and owned controls
     activateMouseMode();
@@ -521,7 +524,8 @@ export function startPointerInput(): () => void {
 
     // Pixel deltas already carry trackpad momentum; avoid a second tween.
     const pan = (host: HTMLElement, axis: 'x' | 'y', delta: number): void => {
-      if (event.deltaMode === 0 && Math.abs(delta) < 80) {
+      if (event.deltaMode === 0 && (Math.abs(delta) < 80 || (inMacApp() && event.timeStamp - flickAt < 120))) {
+        flickAt = event.timeStamp;
         cancelScrollAnim(host);
         if (axis === 'x') {
           host.scrollLeft += delta;

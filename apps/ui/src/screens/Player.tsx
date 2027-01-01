@@ -17,7 +17,7 @@ import { nativeAudioLanguage } from '../player/audioLanguage';
 import { useExtraPrefs } from '../data/uiExtras';
 import { FranchiseIntro, introSkippedForAutomation, markIntroPlayed, planIntro, type IntroPick } from '../intros';
 import { createPlayerEngine, type EngineStream, type PlayerEngine } from '../player/engine';
-import { nativePlaybackBridge } from '../player/iosEngine';
+import { nativePlaybackBridge, nativeVolumeCap } from '../player/iosEngine';
 import { attachedHls } from '../player/hlsBridge';
 import { PlayerRoot, type PlayerSession } from '../player';
 import { playbackMaxHeight, readDeviceChrome } from '../nav/deviceChrome';
@@ -536,7 +536,7 @@ export function Player({ params }: ScreenProps): React.JSX.Element {
 
   const applyVolume = useCallback(
     (value: number): void => {
-      const cap = playbackEngine === 'native' ? 1 : 2;
+      const cap = playbackEngine === 'native' ? nativeVolumeCap() : 2;
       const next = clampVolume(value, cap);
       showControls();
       const video = videoRef.current;
@@ -558,7 +558,7 @@ export function Player({ params }: ScreenProps): React.JSX.Element {
 
   const adjustVolume = useCallback(
     (delta: number): void => {
-      const cap = playbackEngine === 'native' ? 1 : 2;
+      const cap = playbackEngine === 'native' ? nativeVolumeCap() : 2;
       setVolume((current) => {
         const next = clampVolume(current + delta, cap);
         showControls();

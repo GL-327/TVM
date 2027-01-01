@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FocusButton } from '../components/FocusButton';
 import { TopBar } from '../components/TopBar';
 import { fetchTerms, type TermsDocument } from '../data/account';
+import { inMacApp } from '../data/macApp';
 import { useNavigate } from '../nav/ViewStackContext';
 import type { ScreenProps } from '../nav/registry';
 import './billing.css';
@@ -73,6 +74,7 @@ export function Legal(_props: ScreenProps): React.JSX.Element {
       )}
       <h2>Open-source playback</h2>
       <p>The iOS player includes MobileVLCKit 3.6.0 by VideoLAN and its contributors, licensed under LGPL 2.1 or later. The license is bundled at /licenses/MobileVLCKit.txt. <a href="https://github.com/videolan/vlckit/tree/3.6.0">Source code and build instructions</a>.</p>
+      {inMacApp() && <p>The Mac app plays with VLCKit 3.6.0, under the same licence, and runs on Node.js (MIT). Both licences are inside TVM.app, in Contents/Resources/licenses.</p>}
       <h2>Your choices and contact</h2>
       <p>You can rename profiles, remove saved titles, disconnect services, export your TVM data, or erase it using the controls above. Exports exclude credentials. Contact the person who supplied this build for access, correction, objections, restrictions or complaints about stored data. UK users can also complain to the Information Commissioner’s Office at ico.org.uk.</p>
       <p>The business operator’s legal name, postal address, support/privacy contact, lawful bases, applicable territories and any transfer safeguards are still awaiting owner confirmation.</p>

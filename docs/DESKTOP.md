@@ -23,6 +23,10 @@ native\build.bat
 
 Create the complete Windows ZIP with `powershell -File native/package.ps1` after the native build. The executable starts Core hidden and reuses only a matching data directory. If an older Core already occupies the port, close that Core and choose Retry. Core stays running when the desktop window closes so connected browser/Roku clients remain available.
 
+## Mac app (being tried out)
+
+`TVM.app` needs nothing installed first: see [apps/mac/README.md](../apps/mac/README.md). It isn't on TVM Downloads yet; the **Mac app** workflow on GitHub keeps a zip with each run.
+
 ## macOS and Linux
 
 Install Node.js 22+, curl, and ffmpeg for browser transcodes. From a checkout:
