@@ -53,7 +53,7 @@ does beside it. It is done when no line says missing.
 | 28 | Home: big picture with Play and Details, Continue watching, rows | seen: 04-home |
 | 29 | Movies and Series: big picture, wide cards, rows by genre | built |
 | 30 | Library: All, Movies, Series, and Sort | built |
-| 31 | Search as you type, with the best match first; genres to browse before that; what was found is still there on the way back | built |
+| 31 | Search as you type, with the best match first and All, Movies, Series; genres to browse before that; what was found is still there on the way back | built |
 | 32 | Title page: poster low on the left, Play blue, one line of facts | built |
 | 33 | Title page: add to My List, Download, Trailer, Versions, IMDb score, collection | seen: 06-title, except Versions |
 | 34 | Series page: a season drop-down, on the first season, over its episodes | built |
