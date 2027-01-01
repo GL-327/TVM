@@ -282,7 +282,8 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
   }, [scope, seriesLike, firstSeason, season, hasTitle]);
 
   useEffect(() => {
-    if (season === null) return;
+    // The Mac's page opens on a season by itself, and stays at the top.
+    if (season === null || inMacApp()) return;
     const first = files.find((file) => file.season === season);
     if (first === undefined) return;
     const timer = window.setTimeout(() => requestFocus(`${scope}/ep-${first.id}`), 0);

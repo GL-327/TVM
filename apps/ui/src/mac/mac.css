@@ -90,4 +90,4 @@ html.tvm-mac .mac-search__best strong { font-size: 1.6rem; }
 html.tvm-mac .mac-search__best small { font-size: .9rem; font-weight: 500; color: #ffffffc4; }
 
 /* A series' seasons as a drop-down over its episodes */
-html.tvm-mac select.mac-seasons { justify-self: start; margin-bottom: 1rem; font-weight: 650; }
+html.tvm-mac select.mac-seasons { display: block; width: fit-content; min-width: 11rem; margin-bottom: 1rem; font-weight: 650; }

@@ -52,11 +52,11 @@ does beside it. It is done when no line says missing.
 | 27 | Hub: greeting, big picture, apps, free channels | seen: 03-first-page |
 | 28 | Home: big picture with Play and Details, Continue watching, rows | seen: 04-home |
 | 29 | Movies and Series: big picture, wide cards, rows by genre | built |
-| 30 | Library: All, Movies, Series, and Sort | missing: Library opens the whole catalogue, and the saved titles are elsewhere |
-| 31 | Search as you type, with the best match first | missing: a box over the page with a remote's keyboard, all kinds mixed |
+| 30 | Library: All, Movies, Series, and Sort | built |
+| 31 | Search as you type, with the best match first | built |
 | 32 | Title page: poster low on the left, Play blue, one line of facts | built |
 | 33 | Title page: add to My List, Download, Trailer, Versions, IMDb score, collection | seen: 06-title, except Versions |
-| 34 | Series page: season list, episodes, watched marks | missing: seasons are cards on a page of their own |
+| 34 | Series page: season list, episodes, watched marks | built |
 | 35 | Live TV page: channels by group, Choose channels, Login, Playlist | seen: 14-live-tv, as the guide, with those at the bottom |
 | 36 | TV guide with a line for now, days, groups, favourites, search | seen: 14-live-tv |
 | 37 | Who's watching, add, edit, kids, age limit, PIN, avatars | built |
@@ -69,7 +69,7 @@ does beside it. It is done when no line says missing.
 | 44 | Diagnostics, network, display | built |
 | 45 | What's new, shown after an update | built |
 | 46 | Developer tools, for admins | built |
-| 47 | Glass that bends what's behind it | can't: the page is drawn by WebKit, which blurs what's behind but has no way to bend it |
+| 47 | Glass that bends what's behind it | can't: the page is drawn by WebKit, which blurs what's behind but can't bend it |
 
 ## Settings
 
