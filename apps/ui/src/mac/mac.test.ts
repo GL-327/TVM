@@ -3,7 +3,7 @@ import type { MediaItem } from '../data/media';
 import { hoursAndMinutes, inMacApp } from './macApp';
 import { macSettingsGroups } from './macPrefs';
 import { qualityLabel } from './MacPlayer';
-import { genreShelves, topResult } from './MacSearch';
+import { genreShelves, ranked, topResult } from './MacSearch';
 import { nearestVertical } from './MacShell';
 
 const item = (id: string, title: string, more: Partial<MediaItem> = {}): MediaItem =>
@@ -33,6 +33,11 @@ describe('the Mac app', () => {
     expect(topResult('breaking', items)?.id).toBe('tt2');
     expect(topResult('heisenberg', items)).toBeUndefined();
     expect(topResult(' ', items)).toBeUndefined();
+  });
+
+  it('sorts what it found as Windows does, and keeps the rest in order', () => {
+    const items = ['Not it', 'The Dune Tapes', 'Dune: Part Two', 'Dune', 'Also not'].map((title, index) => item(`tt${index}`, title));
+    expect(ranked(' dune ', items).map(({ title }) => title)).toEqual(['Dune', 'Dune: Part Two', 'The Dune Tapes', 'Not it', 'Also not']);
   });
 
   it('browses genres with enough in them, each title once', () => {

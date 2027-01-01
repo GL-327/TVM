@@ -79,6 +79,7 @@ final class TVMMacWebHost: NSView, WKNavigationDelegate, WKUIDelegate, WKScriptM
     func media(_ intent: String) { run("window.dispatchEvent(new CustomEvent('tvm:media-intent',{detail:\(Self.quoted(intent))}));") }
     /// Settings, Search or a refresh, as the page does them (MacShell.tsx).
     func open(_ what: String) { run("window.dispatchEvent(new CustomEvent('tvm:mac-open',{detail:\(Self.quoted(what))}));") }
+    func notch(at point: NSPoint, up: Bool) { run("window.__tvmMac&&window.__tvmMac.notch(\(Int(point.x)),\(Int(point.y)),\(up ? 1 : -1));") }
     func seek(to seconds: Double) { engine?.command("seek", data: ["seconds": seconds]) }
     func fullScreenChanged(_ on: Bool) { run("window.__tvmMac&&window.__tvmMac.fullscreen(\(on));") }
 

@@ -48,7 +48,7 @@ import { isKidsProfile, peekActiveProfile } from '../data/profiles';
 import { fetchServices, openServiceExternal, serviceUrlForTitle, type ConnectedServiceStatus } from '../data/services';
 import { certificateLabel, formatAired, imdbIdFrom, imdbScore, imdbTitleUrl, playIdFor, seriesGraphUrl } from '../data/playId';
 import { asSeason, episodesForSeason, seasonNumbers } from '../data/seasons';
-import { requestFocus } from '../nav/focusEngine';
+import { currentFocusKey, requestFocus } from '../nav/focusEngine';
 import { useFocusScope, useNavigate, useViewStack } from '../nav/ViewStackContext';
 import type { ScreenProps } from '../nav/registry';
 import './details.css';
@@ -284,7 +284,12 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
   // The Mac's page starts on its first button, film or series, and choosing a season doesn't move from it.
   useEffect(() => {
     if (!inMacApp() || !hasTitle) return;
-    const timer = window.setTimeout(() => requestFocus(`${scope}/${seriesLike ? 'watchlist' : 'play'}`), 60);
+    const timer = window.setTimeout(() => {
+      // Coming back, or having moved already, the place is kept.
+      const key = currentFocusKey();
+      if (key !== null && key.startsWith(`${scope}/`) && key !== `${scope}/back`) return;
+      requestFocus(`${scope}/${seriesLike ? 'watchlist' : 'play'}`);
+    }, 60);
     return () => window.clearTimeout(timer);
   }, [hasTitle, scope, seriesLike]);
 

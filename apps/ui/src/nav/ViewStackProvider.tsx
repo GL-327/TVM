@@ -238,7 +238,11 @@ function ViewStack({ root }: { root: string }): React.JSX.Element {
     document.documentElement.dataset.canGoBack = canGoBack(state) ? 'true' : 'false';
   }, [state]);
   useEffect(() => {
-    const back = (): void => navigate.pop();
+    const back = (): void => {
+      // The Mac's side button and Cmd [ do what Back does on Windows: nothing on a first page, and an open menu only closes.
+      if (inMacApp() && (document.documentElement.dataset.canGoBack === 'false' || document.querySelector('.polish-nav__menu') !== null)) return;
+      navigate.pop();
+    };
     window.addEventListener('tvm:navigate-back', back);
     return () => window.removeEventListener('tvm:navigate-back', back);
   }, [navigate]);

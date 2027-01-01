@@ -9,6 +9,7 @@ final class TVMMacApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenu
     private var host: TVMMacWebHost?
     private var notice: NSView?
     private var monitor: Any?
+    private var wheel: Any?
 
     static let background = NSColor(srgbRed: 5 / 255, green: 11 / 255, blue: 20 / 255, alpha: 1)
 
@@ -35,6 +36,13 @@ final class TVMMacApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenu
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.otherMouseUp, .swipe]) { [weak self] event in
             if event.type == .swipe ? event.deltaX > 0 : event.buttonNumber == 3 { self?.goBack(nil); return nil }
             return event
+        }
+        // A mouse's wheel turns the sound over a film, one step for each notch however slowly it is turned.
+        wheel = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard !event.hasPreciseScrollingDeltas, event.scrollingDeltaY != 0, let host = self?.host, host.isPlaying,
+                  event.window === self?.window else { return event }
+            host.notch(at: host.webView.convert(event.locationInWindow, from: nil), up: event.scrollingDeltaY > 0)
+            return nil
         }
         connectMediaKeys()
         open()

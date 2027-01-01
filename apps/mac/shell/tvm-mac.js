@@ -143,7 +143,7 @@
           this.on = value;
           if (!value || !session) return;
           // Another sound asks the subtitle question again (foreign sound turns them on), as on Windows.
-          if (rules) start = { prefs: rules.prefs, profile: rules.profile, tracks: false, judged: false };
+          if (rules) start = { prefs: rules.prefs, profile: rules.profile, tracks: false, judged: false, again: true };
           player(session, 'audioTrack', { track: row.id });
         },
       };
@@ -184,8 +184,9 @@
   function startSubtitles(video) {
     if (!start || !start.prefs || !start.tracks) return;
     var prefs = start.prefs, mine = listsFor(video);
+    // A choice this profile made before counts as a film starts, and not when its sound is changed.
     var saved = null;
-    try { saved = localStorage.getItem('tvm.subtitle.lang.' + (start.profile || 'default')); } catch (error) { /* Nothing saved. */ }
+    if (!start.again) try { saved = localStorage.getItem('tvm.subtitle.lang.' + (start.profile || 'default')); } catch (error) { /* Nothing saved. */ }
     // A choice this profile made before is put back by the page itself.
     var sound = mine.audio.items.find(function (track) { return track.on; });
     var wanted = saved ? false : prefs.subtitleMode === 'always' ||
@@ -195,6 +196,8 @@
       start.judged = true;
       var pick = wanted && mine.embedded.find(function (track) { return languages.indexOf(language(track.language)) >= 0; });
       if (!saved || saved === 'off') {
+        video.querySelectorAll('track').forEach(function (node) { if (node.track.mode === 'showing') node.track.mode = 'disabled'; });
+        mine.file = null;
         mine.embedded.forEach(function (track) { track.on = track === pick; });
         settleSubtitles(mine);
         mine.text.dispatchEvent(new Event('change'));
@@ -281,12 +284,20 @@
     event.stopImmediatePropagation();
   }, true);
 
-  // The wheel over the picture changes the sound, 5% a notch. A trackpad's many small steps add up to notches.
+  // The wheel over the picture changes the sound, 5% a notch. A trackpad's many small steps add up to notches; a mouse's
+  // notch comes from the app (TVMMacApp.swift), since a slow one reaches the page too small to tell from a trackpad's.
+  var LISTS = '[data-player-menu]:not([data-player-menu="settings"]), [role="listbox"], [role="menu"], .playback-extra-sheet, .playback-stats';
+  function notch(x, y, way) {
+    var under = document.elementFromPoint(x, y);
+    var list = under && under.closest(LISTS);
+    if (list) list.scrollTop -= way * 60;
+    else if (under && under.closest('.player')) intent('volumeBy:' + (0.05 * way).toFixed(2));
+  }
   var turned = 0, turnedAt = 0;
   window.addEventListener('wheel', function (event) {
     var open = document.querySelector('.player');
     if (!open || !(event.target instanceof Element) || !open.contains(event.target)) return;
-    if (event.target.closest('[data-player-menu]:not([data-player-menu="settings"]), [role="listbox"], [role="menu"], .playback-extra-sheet, .playback-stats')) return;
+    if (event.target.closest(LISTS)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
@@ -330,6 +341,7 @@
     // The picture at a point of the film, for the timeline (SeekStill.tsx).
     still: function (seconds) { return session ? ask({ command: 'still', id: session, seconds: seconds }) : Promise.resolve(null); },
     chapter: function (way) { chapter(way); },
+    notch: notch,
     press: function (id) {
       var all = document.querySelectorAll('[data-focus-id="' + id + '"], [data-focus-id$="/' + id + '"]');
       var node = Array.from(all).find(function (each) { return !each.closest('[inert]') && each.getClientRects().length > 0; });

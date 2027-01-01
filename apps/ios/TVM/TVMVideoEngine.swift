@@ -246,8 +246,9 @@ final class TVMVideoEngine: NSObject {
         if !live, pos > 0.5 { resumeAt = pos }
         pauseAfterOpen = sawPlayback && !player.isPlaying
         #if os(macOS)
-        let subtitle = player.currentVideoSubTitleIndex
-        chosen = (player.currentAudioTrackIndex, subtitle, sidecars.first { $0.value == subtitle }?.key)
+        // Before a film has opened there is no sound track to keep, and VLC answers -1, which would mean "no sound".
+        let sound = player.currentAudioTrackIndex, subtitle = player.currentVideoSubTitleIndex
+        if sound >= 0 { chosen = (sound, subtitle, sidecars.first { $0.value == subtitle }?.key) }
         #endif
         player.stop()
         startPlayback()
