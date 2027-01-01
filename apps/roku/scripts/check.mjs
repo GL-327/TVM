@@ -781,6 +781,9 @@ if (!existsSync(zipPath)) {
   }
 }
 
+const { keyCaseProblems } = await import("./key-case-check.mjs");
+for (const problem of keyCaseProblems()) fail(problem);
+
 if (errors.length > 0) {
   console.error("Roku app check failed:");
   for (const error of errors) console.error(`- ${error}`);

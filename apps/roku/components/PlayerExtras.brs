@@ -42,6 +42,11 @@ end function
 sub startPlayerExtras()
   if m.extrasStarted then return
   m.extrasStarted = true
+  carry = m.top.sleepCarry
+  if carry <> invalid and asText(aaGet(carry, "mode", "")) <> ""
+    m.sleepManual = true : m.sleepMode = carry.mode : m.sleepRemaining = aaGet(carry, "left", 0)
+    if m.cc <> invalid then m.cc.sleepMode = m.sleepMode : m.cc.sleepRemaining = m.sleepRemaining
+  end if
   m.extrasTick.control = "start"
   if not m.sleepManual and tvmExtraEnabled("sleepTimer")
     defSleep = asText(m.top.sleepDefault)
@@ -251,7 +256,12 @@ sub rememberPlayerSubtitle(trackId as String, off as Boolean)
     end for
   end if
   m.subtitleChosen = true
-  m.subtitlePrefTask = playerExtrasTask("/api/prefs", "onSubtitleRemembered", "PUT", FormatJson({ "subtitleLanguage": language }))
+  ' The next episode picks its subtitles from the mode and the language list, so save those, not only the last language.
+  body = { "subtitleMode": "off" }
+  code = playerNormLang(language)
+  if not off then body = { "subtitleMode": "always" }
+  if not off and code <> "" then body = { "subtitleMode": "always", "subtitleLanguage": code, "subtitleLanguages": [code] }
+  m.subtitlePrefTask = playerExtrasTask("/api/prefs", "onSubtitleRemembered", "PUT", FormatJson(body))
 end sub
 
 sub onSubtitleRemembered()
@@ -281,7 +291,7 @@ sub onExtrasTick()
     if aaGet(m.extrasPrefs, "autoplayNext", true) = true
       m.upSeconds = 10 - Int(m.upElapsed)
       m.top.findNode("upCountdown").text = "Playing in " + m.upSeconds.ToStr() + " s"
-      if m.upSeconds <= 0 then doNext()
+      if m.upSeconds <= 0 and m.sleepMode <> "end" then doNext()
     else
       m.top.findNode("upCountdown").text = "Autoplay is off"
     end if
@@ -319,7 +329,7 @@ function extrasCreditsReached() as Boolean
 end function
 
 sub showUpNextCard()
-  if m.upShown or m.upCancelled or not nextIsOffered() or m.top.mediaKind <> "series" then return
+  if m.sleepMode = "end" or m.upShown or m.upCancelled or not nextIsOffered() or m.top.mediaKind <> "series" then return
   if not extrasCreditsReached() then return
   m.upShown = true : m.upSeconds = 10 : m.upCol = 0
   m.upClock = CreateObject("roTimespan") : m.upClock.Mark() : m.upElapsed = 0

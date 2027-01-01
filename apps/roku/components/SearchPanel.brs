@@ -34,7 +34,7 @@ sub init()
     btn.variant = "glassPill" : btn.pillShape = "tab" : btn.quiet = true : btn.pillHeight = 72 : btn.fontSize = 30 : btn.focusable = false
   end for
   m.kbBtn.pillWidth = 0 : m.kbBtn.label = "Keyboard"
-  m.clearBtn.pillWidth = 84 : m.clearBtn.label = "×"
+  m.clearBtn.pillWidth = 84 : m.clearBtn.label = Chr(215)
   m.close.pillWidth = 0 : m.close.label = "Close"
   ' Right-aligned on the field's row, centred on its line (Windows: the clear glyph sits at the far right).
   xBtn = 3616 - m.close.width
@@ -114,6 +114,15 @@ sub onExternalQuery()
   paintQuery()
 end sub
 
+' The keys stay up while you type, with the matches in the row below. They make way for the top result once you leave them.
+sub layoutResults()
+  hasResults = resultCount() > 0
+  typing = (m.zone = "keys")
+  m.keys.visible = typing or not hasResults
+  m.topCard.visible = hasResults and not typing
+  if m.topSectionLbl <> invalid then m.topSectionLbl.visible = m.topCard.visible
+end sub
+
 sub onResults()
   items = m.top.results
   if items = invalid then items = []
@@ -125,9 +134,7 @@ sub onResults()
   end for
   if sig = m.resultSig and m.resultSig <> invalid then return
   m.resultSig = sig
-  m.topCard.visible = hasResults
-  if m.topSectionLbl <> invalid then m.topSectionLbl.visible = hasResults
-  m.keys.visible = not hasResults
+  layoutResults()
   if hasResults
     topItem = items[0]
     m.topPoster.uri = preferCardUri(topItem, true)
@@ -137,7 +144,6 @@ sub onResults()
     m.lede.text = StrI(items.Count()).Trim() + " matches"
     m.rail.title = "All results  Â·  " + StrI(items.Count()).Trim()
     m.rail.items = items
-    if m.zone = "keys" then m.zone = "top"
   else
     m.lede.text = "Type to search"
     m.rail.title = ""
@@ -160,6 +166,7 @@ sub paintQuery()
 end sub
 
 sub paintFocus()
+  layoutResults()
   pillOn = (m.zone = "pill")
   if m.nav <> invalid
     m.nav.activeId = "search"

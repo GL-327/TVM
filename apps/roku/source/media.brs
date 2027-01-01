@@ -79,7 +79,7 @@ function homeContentRails(payload as Object) as Object
           title: aaGet(rail, "title", "Titles")
           items: items
           more: aaGet(rail, "more", false)
-          nextSkip: aaGet(rail, "nextSkip", items.Count())
+          "nextSkip": aaGet(rail, "nextSkip", items.Count())
         })
       end if
       if rails.Count() >= 24 then exit for
@@ -303,7 +303,8 @@ function recapEndSeconds(obj as Object) as Float
 end function
 
 function itemsFromJson(json as Object) as Object
-  return clipItems(aaArray(json, "items"), 24)
+  ' Never clip here: episode lists run to hundreds, and a page that says it holds 40 titles must show 40.
+  return aaArray(json, "items")
 end function
 
 function watchlistBody(item as Object) as String
@@ -350,8 +351,8 @@ function rokuPlaybackClient() as Object
   mkvOk = aaGet(di.CanDecodeVideo({ codec: "mpeg4 avc", profile: "high", level: "4.1", container: "mkv" }), "result", false) = true
   return {
     player: "roku"
-    maxHeight: maxH
-    screenHeight: maxH
+    "maxHeight": maxH
+    "screenHeight": maxH
     hevc: hevcOk
     hdr: hdrOk
     mkv: mkvOk
@@ -370,7 +371,7 @@ function playbackBody(item as Object) as String
   episode = aaGet(item, "episode", invalid)
   if episode <> invalid then body.episode = episode
   versionId = asText(aaGet(item, "versionId", ""))
-  if versionId <> "" then body.versionId = versionId
+  if versionId <> "" then body["versionId"] = versionId
   link = asText(aaGet(item, "link", ""))
   if link = "" and Left(id, 5) <> "live:"
     maybeUrl = asText(aaGet(item, "url", ""))
@@ -379,7 +380,7 @@ function playbackBody(item as Object) as String
   if link <> "" then body.link = link
   client = rokuPlaybackClient()
   body.client = client
-  body.screenHeight = client.screenHeight
+  body["screenHeight"] = client.screenHeight
   return FormatJson(body)
 end function
 
@@ -446,14 +447,14 @@ function tvmRibbonSpec() as Object
     { id: "home", label: "Home", action: "home", kind: "icon", icon: "pkg:/images/icons/home.png" }
     { id: "live", label: "Live TV", action: "live", kind: "icon", icon: "pkg:/images/icons/live.png" }
     { id: "watchlist", label: "Watchlist", action: "watchlist", kind: "icon", icon: "pkg:/images/icons/watchlist.png" }
-    { id: "library", label: "TVM Stream", action: "stream", kind: "app", appId: "tvm-stream" }
-    { id: "app-netflix", label: "Netflix", action: "service", kind: "app", appId: "netflix" }
-    { id: "app-prime", label: "Prime Video", action: "service", kind: "app", appId: "prime" }
-    { id: "app-max", label: "HBO Max", action: "service", kind: "app", appId: "max" }
-    { id: "app-appletv", label: "Apple TV", action: "service", kind: "app", appId: "appletv" }
-    { id: "app-disney", label: "Disney+", action: "service", kind: "app", appId: "disney" }
-    { id: "app-hulu", label: "Hulu", action: "service", kind: "app", appId: "hulu" }
-    { id: "app-peacock", label: "Peacock", action: "service", kind: "app", appId: "peacock" }
+    { id: "library", label: "TVM Stream", action: "stream", kind: "app", "appId": "tvm-stream" }
+    { id: "app-netflix", label: "Netflix", action: "service", kind: "app", "appId": "netflix" }
+    { id: "app-prime", label: "Prime Video", action: "service", kind: "app", "appId": "prime" }
+    { id: "app-max", label: "HBO Max", action: "service", kind: "app", "appId": "max" }
+    { id: "app-appletv", label: "Apple TV", action: "service", kind: "app", "appId": "appletv" }
+    { id: "app-disney", label: "Disney+", action: "service", kind: "app", "appId": "disney" }
+    { id: "app-hulu", label: "Hulu", action: "service", kind: "app", "appId": "hulu" }
+    { id: "app-peacock", label: "Peacock", action: "service", kind: "app", "appId": "peacock" }
     { id: "apps", label: "Apps", action: "apps", kind: "icon", icon: "pkg:/images/icons/apps.png" }
     { id: "settings", label: "Settings", action: "settings", kind: "icon", icon: "pkg:/images/icons/settings.png" }
   ]
@@ -675,4 +676,11 @@ function playerFinishIsReal(position as Dynamic, duration as Dynamic) as Boolean
   if duration = invalid then duration = 0
   if duration > 120 then return position >= duration - 120
   return position >= 60
+end function
+
+' How many extra 20-second spells without progress the player allows before it gives up on a stream.
+' A Roku reports nothing while it opens an MKV or MP4: the bar sits at 13%. A 55-minute episode took about 40 seconds.
+function playerMaxWaits(streamFormat as String, opened as Boolean) as Integer
+  if not opened and (streamFormat = "mkv" or streamFormat = "mp4") then return 6
+  return 1
 end function

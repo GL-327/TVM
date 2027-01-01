@@ -5,10 +5,10 @@
 function lcHandleRequest(url as String, method as String, bodyStr as String, accountToken as String, profileId as String, requestId as String) as Object
   result = {
     ok: false
-    statusCode: 500
+    "statusCode": 500
     json: {}
     error: ""
-    requestId: requestId
+    "requestId": requestId
   }
 
   raw = Mid(url, 7) ' strip "local:"
@@ -26,7 +26,7 @@ function lcHandleRequest(url as String, method as String, bodyStr as String, acc
 
   reqBody = {}
   if bodyStr <> invalid and bodyStr.Trim() <> ""
-    parsed = ParseJson(bodyStr)
+    parsed = ParseJson(bodyStr, "i")
     if parsed <> invalid and GetInterface(parsed, "ifAssociativeArray") <> invalid
       reqBody = parsed
     end if
@@ -38,8 +38,8 @@ function lcHandleRequest(url as String, method as String, bodyStr as String, acc
     path: path
     query: query
     body: reqBody
-    accountToken: accountToken.Trim()
-    profileId: profileId.Trim()
+    "accountToken": accountToken.Trim()
+    "profileId": profileId.Trim()
   }
 
   lcPurgeLegacyAccounts()
@@ -50,7 +50,7 @@ function lcHandleRequest(url as String, method as String, bodyStr as String, acc
   code = lcAaInt(res, "status", 200)
   payload = lcAaGet(res, "json", {})
   if payload = invalid then payload = {}
-  result.statusCode = code
+  result["statusCode"] = code
   result.json = payload
   if code >= 200 and code < 300
     result.ok = true
@@ -153,7 +153,7 @@ function lcRoute(ctx as Object) as Object
   else if path = "/api/sync/now" and mth = "POST"
     return syncHandleNow(ctx)
   else if path = "/api/update/status" and mth = "GET"
-    return { status: 200, json: { current: "standalone", autoUpdate: false } }
+    return { status: 200, json: { current: "standalone", "autoUpdate": false } }
   else if path = "/api/maintenance/clear-cache" and mth = "POST"
     lcClearCacheFiles()
     return { status: 200, json: { ok: true } }
@@ -270,12 +270,14 @@ function lcReg() as Object
   return CreateObject("roRegistrySection", "tvm")
 end function
 
+' The app's own saved data is read without regard to letter case ("i"). A Roku stores body.maxAge as "maxage", and a
+' plain ParseJson only finds the exact spelling, so saved settings, age limits and chosen versions used to vanish.
 function lcReadRegJson(key as String, fallback as Dynamic) as Dynamic
   sec = lcReg()
   if not sec.Exists(key) then return fallback
   raw = sec.Read(key)
   if raw = invalid or raw = "" then return fallback
-  parsed = ParseJson(raw)
+  parsed = ParseJson(raw, "i")
   if parsed = invalid then return fallback
   return parsed
 end function
@@ -296,7 +298,7 @@ function lcReadTmpJson(name as String, maxAgeSeconds = 0 as Integer) as Dynamic
   path = "tmp:/" + name
   raw = lcReadFile(path)
   if raw = invalid or raw = "" then return invalid
-  parsed = ParseJson(raw)
+  parsed = ParseJson(raw, "i")
   if parsed = invalid then return invalid
   if maxAgeSeconds > 0 and GetInterface(parsed, "ifAssociativeArray") <> invalid
     at = lcAaInt(parsed, "_at", 0)
@@ -334,7 +336,7 @@ end sub
 ' ---- HTTP client ----
 
 function lcHttp(url as String, method = "GET" as String, body = "" as String, headers = {} as Object, timeoutMs = 15000 as Integer) as Object
-  out = { ok: false, status: 0, body: "", json: invalid, headers: {}, etag: "", retryAfter: "" }
+  out = { ok: false, status: 0, body: "", json: invalid, headers: {}, etag: "", "retryAfter": "" }
   xfer = CreateObject("roUrlTransfer")
   port = CreateObject("roMessagePort")
   xfer.SetPort(port)
@@ -380,7 +382,7 @@ function lcHttp(url as String, method = "GET" as String, body = "" as String, he
       hs = ""
       if Type(hv) = "String" or Type(hv) = "roString" then hs = hv
       if lk = "etag" then out.etag = hs
-      if lk = "retry-after" then out.retryAfter = hs
+      if lk = "retry-after" then out["retryAfter"] = hs
     end for
   end if
   text = msg.GetString()
@@ -389,8 +391,12 @@ function lcHttp(url as String, method = "GET" as String, body = "" as String, he
   out.body = text
   out.ok = (code >= 200 and code < 300)
   if text <> ""
-    parsed = ParseJson(text)
-    if parsed <> invalid then out.json = parsed
+    ' Web pages, playlists and manifests come through here too: only JSON is parsed, or every one logs an error.
+    head = Left(Left(text, 64).Trim(), 1)
+    if head = "{" or head = "["
+      parsed = ParseJson(text)
+      if parsed <> invalid then out.json = parsed
+    end if
   end if
   return out
 end function
@@ -426,7 +432,7 @@ function lcGetTiers() as Object
     json: {
       tiers: lcAaGet(doc, "tiers", [])
       route: lcAaGet(doc, "route", { headline: "Access is arranged with the app owner", detail: "There is no checkout here and nothing to buy in the app.", action: "Contact the app owner" })
-      streamMonthlyPence: lcAaInt(doc, "streamMonthlyPence", 1000)
+      "streamMonthlyPence": lcAaInt(doc, "streamMonthlyPence", 1000)
     }
   }
 end function
@@ -437,7 +443,7 @@ function lcPricingQuote(ctx as Object) as Object
     status: 200
     json: {
       cadence: lcAaText(ctx.body, "cadence", "month")
-      liveTv: lcAaBool(ctx.body, "liveTv", false)
+      "liveTv": lcAaBool(ctx.body, "liveTv", false)
     }
   }
 end function
@@ -475,10 +481,10 @@ function lcCreateProfile(ctx as Object) as Object
   colors = ["#2F6BFF", "#7C3AED", "#0EA5E9", "#10B981", "#F59E0B"]
   idx = data.profiles.Count() mod colors.Count()
   id = "prof_" + Left(lcNewToken(), 8)
-  p = { id: id, name: name, color: colors[idx], hue: 220 + idx * 35, created: lcNowIso(), kind: "standard", maxAge: 18, avatar: invalid }
+  p = { id: id, name: name, color: colors[idx], hue: 220 + idx * 35, created: lcNowIso(), kind: "standard", "maxAge": 18, avatar: invalid }
   if not lcSetProfileFields(p, ctx.body) then return { status: 400, json: { error: "Check the profile name, age limit and four-digit PIN." } }
   data.profiles.Push(p)
-  data.activeId = id
+  data["activeId"] = id
   lcWriteRegJson("localProfiles", data)
   return { status: 201, json: lcPublicProfiles(data) }
 end function
@@ -490,7 +496,7 @@ function lcActivateProfile(ctx as Object) as Object
     if lcAaText(p, "id", "") = id
       err = lcPinError(data, p, lcAaText(ctx.body, "pin"))
       if err <> invalid then return err
-      data.activeId = id
+      data["activeId"] = id
       lcWriteRegJson("localProfiles", data)
       return { status: 200, json: lcPublicProfiles(data) }
     end if
@@ -512,7 +518,7 @@ function lcRemoveProfile(ctx as Object) as Object
   end for
   if kept.Count() = data.profiles.Count() then return { status: 404, json: { error: "Profile not found." } }
   data.profiles = kept
-  if data.activeId = id then data.activeId = lcAaText(kept[0], "id", "main")
+  if data.activeId = id then data["activeId"] = lcAaText(kept[0], "id", "main")
   lcWriteRegJson("localProfiles", data)
   return { status: 200, json: lcPublicProfiles(data) }
 end function
@@ -706,7 +712,7 @@ function lcMetaToItem(meta as Object, fallbackKind = "movie" as String) as Objec
     backdrop: lcAaText(meta, "background", lcAaText(meta, "backdrop", ""))
     genres: genres
     rating: lcAaText(meta, "imdbRating", lcAaText(meta, "rating", ""))
-    imdbRating: lcAaText(meta, "imdbRating", lcAaText(meta, "rating", ""))
+    "imdbRating": lcAaText(meta, "imdbRating", lcAaText(meta, "rating", ""))
     logo: lcAaText(meta, "logo", "")
     runtime: lcAaText(meta, "runtime", "")
     playable: true
@@ -845,7 +851,7 @@ function lcCatalogBundle() as Object
     specs.Push(genre)
   end for
   for each spec in specs
-    res = lcRailPage({ query: { id: spec.id, skip: 0 }, profileId: "", unfiltered: true })
+    res = lcRailPage({ query: { id: spec.id, skip: 0 }, "profileId": "", unfiltered: true })
     page = res.json
     items = lcAaGet(page, "items", [])
     more = true
@@ -856,7 +862,7 @@ function lcCatalogBundle() as Object
       if spec.DoesExist("genre") then fb = lcFilterFallbackGenre(fb, spec.genre)
       items = fb
     end if
-    rails.Push({ id: spec.id, title: spec.title, items: items, more: more, nextSkip: nextSkip })
+    rails.Push({ id: spec.id, title: spec.title, items: items, more: more, "nextSkip": nextSkip })
     all.Append(items)
   end for
   all = lcDedupeItems(all)
@@ -886,18 +892,33 @@ function lcGetHome(ctx as Object) as Object
   for each item in wl
     byId[lcAaText(item, "id", "")] = item
   end for
+  ' Newest first, one card per show, as on Windows. A title found through Search is in neither list: look it up.
+  recent = []
   for each id in pm.Keys()
-    if not lcAaBool(pm[id], "hiddenFromContinueWatching", false)
-      baseId = id
-      colon = Instr(1, id, ":")
-      if colon > 0 then baseId = Left(id, colon - 1)
+    if not lcAaBool(pm[id], "hiddenFromContinueWatching", false) then recent.Push({ id: id, at: lcAaInt(pm[id], "updatedAt", 0) })
+  end for
+  recent.SortBy("at", "r")
+  shown = {}
+  for each entry in recent
+    id = entry.id
+    baseId = id
+    colon = Instr(1, id, ":")
+    if colon > 0 then baseId = Left(id, colon - 1)
+    if not shown.DoesExist(baseId) and cw.Count() < 16
+      shown[baseId] = true
+      if not byId.DoesExist(baseId) and Left(baseId, 2) = "tt"
+        hint = ""
+        if colon > 0 then hint = "series"
+        found = lcMetaToItem(lcFetchMetaRaw(baseId, hint), "movie")
+        if lcAaText(found, "title", "") <> "" then byId[baseId] = found
+      end if
       if byId.DoesExist(baseId)
         src = byId[baseId]
         copy = {}
         for each k in src
           copy[k] = src[k]
         end for
-        copy.id = id
+        copy.id = baseId
         copy.progress = lcProgressRatio(pm[id])
         cw.Push(copy)
       end if
@@ -906,13 +927,13 @@ function lcGetHome(ctx as Object) as Object
 
   rails = []
   for each r in lcAaGet(bundle, "rails", [])
-    rails.Push({ id: r.id, title: r.title, items: lcAttachProgress(r.items, pm), more: lcAaBool(r, "more"), nextSkip: lcAaInt(r, "nextSkip", r.items.Count()) })
+    rails.Push({ id: r.id, title: r.title, items: lcAttachProgress(r.items, pm), more: lcAaBool(r, "more"), "nextSkip": lcAaInt(r, "nextSkip", r.items.Count()) })
   end for
 
   return {
     featured: lcAaGet(bundle, "featured", invalid)
     trending: lcAaGet(bundle, "trending", [])
-    continueWatching: cw
+    "continueWatching": cw
     watchlist: lcAttachProgress(wl, pm)
     rails: rails
   }
@@ -1022,7 +1043,7 @@ function lcGetChildren(id as String, kind = "" as String) as Object
   if meta = invalid then return []
   videos = lcAaGet(meta, "videos", [])
   if Type(videos) <> "roArray" then return []
-  pid = lcActiveProfileId({ profileId: m.top.profileId })
+  pid = lcActiveProfileId({ "profileId": m.top.profileId })
   pm = lcProgressMap(pid)
   fin = lcFinishedMap(pid)
   showTitle = lcAaText(meta, "name", "")
@@ -1040,8 +1061,8 @@ function lcGetChildren(id as String, kind = "" as String) as Object
       row = {
         id: epId
         title: epTitle
-        episodeName: epTitle
-        showTitle: showTitle
+        "episodeName": epTitle
+        "showTitle": showTitle
         kind: "series"
         genres: lcAaGet(meta, "genres", [])
         season: s
@@ -1071,9 +1092,9 @@ function lcGetServiceApp(appId as String) as Object
   hero = invalid
   if subset.Count() > 0 then hero = subset[0]
   return {
-    appId: appId
+    "appId": appId
     hero: hero
-    continueWatching: []
+    "continueWatching": []
     rails: [{ id: "originals", title: "Featured", items: subset }]
   }
 end function
@@ -1095,7 +1116,7 @@ function lcNormalizePremiumConfig(raw as Dynamic) as Dynamic
       if hs <> "" then hosts.Push(hs)
     end for
   end if
-  return { api: api, torrentio: torrentio, linkHosts: hosts }
+  return { api: api, torrentio: torrentio, "linkHosts": hosts }
 end function
 
 function lcLoadPremiumConfig() as Dynamic
@@ -1193,6 +1214,9 @@ function lcPremiumKeyInfo(ctx as Object) as Object
     tok = lcAaText(res.json, "token")
     if tok <> "" then return { token: tok, source: "account" }
   end if
+  ' No answer is not the same as "off for this account".
+  code = lcAaInt(res, "status", 200)
+  if code <= 0 or code >= 500 then return { token: "", source: "unreachable" }
   return { token: "", source: "none" }
 end function
 
@@ -1228,6 +1252,7 @@ function lcValidatePremiumKey(ctx as Object, info as Object) as Object
   src = info.source
   cfg = lcPremiumConfig(ctx)
   if tok = ""
+    if src = "unreachable" then return { configured: true, active: false, premium: false, error: "unreachable", source: src }
     if cfg = invalid
       return { configured: false, active: false, premium: false, error: "config-unavailable", source: "none" }
     end if
@@ -1306,6 +1331,68 @@ function lcPremiumRequestDl(cfg as Object, token as String, torrentId as String,
   if not res.ok or res.json = invalid then return ""
   if lcAaBool(res.json, "success", false) <> true then return ""
   return lcAaText(res.json, "data", "").Trim()
+end function
+
+' The same film as HLS, or "" when there is none to use. A Roku starts HLS in seconds; a big MKV can sit at "Buffering 13%".
+' The provider only sells HLS with some plans and can't convert every file, so the caller keeps the original file as well.
+function lcPremiumHls(cfg as Object, token as String, torrentId as String, fileId as String, language as String) as String
+  path = "/stream/createstream?type=torrent&id=" + lcUrlEncode(torrentId) + "&file_id=" + lcUrlEncode(fileId)
+  res = lcPremiumRequest(cfg, token, path, "GET")
+  data = lcAaGet(res.json, "data", invalid)
+  if not res.ok or not lcAaBool(res.json, "success", false) or data = invalid
+    print "[TVM player] hls=none status=" + StrI(res.status).Trim() + " " + lcAaText(res.json, "error")
+    return ""
+  end if
+  ' It starts on the first audio track, which can be a dub: ask again for the wanted language when that is another track.
+  audios = lcAaGet(lcAaGet(data, "metadata", {}), "audios", [])
+  want = lcLanguage(language)
+  if want <> "" and Type(audios) = "roArray"
+    for i = 0 to audios.Count() - 1
+      if lcLanguage(lcAaText(audios[i], "language")) = want and Instr(1, LCase(lcAaText(audios[i], "title")), "comment") = 0
+        if i > 0
+          res = lcPremiumRequest(cfg, token, path + "&chosen_audio_index=" + StrI(i).Trim(), "GET")
+          data = lcAaGet(res.json, "data", invalid)
+          if not res.ok or data = invalid
+            print "[TVM player] hls=no audio track " + StrI(i).Trim() + " status=" + StrI(res.status).Trim()
+            return ""
+          end if
+        end if
+        exit for
+      end if
+    end for
+  end if
+  url = lcAaText(data, "hls_url").Trim()
+  if LCase(Left(url, 4)) <> "http" then return ""
+  if not lcHlsIsWhole(url) then return ""
+  print "[TVM player] hls=ready"
+  return url
+end function
+
+' A playlist still being written has no end: a Roku treats it as live TV, so resuming and skipping would break.
+function lcHlsIsWhole(url as String) as Boolean
+  for hop = 1 to 2
+    res = lcHttp(url, "GET", "", {}, 10000)
+    if not res.ok or Instr(1, res.body, "#EXTM3U") = 0
+      print "[TVM player] hls=unreadable status=" + StrI(res.status).Trim()
+      return false
+    end if
+    if Instr(1, res.body, "#EXT-X-ENDLIST") > 0 or Instr(1, res.body, "#EXT-X-PLAYLIST-TYPE:VOD") > 0 then return true
+    if Instr(1, res.body, "#EXT-X-STREAM-INF") = 0
+      print "[TVM player] hls=still being written"
+      return false
+    end if
+    nextUrl = ""
+    for each raw in res.body.Split(Chr(10))
+      line = raw.Trim()
+      if line <> "" and Left(line, 1) <> "#"
+        nextUrl = lcResolveUrl(url, line)
+        exit for
+      end if
+    end for
+    if nextUrl = "" then return false
+    url = nextUrl
+  end for
+  return false
 end function
 
 function lcPremiumCreateTorrent(cfg as Object, token as String, magnet as String) as Object
@@ -1400,10 +1487,10 @@ function lcParseM3u(text as String) as Object
             title: curName
             group: curGroup
             logo: curLogo
-            epgId: curEpg
+            "epgId": curEpg
             number: curNumber
             source: "m3u"
-            streamId: lcXtreamStreamId(line)
+            "streamId": lcXtreamStreamId(line)
             url: line
             kind: "live"
             playable: true
@@ -1436,8 +1523,8 @@ function lcGetLive(ctx as Object) as Object
       all = lcParseM3u(res.body)
       lcWriteTmpJson("tvm_live_channels.json", { channels: all })
       if not state.DoesExist("epgUrls")
-        state.epgUrls = lcPlaylistGuideUrls(res.body, state.url)
-        state.xtreamEpg = lcXtreamEpgUrl(state.url)
+        state["epgUrls"] = lcPlaylistGuideUrls(res.body, state.url)
+        state["xtreamEpg"] = lcXtreamEpgUrl(state.url)
         lcWriteRegJson("localLive", state)
       end if
     end if
@@ -1502,7 +1589,7 @@ function lcSaveLiveUrl(ctx as Object) as Object
     picks.Push(ch.id)
     if picks.Count() >= 48 then exit for
   end for
-  lcWriteRegJson("localLive", { url: url, picks: picks, epgUrls: lcPlaylistGuideUrls(res.body, url), xtreamEpg: lcXtreamEpgUrl(url) })
+  lcWriteRegJson("localLive", { url: url, picks: picks, "epgUrls": lcPlaylistGuideUrls(res.body, url), "xtreamEpg": lcXtreamEpgUrl(url) })
   return { status: 200, json: lcGetLive(ctx) }
 end function
 
@@ -1527,7 +1614,7 @@ function lcGetLiveCatalog(ctx as Object) as Object
     g = lcAaText(ch, "group", "")
     if g <> "" and not groupsSeen.DoesExist(g)
       groupsSeen[g] = true
-      groups.Push(g)
+      groups.Push({ name: g })
     end if
     matchGroup = (grp = "" or g = grp)
     matchQuery = (q = "" or Instr(1, LCase(ch.title), q) > 0)
@@ -1550,8 +1637,10 @@ function lcGetLiveCatalog(ctx as Object) as Object
   end while
 
   return {
-    total: filtered.Count()
-    pickedCount: lcAaGet(state, "picks", []).Count()
+    total: all.Count()
+    matched: filtered.Count()
+    picked: lcAaGet(state, "picks", []).Count()
+    "pickLimit": 48
     limit: limit
     offset: offset
     groups: groups
@@ -1621,7 +1710,7 @@ function lcPlayback(ctx as Object) as Object
   end if
   if lcProfileLevel(ctx).maxAge < 18 and link <> "" then return { status: 403, json: { error: "Direct links are unavailable on age-limited profiles." } }
   for each ch in lcFreeChannels(ctx)
-    if ch.id = id then return { status: 200, json: { kind: "stream", url: ch.url, mimeType: "application/vnd.apple.mpegurl", title: ch.title, geo: ch.geo, source: "free", startAt: 0 } }
+    if ch.id = id then return { status: 200, json: { kind: "stream", url: ch.url, "mimeType": "application/vnd.apple.mpegurl", title: ch.title, geo: ch.geo, source: "free", "startAt": 0 } }
   end for
   ' Live TV
   if Left(id, 5) = "live:"
@@ -1631,15 +1720,15 @@ function lcPlayback(ctx as Object) as Object
         json: {
           kind: "stream"
           url: "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"
-          mimeType: "application/vnd.apple.mpegurl"
+          "mimeType": "application/vnd.apple.mpegurl"
           title: "DW News"
-          startAt: 0
+          "startAt": 0
         }
       }
     end if
     for each ch in lcFilterItems(lcLoadLiveChannels(), ctx)
       if ch.id = id
-        return { status: 200, json: { kind: "stream", url: ch.url, mimeType: "application/vnd.apple.mpegurl", title: ch.title, startAt: 0 } }
+        return { status: 200, json: { kind: "stream", url: ch.url, "mimeType": "application/vnd.apple.mpegurl", title: ch.title, "startAt": 0 } }
       end if
     end for
     return { status: 404, json: { kind: "unavailable", reason: "empty" } }
@@ -1651,13 +1740,14 @@ function lcPlayback(ctx as Object) as Object
 
   ' Direct link
   if link <> ""
-    return { status: 200, json: { kind: "stream", url: link, mimeType: lcMimeFromPath(link), title: title, startAt: startAt } }
+    return { status: 200, json: { kind: "stream", url: link, "mimeType": lcMimeFromPath(link), title: title, "startAt": startAt } }
   end if
 
   if cfg = invalid
     return { status: 503, json: { kind: "unavailable", reason: "config-unavailable" } }
   end if
 
+  if tok = "" and info.source = "unreachable" then return { status: 503, json: { kind: "unavailable", reason: "config-unavailable" } }
   if tok = ""
     return { status: 409, json: { kind: "unavailable", reason: "not-configured" } }
   end if
@@ -1701,7 +1791,7 @@ function lcPlayback(ctx as Object) as Object
       streamUrl = lcAaText(row.stream, "url", "").Trim()
       hintName = lcAaText(lcAaGet(row.stream, "behaviorHints", {}), "filename")
       if streamUrl <> "" and lcIsResolvedPremiumLink(streamUrl, cfg.linkHosts)
-        dl = { download: streamUrl, mimeType: lcMimeFromPath(streamUrl) }
+        dl = { download: streamUrl, "mimeType": lcMimeFromPath(streamUrl) }
       else
         hash = lcStreamHash(row.stream)
         if hash.hash <> ""
@@ -1714,25 +1804,34 @@ function lcPlayback(ctx as Object) as Object
           ' Fallback: Torrentio adds the torrent and redirects to the stream (the route Windows uses).
           mimeSource = hintName
           if mimeSource = "" then mimeSource = streamUrl
-          dl = { download: streamUrl, mimeType: lcMimeFromPath(mimeSource) }
+          dl = { download: streamUrl, "mimeType": lcMimeFromPath(mimeSource) }
         end if
         print "[TVM player] resolved " + version.id + " direct=" + asText(dl <> invalid and Instr(1, LCase(asText(dl.download)), "torrentio") = 0)
       end if
       if dl <> invalid
         audio = lcAaText(prefs, "audioLanguage", "eng")
         if audio = "original" then audio = request.original
+        url = dl.download : mime = dl.mimeType : fallbackUrl = "" : fallbackMime = ""
+        if mime = "video/x-matroska" and lcAaText(dl, "torrentId") <> ""
+          hls = lcPremiumHls(cfg, tok, dl.torrentId, dl.fileId, audio)
+          if hls <> ""
+            fallbackUrl = url : fallbackMime = mime
+            url = hls : mime = "application/vnd.apple.mpegurl"
+          end if
+        end if
         return { status: 200, json: {
-          kind: "stream", url: dl.download, mimeType: dl.mimeType, title: title, startAt: startAt
-          resolution: version.height, version: version, versions: versions, requestedVersionId: requested
-          originalLanguage: request.original, audioLanguage: audio, audioLanguages: version.languages
-          subtitleMode: lcAaText(prefs, "subtitleMode", "foreign")
+          kind: "stream", url: url, "mimeType": mime, title: title, "startAt": startAt
+          "fallbackUrl": fallbackUrl, "fallbackMimeType": fallbackMime
+          resolution: version.height, version: version, versions: versions, "requestedVersionId": requested
+          "originalLanguage": request.original, "audioLanguage": audio, "audioLanguages": version.languages
+          "subtitleMode": lcAaText(prefs, "subtitleMode", "foreign")
         } }
       end if
     end if
   end for
   if requested <> ""
     ' The chosen version was not offered or would not resolve: say so, never play a different one.
-    return { status: 409, json: { kind: "unavailable", reason: "version-unavailable", versionId: requested, versions: versions } }
+    return { status: 409, json: { kind: "unavailable", reason: "version-unavailable", "versionId": requested, versions: versions } }
   end if
   return { status: 409, json: { kind: "unavailable", reason: "not-in-library" } }
 end function
@@ -1741,17 +1840,17 @@ function lcListVersions(ctx as Object) as Object
   id = lcAaText(ctx.query, "id")
   cfg = lcPremiumConfig(ctx)
   token = lcPremiumKey(ctx)
-  if cfg = invalid or token = "" then return { status: 200, json: { versions: [], originalLanguage: invalid } }
+  if cfg = invalid or token = "" then return { status: 200, json: { versions: [], "originalLanguage": invalid } }
   if lcProfileLevel(ctx).maxAge < 18
     media = lcGetMedia(id.Split(":")[0])
     if media.status <> 200 or not lcAllowed(media.json, lcProfileLevel(ctx)) then return { status: 403, json: { error: "Title unavailable for this profile." } }
   end if
-  request = lcPlaybackSelection(ctx.query, token, lcExtrasPrefs(ctx), { maxHeight: lcScreenHeight(), player: "roku" }, cfg)
+  request = lcPlaybackSelection(ctx.query, token, lcExtrasPrefs(ctx), { "maxHeight": lcScreenHeight(), player: "roku" }, cfg)
   versions = []
   for each row in request.rows
     versions.Push(row.version)
   end for
-  return { status: 200, json: { versions: versions, originalLanguage: request.original } }
+  return { status: 200, json: { versions: versions, "originalLanguage": request.original } }
 end function
 
 function lcResolveOriginalLanguage(meta as Object) as String
@@ -1889,6 +1988,8 @@ function lcResolveMagnetViaPremium(cfg as Object, token as String, infoHash as S
   fname = lcAaText(chosen, "short_name", lcAaText(chosen, "name", dl))
   return {
     download: dl
-    mimeType: lcMimeFromPath(fname)
+    "mimeType": lcMimeFromPath(fname)
+    "torrentId": tid
+    "fileId": fid
   }
 end function

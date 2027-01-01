@@ -3,6 +3,84 @@
   "note": "What's new, newest first. Every change a viewer can notice adds a line to the top release in the same commit. Rules: CHANGELOG-RULES.md. Checked by scripts/check-changelog.mjs (pnpm check).",
   "releases": [
     {
+      "version": "1.6.9",
+      "date": "2027-01-01",
+      "title": "Roku fixes",
+      "highlights": [
+        "Play on a show carries on from the episode you were on, on Roku.",
+        "Long films on Roku get more time to open.",
+        "Settings and age limits on Roku stay saved."
+      ],
+      "changes": [
+        {
+          "area": "Playback",
+          "text": "Play on a show starts the episode you were on, or the first one you haven't watched.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "Films on Roku start as a stream made for it where there is one, and go back to the original file if not.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "A long film gets a minute or two to open on Roku before another version is tried.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "OK no longer skips to the next episode by accident once the controls have faded.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Playback",
+          "text": "The sleep timer keeps running into the next episode, and End of episode stops there.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Home",
+          "text": "Continue watching on Roku shows one card per show, newest first.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Search",
+          "text": "The keyboard stays up while you type on Roku, and Back from a title returns to your results.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Live TV",
+          "text": "Live TV on Roku stays on the channel you picked when the full list arrives.",
+          "platforms": [
+            "roku"
+          ]
+        },
+        {
+          "area": "Profiles",
+          "text": "Age limits, settings and chosen versions stay saved on Roku.",
+          "platforms": [
+            "roku"
+          ]
+        }
+      ],
+      "knownIssues": [
+        "Some 4K MKV files can still take a while to start on Roku."
+      ]
+    },
+    {
       "version": "1.6.8",
       "date": "2026-11-30",
       "title": "Roku version fallback",

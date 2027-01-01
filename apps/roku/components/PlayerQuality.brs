@@ -64,9 +64,10 @@ sub onBufferingStatus()
     m.orbit.rate = rate
   end if
   if percent > m.lastBufferPercent and m.bufferTimer.control = "start"
-    ' Progress resets the stall clock; 20 s with none moves to the next version.
+    ' Progress resets the stall clock; playerMaxWaits says how long none is allowed.
     m.bufferTimer.control = "stop"
     m.bufferTimer.control = "start"
+    m.bufferWaits = 0
   end if
   m.lastBufferPercent = percent
   m.orbit.percentage = percent

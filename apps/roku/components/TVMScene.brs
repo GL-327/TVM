@@ -276,6 +276,9 @@ end sub
 sub navigate(kind as String, name as String, params as Object)
   dismissReleaseCards()
   rememberActiveFocus()
+  ' Back from a title opened in Search returns to the results.
+  backToSearch = invalid
+  if kind = "pop" and activeEntry(m.stack).name = "details" then backToSearch = aaGet(activeEntry(m.stack).params, "fromSearch", invalid)
   if kind = "push"
     m.stack = viewStackPush(m.stack, name, params)
   else if kind = "modal"
@@ -307,6 +310,11 @@ sub navigate(kind as String, name as String, params as Object)
       loadTiers()
       loadAccountSilent()
     end if
+  end if
+  if backToSearch <> invalid
+    m.searchReturn = backToSearch
+    navigate("modal", "search", {})
+    return
   end if
   updateBackHint()
   if m.backHint <> invalid and m.stack <> invalid
@@ -689,7 +697,7 @@ end sub
 sub loadStart()
   if m.startNode = invalid then return
   if m.homePayload <> invalid then m.startNode.payload = m.homePayload
-  m.startFreeTask = startApiRequest("local:/api/roku/free-fallback", "POST", FormatJson({ maxAge: m.profileMaxAge }), "onStartFreeDone")
+  m.startFreeTask = startApiRequest("local:/api/roku/free-fallback", "POST", FormatJson({ "maxAge": m.profileMaxAge }), "onStartFreeDone")
 end sub
 
 sub onStartFreeDone(event as Object)
@@ -749,7 +757,7 @@ sub onHubAction()
     m.accountToken = ""
     saveAccountToken("")
     body = {}
-    body.signedIn = false
+    body["signedIn"] = false
     showAccountGate(body)
   end if
 end sub
@@ -817,6 +825,8 @@ sub showPlayer(params as Object)
   panel.geo = aaGet(params, "geo", "")
   panel.streamTitle = aaGet(params, "title", "")
   panel.streamFormat = aaGet(params, "format", "mp4")
+  panel.fallbackUrl = aaGet(params, "fallbackUrl", "")
+  panel.fallbackFormat = aaGet(params, "fallbackFormat", "")
   panel.mediaId = aaGet(params, "mediaId", "")
   panel.mediaKind = aaGet(params, "mediaKind", "")
   panel.mediaItem = m.playItem
@@ -846,6 +856,7 @@ sub showPlayer(params as Object)
   end if
   panel.message = "Starting..."
   panel.streamHeaders = aaGet(params, "headers", {})
+  if m.sleepCarry <> invalid then panel.sleepCarry = m.sleepCarry
   panel.streamUrl = aaGet(params, "url", "")
   panel.setFocus(true)
 end sub
@@ -1247,7 +1258,7 @@ sub onAccountAction()
     m.accountTermsAgreed = false
     m.accountFieldError = ""
     m.accountMode = "register_email"
-    body = { signedIn: false }
+    body = { "signedIn": false }
     showAccountGate(body)
   end if
 end sub
@@ -1377,6 +1388,7 @@ sub onPlayerAction()
   action = m.overlayHost.getChild(0).action
   if action = invalid then return
   kind = aaGet(action, "type", "")
+  if kind = "next" or kind = "quality" or kind = "version" or kind = "versionFailed" or kind = "pickVersion" then m.sleepCarry = aaGet(action, "sleep", invalid)
   if kind = "quality"
     m.selectedQuality = aaGet(action, "quality", 0)
     m.qualityResume = aaGet(action, "position", 0)
@@ -1432,6 +1444,9 @@ end sub
 sub playNextFromPlayer()
   item = m.nextPlayItem
   if not isMediaItem(item) then return
+  ' A new episode starts at its own place, in Auto quality, with every version available again.
+  m.qualityResume = invalid : m.selectedQuality = 0 : m.selectedVersionId = ""
+  m.failedVersionIds = {} : m.versionRetryCount = 0
   navigate("pop", "", {})
   postPlayback(item)
 end sub
@@ -1583,7 +1598,7 @@ sub onKeyboardButton()
   end if
   if mode = "xtreamPass" and text <> "" and m.xtreamDraft <> invalid
     m.xtreamDraft.password = text
-    m.liveSaveTask = startApiRequest(joinCorePath(m.coreUrl, "/api/live"), "PUT", FormatJson(m.xtreamDraft), "onLiveSaveDone")
+    m.mutateTask = startApiRequest(joinCorePath(m.coreUrl, "/api/live"), "PUT", FormatJson(m.xtreamDraft), "onLiveSaveDone")
     m.xtreamDraft = invalid
   end if
   if mode = "liveSearch"
@@ -1773,7 +1788,7 @@ sub loadAccount(thenHome as Boolean)
     m.accountSilentRefresh = false
     m.accountBusy = false
     body = {}
-    body.signedIn = false
+    body["signedIn"] = false
     showAccountGate(body)
     return
   end if
@@ -1814,7 +1829,7 @@ sub onAccountDone(event as Object)
   end if
   if silent then return
   body = {}
-  body.signedIn = isAccountToken(m.accountToken)
+  body["signedIn"] = isAccountToken(m.accountToken)
   body.usable = { ok: false, reason: "unreachable" }
   body.error = task.error
   showAccountGate(body)
@@ -1909,8 +1924,8 @@ sub paintAccountGate(json as Object)
     m.accountNode.phase = "forgot"
   else if signedIn = true and reason = "unreachable"
     stopDeviceSignIn()
-    stopWaitingTimer()
     m.accountNode.phase = "unreachable"
+    startWaitingTimer(5)
   else if signedIn = true and (reason = "email_unverified" or (m.justRegistered = true and not emailVerified and mailOn and reason = "awaiting_activation"))
     stopDeviceSignIn()
     m.accountNode.phase = "check_inbox"
@@ -2161,7 +2176,7 @@ sub onAccountSignOutDone()
   m.accountMode = "phone"
   m.device = invalid
   body = {}
-  body.signedIn = false
+  body["signedIn"] = false
   showAccountGate(body)
 end sub
 
@@ -2343,7 +2358,7 @@ sub onWaitingTick()
     return
   end if
   ph = asText(m.accountNode.phase)
-  if ph <> "waiting" and ph <> "check_inbox" and ph <> "verify"
+  if ph <> "waiting" and ph <> "check_inbox" and ph <> "verify" and ph <> "unreachable"
     stopWaitingTimer()
     return
   end if
@@ -2395,7 +2410,7 @@ sub choosePlanChoice(tierId as String, cadence as String)
   m.pendingPlanChoice = { tierId: tierId, cadence: cadence, cApi: cApi }
   m.plansNode.busy = true
   m.plansNode.status = "Updating your choice..."
-  body = { cadence: cApi, liveTv: (tierId = "stream-live") }
+  body = { cadence: cApi, "liveTv": (tierId = "stream-live") }
   m.pricingTask = startApiRequest(joinCorePath(m.coreUrl, "/api/pricing/quote"), "POST", FormatJson(body), "onPricingQuoteDone")
 end sub
 
@@ -2407,7 +2422,7 @@ sub onPricingQuoteDone()
     m.plansNode.status = tvmCleanAccountError(asText(aaGet(task.json, "error", task.error)), "Could not reach pricing right now.")
     return
   end if
-  body = { cadence: m.pendingPlanChoice.cApi, liveTv: (m.pendingPlanChoice.tierId = "stream-live"), acceptManualActivation: true }
+  body = { cadence: m.pendingPlanChoice.cApi, "liveTv": (m.pendingPlanChoice.tierId = "stream-live"), "acceptManualActivation": true }
   m.pricingTask = startApiRequest(joinCorePath(m.coreUrl, "/api/pricing/accept"), "POST", FormatJson(body), "onPricingAcceptDone")
 end sub
 
@@ -2609,7 +2624,7 @@ sub loadLive()
   ensureLive()
   m.liveNode.mode = "loading"
   m.liveRemoteData = {} : m.liveFreeData = [] : m.liveFailed = false
-  m.freeLiveTask = startApiRequest("local:/api/roku/free-fallback", "POST", FormatJson({ maxAge: m.profileMaxAge }), "onFreeLiveDone")
+  m.freeLiveTask = startApiRequest("local:/api/roku/free-fallback", "POST", FormatJson({ "maxAge": m.profileMaxAge }), "onFreeLiveDone")
   m.liveTask = startApiGet(joinCorePath(m.coreUrl, "/api/live"), "onLiveDone")
 end sub
 
@@ -2846,6 +2861,9 @@ sub onSwitchProfileDone()
   if nextName = "library"
     navigate("home", "home", {})
     navigate("push", "library", {})
+  else if m.kidsProfile = true
+    ' Never drop a Kids profile back into Settings or the account pages it was opened from.
+    navigate("home", "home", {})
   else
     navigate("pop", "", {})
   end if
@@ -3127,6 +3145,7 @@ function tryNextVersion(failedId as String, position as Dynamic) as Boolean
 end function
 
 sub startPlayback(item as Object)
+  m.sleepCarry = invalid
   m.selectedQuality = 0
   m.selectedVersionId = ""
   m.failedVersionIds = {}
@@ -3191,13 +3210,13 @@ sub postPlayback(item as Object)
   else
     m.requestedVersionId = ""
   end if
-  body = ParseJson(playbackBody(reqItem))
+  body = ParseJson(playbackBody(reqItem), "i")
   if m.selectedQuality <> invalid and m.selectedQuality > 0 then body.quality = m.selectedQuality
   navigate("modal", "loading", {})
   maybeStartIntro(item)
   url = joinCorePath(m.coreUrl, "/api/playback")
   if aaGet(item, "source", "") = "free" and m.liveFailed = true
-    url = "local:/api/roku/free-playback" : body.maxAge = m.profileMaxAge
+    url = "local:/api/roku/free-playback" : body["maxAge"] = m.profileMaxAge
   end if
   m.playTask = startApiRequest(url, "POST", FormatJson(body), "onPlayDone")
 end sub
@@ -3275,6 +3294,8 @@ sub onPlayDone(event as Object)
       url: url
       title: title
       format: streamFormatFor(url, mimeType)
+      "fallbackUrl": asText(aaGet(json, "fallbackUrl", ""))
+      "fallbackFormat": streamFormatFor(asText(aaGet(json, "fallbackUrl", "")), asText(aaGet(json, "fallbackMimeType", "")))
       headers: headers
       mediaId: mediaId
       mediaKind: mediaKind
@@ -3381,6 +3402,13 @@ sub showSearch()
   panel.observeField("action", "onSearchAction")
   m.overlayHost.appendChild(panel)
   panel.setFocus(true)
+  if m.searchReturn <> invalid
+    back = m.searchReturn : m.searchReturn = invalid
+    m.pendingSearch = asText(back.query) : m.searchRequestQuery = m.pendingSearch
+    panel.query = m.pendingSearch
+    panel.results = back.results
+    return
+  end if
   if m.searchKbTimer <> invalid
     m.searchKbTimer.control = "stop"
     parent = m.searchKbTimer.getParent()
@@ -3422,8 +3450,9 @@ sub onSearchAction()
     return
   end if
   if kind = "details"
+    found = panel.results
     navigate("pop", "", {})
-    navigate("push", "details", { item: aaGet(action, "item", {}) })
+    navigate("push", "details", { item: aaGet(action, "item", {}), "fromSearch": { query: query, results: found } })
     return
   end if
   if kind = "submit"
@@ -3627,7 +3656,7 @@ sub onHubStatus()
     m.accountToken = ""
     saveAccountToken("")
     body = {}
-    body.signedIn = false
+    body["signedIn"] = false
     showAccountGate(body)
     navigate("modal", "notice", { title: "This Roku was removed", body: "It was removed from your TVM devices. Sign in again to link it." })
   end if

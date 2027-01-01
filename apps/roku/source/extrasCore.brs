@@ -4,7 +4,7 @@ function lcExtrasRoute(ctx as Object) as Dynamic
   if path <> "/api/prefs" and Left(path, 12) <> "/api/extras/" then return invalid
   age = m.top.profileMaxAge
   if age <> 7 and age <> 12 and age <> 15 and age <> 18 then age = 7
-  if age < lcProfileLevel(ctx).maxAge then ctx.maxAge = age
+  if age < lcProfileLevel(ctx).maxAge then ctx["maxAge"] = age
   m.extrasDeadline = lcNowSeconds() + 22
   if path = "/api/prefs"
     if ctx.method = "PUT" then lcSaveExtrasPrefs(ctx)
@@ -43,11 +43,11 @@ end function
 
 function lcExtraDefaults() as Object
   return {
-    onlineSubtitles: true, trailers: false, trailerBackdrops: false, collections: true, comingUp: true
-    watchStats: true, animeTitles: true, ratings: true, qualityBadges: true, versionPicker: true
-    chapters: false, seekPreviews: false, themeSongs: false, spoilerBlur: false, surpriseMe: true
-    autoCollections: true, sleepTimer: true, nightMode: false, pauseOnMinimize: false
-    shortcutsOverlay: false, webhook: false, announcements: true, franchiseIntros: true
+    "onlineSubtitles": true, trailers: false, "trailerBackdrops": false, collections: true, "comingUp": true
+    "watchStats": true, "animeTitles": true, ratings: true, "qualityBadges": true, "versionPicker": true
+    chapters: false, "seekPreviews": false, "themeSongs": false, "spoilerBlur": false, "surpriseMe": true
+    "autoCollections": true, "sleepTimer": true, "nightMode": false, "pauseOnMinimize": false
+    "shortcutsOverlay": false, webhook: false, announcements: true, "franchiseIntros": true
   }
 end function
 
@@ -73,14 +73,14 @@ function lcExtrasPrefs(ctx as Object) as Object
     end if
   end for
   return {
-    skipSegments: mode, autoplayNext: lcAaBool(merged, "autoplayNext", true)
-    subtitleLanguages: lcAaGet(merged, "subtitleLanguages", ["eng"]), subtitleLanguage: lcAaText(merged, "subtitleLanguage", "eng")
-    quality: lcAaText(merged, "quality", "original"), audioLanguage: lcAaText(merged, "audioLanguage", "eng")
-    skipUpscaled: lcAaBool(merged, "skipUpscaled", true), subtitleMode: lcAaText(merged, "subtitleMode", "foreign")
-    subtitleStyle: lcAaGet(merged, "subtitleStyle", { size: "m", color: "white", background: "shadow" })
-    extras: extras, sleepDefault: lcAaText(merged, "sleepDefault", "off")
-    spotlightEvents: lcAaBool(merged, "spotlightEvents", true), homeSections: lcAaGet(merged, "homeSections", [])
-    webhookUrl: invalid, heroPreviews: false
+    "skipSegments": mode, "autoplayNext": lcAaBool(merged, "autoplayNext", true)
+    "subtitleLanguages": lcAaGet(merged, "subtitleLanguages", ["eng"]), "subtitleLanguage": lcAaText(merged, "subtitleLanguage", "eng")
+    quality: lcAaText(merged, "quality", "original"), "audioLanguage": lcAaText(merged, "audioLanguage", "eng")
+    "skipUpscaled": lcAaBool(merged, "skipUpscaled", true), "subtitleMode": lcAaText(merged, "subtitleMode", "foreign")
+    "subtitleStyle": lcAaGet(merged, "subtitleStyle", { size: "m", color: "white", background: "shadow" })
+    extras: extras, "sleepDefault": lcAaText(merged, "sleepDefault", "off")
+    "spotlightEvents": lcAaBool(merged, "spotlightEvents", true), "homeSections": lcAaGet(merged, "homeSections", [])
+    "webhookUrl": invalid, "heroPreviews": false
   }
 end function
 
@@ -94,8 +94,8 @@ sub lcSaveExtrasPrefs(ctx as Object)
     if Type(incoming) = Type(previous) then prefs[key] = incoming
   end for
   if not lcIncludes(["original", "2160", "1080", "720", "saver"], prefs.quality) then prefs.quality = "original"
-  if not lcIncludes(["foreign", "always", "off"], prefs.subtitleMode) then prefs.subtitleMode = "foreign"
-  if not lcIncludes(["off", "15", "30", "45", "60", "end"], prefs.sleepDefault) then prefs.sleepDefault = "off"
+  if not lcIncludes(["foreign", "always", "off"], prefs.subtitleMode) then prefs["subtitleMode"] = "foreign"
+  if not lcIncludes(["off", "15", "30", "45", "60", "end"], prefs.sleepDefault) then prefs["sleepDefault"] = "off"
   style = lcAaGet(body, "subtitleStyle", {})
   for each key in ["size", "color", "background"]
     allowed = { size: ["s", "m", "l", "xl"], color: ["white", "yellow", "cyan"], background: ["shadow", "box", "none"] }
@@ -107,7 +107,7 @@ sub lcSaveExtrasPrefs(ctx as Object)
     prefs.extras[key] = lcAaBool(extras, key, prefs.extras[key])
   end for
   sections = lcAaGet(body, "homeSections", invalid)
-  if Type(sections) = "roArray" and sections.Count() <= 30 then prefs.homeSections = sections
+  if Type(sections) = "roArray" and sections.Count() <= 30 then prefs["homeSections"] = sections
   all = lcReadRegJson("extrasPrefs", {})
   all[lcActiveProfileId(ctx)] = prefs
   lcWriteRegJson("extrasPrefs", all)
@@ -193,7 +193,7 @@ function lcExtrasBinding(row as Object, key as String) as String
 end function
 
 function lcExtrasAnime(title as String) as Object
-  empty = { english: "", malId: 0 }
+  empty = { english: "", "malId": 0 }
   if title.Trim() = "" then return empty
   key = "anime_" + Left(lcSha256Hex(title), 20)
   cached = lcExtrasCache(key)
@@ -201,7 +201,7 @@ function lcExtrasAnime(title as String) as Object
   query = "query($search:String){Media(search:$search,type:ANIME){idMal title{english romaji}}}"
   data = lcExtrasFetch("https://graphql.anilist.co", "POST", FormatJson({ query: query, variables: { search: title } }))
   media = lcAaGet(lcAaGet(data, "data", {}), "Media", {})
-  result = { english: lcAaText(lcAaGet(media, "title", {}), "english"), malId: lcAaInt(media, "idMal") }
+  result = { english: lcAaText(lcAaGet(media, "title", {}), "english"), "malId": lcAaInt(media, "idMal") }
   lcExtrasRemember(key, result, 86400)
   return result
 end function
@@ -402,7 +402,7 @@ function lcExtrasNext(ctx as Object) as Object
     dt = CreateObject("roDateTime") : dt.FromISO8601String(stamp)
     if season > 0 and episode > 0 and order > current and order < bestOrder and stamp <> "" and dt.AsSeconds() <= lcNowSeconds()
       bestOrder = order
-      best = { id: id + ":" + season.ToStr() + ":" + episode.ToStr(), kind: "series", season: season, episode: episode, title: lcAaText(video, "title", lcAaText(video, "name", "Episode " + episode.ToStr())), showTitle: lcAaText(meta, "name"), genres: lcAaGet(meta, "genres", []), poster: lcAaText(video, "thumbnail", lcAaText(meta, "poster")), backdrop: lcAaText(video, "thumbnail", lcAaText(meta, "background")), playable: true }
+      best = { id: id + ":" + season.ToStr() + ":" + episode.ToStr(), kind: "series", season: season, episode: episode, title: lcAaText(video, "title", lcAaText(video, "name", "Episode " + episode.ToStr())), "showTitle": lcAaText(meta, "name"), genres: lcAaGet(meta, "genres", []), poster: lcAaText(video, "thumbnail", lcAaText(meta, "poster")), backdrop: lcAaText(video, "thumbnail", lcAaText(meta, "background")), playable: true }
     end if
   end for
   return { next: best }
@@ -424,8 +424,8 @@ function lcExtrasHome(ctx as Object) as Object
           copy = {} : copy.Append(item)
           copy.id = id : copy.kind = "series"
           copy.title = lcAaText(item, "showTitle", lcAaText(item, "title"))
-          copy.airDateKey = upcoming.next.airstamp
-          copy.comingUp = upcoming.next
+          copy["airDateKey"] = upcoming.next.airstamp
+          copy["comingUp"] = upcoming.next
           result.Push(copy)
         end if
       end if
@@ -490,7 +490,7 @@ function lcExtrasStats(ctx as Object) as Object
     topGenres.Push({ genre: genre, seconds: genres[genre] })
   end for
   topGenres.SortBy("seconds", "r")
-  return { week: week, month: month, all: lcAaInt(stats, "all"), finished: lcAaGet(stats, "finished", {}).Count(), streakDays: streak, topGenres: topGenres, history: lcAaGet(stats, "history", []) }
+  return { week: week, month: month, all: lcAaInt(stats, "all"), finished: lcAaGet(stats, "finished", {}).Count(), "streakDays": streak, "topGenres": topGenres, history: lcAaGet(stats, "history", []) }
 end function
 
 function lcExtrasSurprise(ctx as Object) as Object

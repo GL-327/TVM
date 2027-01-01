@@ -139,7 +139,7 @@ describe('extras API client and graceful 404/failure fallback', () => {
         return new Response(
           JSON.stringify({
             _embedded: {
-              nextepisode: { season: 2, number: 5, name: 'Next Episode', airstamp: '2026-12-03T02:00:00Z' },
+              nextepisode: { season: 2, number: 5, name: 'Next Episode', airstamp: '2099-12-03T02:00:00Z' },
             },
           }),
           { status: 200 },
@@ -187,7 +187,7 @@ describe('extras API client and graceful 404/failure fallback', () => {
       season: 2,
       episode: 5,
       name: 'Next Episode',
-      airstamp: '2026-12-03T02:00:00Z',
+      airstamp: '2099-12-03T02:00:00Z',
     });
     expect(await fetchExtrasUpcomingHome()).toBeNull();
     expect(await fetchExtrasStats()).toBeNull();
@@ -267,7 +267,7 @@ describe('extras API client and graceful 404/failure fallback', () => {
             items: [
               {
                 item: { ...makeItem('tt0903747', 'Breaking Bad'), kind: 'series' },
-                next: { season: 2, episode: 4, name: 'Down', airstamp: '2026-12-03T02:00:00Z' },
+                next: { season: 2, episode: 4, name: 'Down', airstamp: '2099-12-03T02:00:00Z' },
               },
             ],
           }),
@@ -277,7 +277,7 @@ describe('extras API client and graceful 404/failure fallback', () => {
       if (url.startsWith('/api/extras/upcoming')) {
         return new Response(
           JSON.stringify({
-            next: { season: 3, episode: 1, name: 'Premiere', airstamp: '2026-12-03T02:00:00Z' },
+            next: { season: 3, episode: 1, name: 'Premiere', airstamp: '2099-12-03T02:00:00Z' },
           }),
           { status: 200 },
         );

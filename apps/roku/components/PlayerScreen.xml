@@ -12,10 +12,13 @@
     <field id="audioLanguages" type="array" />
     <field id="subtitleMode" type="string" />
     <field id="sleepDefault" type="string" value="off" />
+    <field id="sleepCarry" type="assocarray" />
     <field id="geo" type="string" />
     <field id="streamUrl" type="string" />
     <field id="streamTitle" type="string" />
     <field id="streamFormat" type="string" />
+    <field id="fallbackUrl" type="string" />
+    <field id="fallbackFormat" type="string" />
     <field id="streamHeaders" type="assocarray" />
     <field id="mediaItem" type="assocarray" />
     <field id="nextItem" type="assocarray" />

@@ -258,7 +258,7 @@ function hubNowPlayingView(np as Dynamic) as Dynamic
   end if
   durText = ""
   if dur > 0 then durText = hubClock(dur)
-  return { title: title, posText: hubClock(position), durText: durText, progressPct: Int((progress * 100) + 0.5) }
+  return { title: title, "posText": hubClock(position), "durText": durText, "progressPct": Int((progress * 100) + 0.5) }
 end function
 
 ' ---- Sorting (Devices tab) ----
@@ -399,11 +399,11 @@ function hubRemoteCommand(intent as String, device as Object) as Object
     end if
   else if intent = "rewind"
     action = "playback.skip"
-    payload = { deltaSec: -10 }
+    payload = { "deltaSec": -10 }
     label = "Back 10 s"
   else if intent = "fastForward"
     action = "playback.skip"
-    payload = { deltaSec: 10 }
+    payload = { "deltaSec": 10 }
     label = "Forward 10 s"
   end if
   if action = "" then return { ok: false, action: "", payload: {}, label: "", reason: "ignored" }
@@ -432,7 +432,7 @@ function hubDecide(cmd as Object, ctx as Object) as Object
     if aaGet(payload, "positionSec", invalid) = invalid then return { status: "rejected", reason: "invalid_payload", effect: { kind: "" } }
     position = hubNum(aaGet(payload, "positionSec", 0))
     if position < 0 then return { status: "rejected", reason: "invalid_payload", effect: { kind: "" } }
-    return { status: "applied", reason: "", effect: { kind: "seek", positionSec: position } }
+    return { status: "applied", reason: "", effect: { kind: "seek", "positionSec": position } }
   end if
   if action = "playback.skip"
     if not ctx.playerOpen then return { status: "rejected", reason: "not_ready", effect: { kind: "" } }
@@ -440,7 +440,7 @@ function hubDecide(cmd as Object, ctx as Object) as Object
     delta = hubNum(aaGet(payload, "deltaSec", 0))
     if delta > 3600 then delta = 3600
     if delta < -3600 then delta = -3600
-    return { status: "applied", reason: "", effect: { kind: "skip", deltaSec: delta } }
+    return { status: "applied", reason: "", effect: { kind: "skip", "deltaSec": delta } }
   end if
   if action = "nav.dpad"
     dir = asText(aaGet(payload, "direction", ""))
@@ -453,7 +453,7 @@ function hubDecide(cmd as Object, ctx as Object) as Object
     mediaId = asText(aaGet(payload, "mediaId", ""))
     if mediaId = "" then return { status: "rejected", reason: "invalid_payload", effect: { kind: "" } }
     if not ctx.mayNavigate then return { status: "rejected", reason: "not_ready", effect: { kind: "" } }
-    return { status: "applied", reason: "", effect: { kind: "play", mediaId: mediaId, positionSec: hubNum(aaGet(payload, "positionSec", 0)) } }
+    return { status: "applied", reason: "", effect: { kind: "play", "mediaId": mediaId, "positionSec": hubNum(aaGet(payload, "positionSec", 0)) } }
   end if
   return { status: "rejected", reason: "unsupported", effect: { kind: "" } }
 end function

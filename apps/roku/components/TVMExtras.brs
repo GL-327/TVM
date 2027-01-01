@@ -120,9 +120,9 @@ sub changeExtrasSetting(kind as String)
     nextMode = "auto"
     if mode = "auto" then nextMode = "off"
     if mode = "off" then nextMode = "button"
-    body.skipSegments = nextMode
+    body["skipSegments"] = nextMode
   else if kind = "autoplayNext"
-    body.autoplayNext = not aaGet(prefs, "autoplayNext", true)
+    body["autoplayNext"] = not aaGet(prefs, "autoplayNext", true)
   else if kind = "subtitleLanguages"
     showKeyboard("subtitleLanguages", "Subtitle languages (e.g. eng,spa,fra)", aaArray(prefs, "subtitleLanguages").Join(","), "Save")
     return
@@ -137,7 +137,7 @@ sub saveExtrasLanguages(text as String)
     if languages.Count() >= 8 then exit for
   end for
   if languages.Count() = 0 then languages = ["eng"]
-  saveRokuPreference({ subtitleLanguages: languages, subtitleLanguage: languages[0] })
+  saveRokuPreference({ "subtitleLanguages": languages, "subtitleLanguage": languages[0] })
 end sub
 
 sub loadYourStats()
@@ -234,5 +234,5 @@ sub changeHomeSection(id as String, delta as Integer)
     if target < 0 or target >= flags.Count() then return
     value = flags[target] : flags[target] = flags[index] : flags[index] = value
   end if
-  saveRokuPreference({ homeSections: flags })
+  saveRokuPreference({ "homeSections": flags })
 end sub

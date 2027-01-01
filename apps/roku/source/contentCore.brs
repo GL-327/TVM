@@ -91,7 +91,7 @@ end function
 
 function lcProfilesStore() as Object
   data = lcReadRegJson("localProfiles", {})
-  if Type(lcAaGet(data, "profiles", invalid)) <> "roArray" then data = { activeId: "main", profiles: [] }
+  if Type(lcAaGet(data, "profiles", invalid)) <> "roArray" then data = { "activeId": "main", profiles: [] }
   if data.profiles.Count() = 0 then data.profiles.Push({ id: "main", name: "Main", hue: 220, created: lcNowIso() })
   for each p in data.profiles
     if not p.DoesExist("kind") then p.kind = "standard"
@@ -114,7 +114,7 @@ function lcPublicProfiles(data as Object) as Object
     copy.locked = (lcAaGet(p, "pin", invalid) <> invalid)
     profiles.Push(copy)
   end for
-  return { activeId: lcAaText(data, "activeId", "main"), profiles: profiles, ok: true }
+  return { "activeId": lcAaText(data, "activeId", "main"), profiles: profiles, ok: true }
 end function
 
 function lcFindProfile(data as Object, id as String) as Dynamic
@@ -132,7 +132,7 @@ function lcPinError(data as Object, p as Object, pin as String) as Dynamic
   saved = lcAaGet(p, "pin", invalid)
   if saved = invalid then return invalid
   retry = lcAaInt(p, "pinUntil", 0) - lcNowSeconds()
-  if retry > 0 then return { status: 403, json: { error: "pin-cooldown", retryAfter: retry } }
+  if retry > 0 then return { status: 403, json: { error: "pin-cooldown", "retryAfter": retry } }
   if pin = "" then return { status: 403, json: { error: "pin-required" } }
   if saved.DoesExist("iter")
     hash = syncPbkdf2Sha256(pin, lcAaText(saved, "salt"), lcAaInt(saved, "iter", 20000))
@@ -140,17 +140,17 @@ function lcPinError(data as Object, p as Object, pin as String) as Dynamic
     hash = lcSha256Hex(lcAaText(saved, "salt") + ":" + pin)
   end if
   if lcPinValid(pin) and lcConstantTimeEquals(hash, lcAaText(saved, "hash"))
-    p.pinTries = 0
-    p.pinUntil = 0
+    p["pinTries"] = 0
+    p["pinUntil"] = 0
     lcWriteRegJson("localProfiles", data)
     return invalid
   end if
-  p.pinTries = lcAaInt(p, "pinTries", 0) + 1
+  p["pinTries"] = lcAaInt(p, "pinTries", 0) + 1
   if p.pinTries >= 5
-    p.pinUntil = lcNowSeconds() + 60
-    p.pinTries = 0
+    p["pinUntil"] = lcNowSeconds() + 60
+    p["pinTries"] = 0
     lcWriteRegJson("localProfiles", data)
-    return { status: 403, json: { error: "pin-cooldown", retryAfter: 60 } }
+    return { status: 403, json: { error: "pin-cooldown", "retryAfter": 60 } }
   end if
   lcWriteRegJson("localProfiles", data)
   return { status: 403, json: { error: "pin-wrong" } }
@@ -167,12 +167,12 @@ function lcSetProfileFields(p as Object, body as Object) as Boolean
     kind = lcAaText(body, "kind")
     if kind <> "kids" and kind <> "standard" then return false
     p.kind = kind
-    if kind = "kids" and not body.DoesExist("maxAge") then p.maxAge = 7
+    if kind = "kids" and not body.DoesExist("maxAge") then p["maxAge"] = 7
   end if
   if body.DoesExist("maxAge")
     age = lcAaInt(body, "maxAge", 18)
     if age <> 7 and age <> 12 and age <> 15 and age <> 18 then return false
-    p.maxAge = age
+    p["maxAge"] = age
   end if
   if body.DoesExist("pin")
     pin = lcAaText(body, "pin")
@@ -208,7 +208,7 @@ function lcUpdateProfile(ctx as Object) as Object
     if adult <> invalid
       err = lcPinError(data, adult, lcAaText(ctx.body, "adultPin"))
       if err <> invalid
-        err.json.adultRequired = true
+        err.json["adultRequired"] = true
         return err
       end if
     end if
@@ -228,7 +228,7 @@ function lcProfileLevel(ctx as Object) as Object
   for each level in lcAaGet(lcContent("parental"), "levels", [])
     if lcAaInt(level, "maxAge", 18) = age then return level
   end for
-  return { maxAge: 18, block: [], liveGroups: invalid }
+  return { "maxAge": 18, block: [], "liveGroups": invalid }
 end function
 
 function lcIncludes(items as Dynamic, needle as String) as Boolean
@@ -289,7 +289,7 @@ end function
 function lcFreeChannels(ctx as Object) as Object
   out = []
   for each ch in lcAaGet(lcContent("free-channels"), "channels", [])
-    out.Push({ id: "live:free:" + ch.id, title: ch.name, name: ch.name, group: ch.group, logo: ch.logo, url: ch.url, geo: ch.geo, source: "free", epgId: lcAaText(ch, "epgId"), number: lcAaInt(ch, "number"), kind: "live", playable: true })
+    out.Push({ id: "live:free:" + ch.id, title: ch.name, name: ch.name, group: ch.group, logo: ch.logo, url: ch.url, geo: ch.geo, source: "free", "epgId": lcAaText(ch, "epgId"), number: lcAaInt(ch, "number"), kind: "live", playable: true })
   end for
   return lcFilterItems(out, ctx)
 end function
@@ -388,7 +388,7 @@ function lcRailPage(ctx as Object) as Object
       item = lcMetaToItem(meta, src.kind)
       if item <> invalid then items.Push(item)
     end for
-    page = { items: lcDedupeItems(items), more: raw.Count() > 0, nextSkip: skip + consumed }
+    page = { items: lcDedupeItems(items), more: raw.Count() > 0, "nextSkip": skip + consumed }
     lcWriteTmpJson(cacheName, page)
   end if
   if not lcAaBool(ctx, "unfiltered") then page.items = lcFilterItems(page.items, ctx)
@@ -413,7 +413,7 @@ function lcRokuUpdate() as Object
   cached = lcReadTmpJson("tvm_roku_update.json", 21600)
   if cached = invalid
     raw = lcReadFile("cachefs:/tvm_v11_roku_update.json")
-    if raw <> "" then cached = ParseJson(raw)
+    if raw <> "" then cached = ParseJson(raw, "i")
   end if
   if cached = invalid then cached = { available: false }
   cached.current = current
@@ -449,10 +449,10 @@ function lcV11Route(ctx as Object) as Dynamic
   if path = "/api/roku/free-fallback" or path = "/api/roku/free-playback"
     age = lcAaInt(ctx.body, "maxAge", 7)
     if age <> 7 and age <> 12 and age <> 15 and age <> 18 then age = 7
-    ctx.maxAge = age
+    ctx["maxAge"] = age
     if path = "/api/roku/free-playback"
       for each ch in lcFreeChannels(ctx)
-        if ch.id = lcAaText(ctx.body, "id") then return { status: 200, json: { kind: "stream", url: ch.url, mimeType: "application/vnd.apple.mpegurl", title: ch.title, geo: ch.geo, source: "free", startAt: 0 } }
+        if ch.id = lcAaText(ctx.body, "id") then return { status: 200, json: { kind: "stream", url: ch.url, "mimeType": "application/vnd.apple.mpegurl", title: ch.title, geo: ch.geo, source: "free", "startAt": 0 } }
       end for
       return { status: 404, json: { error: "This channel is unavailable for this profile." } }
     end if

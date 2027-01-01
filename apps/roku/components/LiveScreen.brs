@@ -87,8 +87,20 @@ sub onStatus()
       end if
     end for
   end for
+  ' The full list replaces the free one a moment later: stay on the channel that was selected.
+  heldId = ""
+  if m.groups <> invalid and m.row <> invalid and m.row < m.groups.Count()
+    if m.col < m.groups[m.row].items.Count() then heldId = asText(aaGet(m.groups[m.row].items[m.col], "id", ""))
+  end if
   m.groups = groups
   m.row = 0 : m.col = 0
+  if heldId <> ""
+    for r = 0 to groups.Count() - 1
+      for c = 0 to groups[r].items.Count() - 1
+        if asText(aaGet(groups[r].items[c], "id", "")) = heldId then m.row = r : m.col = c
+      end for
+    end for
+  end if
   m.heading.text = "Live TV"
   countText = StrI(channels.Count()).Trim() + " channels."
   if channels.Count() = 1 then countText = "1 channel."

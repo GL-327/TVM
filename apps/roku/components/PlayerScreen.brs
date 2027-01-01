@@ -133,6 +133,9 @@ sub init()
   m.bufferTimer.duration = 20
   m.bufferTimer.repeat = false
   m.bufferTimer.observeField("fire", "onBufferTimeout")
+  m.opened = false
+  m.bufferWaits = 0
+  m.openClock = CreateObject("roTimespan")
   m.duration = 0
   m.position = 0
   m.hideTimer = CreateObject("roSGNode", "Timer")
@@ -196,6 +199,9 @@ sub beginStream()
   m.orbit.status = "Connecting"
   m.orbit.percentage = 0
   m.lastBufferPercent = 0
+  m.opened = false
+  m.bufferWaits = 0
+  m.openClock.Mark()
   m.bufferClock.Mark()
   startAt = m.top.startAt
   if startAt <> invalid and startAt > 0 then content.playStart = startAt
@@ -235,6 +241,7 @@ sub onState()
       restartVariant()
       return
     end if
+    if playerTryFallback() then return
     if playerCanTryVersion()
       m.bufferTimer.control = "stop"
       emit("versionFailed", { versionId: m.top.versionId, position: m.position })
@@ -255,6 +262,7 @@ sub onState()
     ' A stream that ends in its first minutes did not play: it failed, so try another version. Never the next episode.
     if not playerFinishIsReal(m.position, m.duration)
       m.bufferTimer.control = "stop"
+      if playerTryFallback() then return
       if playerCanTryVersion()
         m.top.message = "This version stopped early. Trying the next one."
         emit("versionFailed", { versionId: m.top.versionId, position: 0 })
@@ -274,6 +282,9 @@ sub onState()
       closePlayer()
     end if
   else if state = "playing"
+    if not m.opened then print "[TVM player] opened after " + asText(m.openClock.TotalSeconds()) + "s"
+    m.opened = true
+    m.bufferWaits = 0
     m.orbit.active = false
     startSilenceCheck()
     m.stallTimer.control = "stop"
@@ -301,6 +312,20 @@ sub onState()
   end if
 end sub
 
+' Opens the original file of the film that just failed as HLS, at the same place. Only once: after that it is another version's turn.
+function playerTryFallback() as Boolean
+  url = asText(m.top.fallbackUrl)
+  if url = "" then return false
+  print "[TVM player] falling back to the original file"
+  m.top.fallbackUrl = ""
+  m.bufferTimer.control = "stop"
+  m.video.control = "stop"
+  if m.position > 1 then m.top.startAt = m.position
+  m.top.streamFormat = m.top.fallbackFormat
+  m.top.streamUrl = url
+  return true
+end function
+
 function playerCanTryVersion() as Boolean
   if Left(m.top.mediaId, 5) = "live:" or m.position >= 5 then return false
   return m.top.versions <> invalid and m.top.versions.Count() > 1 and m.top.versionId <> ""
@@ -308,6 +333,14 @@ end function
 
 sub onBufferTimeout()
   if m.closing then return
+  if m.bufferWaits < playerMaxWaits(asText(m.top.streamFormat), m.opened)
+    m.bufferWaits = m.bufferWaits + 1
+    if not m.opened then m.orbit.status = "Still opening. A long film can take a minute or two."
+    m.bufferTimer.control = "stop"
+    m.bufferTimer.control = "start"
+    return
+  end if
+  if playerTryFallback() then return
   if playerCanTryVersion()
     m.video.control = "stop"
     m.top.message = "This version is too slow. Trying the next one."
@@ -559,13 +592,7 @@ sub hideChrome()
     holdFocus()
     return
   end if
-  if nextShowing()
-    m.zone = "next"
-    m.col = nextCol()
-    paintFocus()
-    holdFocus()
-    return
-  end if
+  ' Next episode is on screen for the whole episode: never leave the selection on it once the controls fade, or OK skips ahead.
   focusVideo()
 end sub
 
@@ -748,6 +775,8 @@ end sub
 sub emit(kind as String, extra as Object)
   m.seq = m.seq + 1
   action = { type: kind, seq: m.seq }
+  ' The next episode or another version opens a new player: hand it the running sleep timer.
+  if m.sleepManual = true or m.sleepRemaining > 0 then action.sleep = { mode: m.sleepMode, left: m.sleepRemaining }
   if extra <> invalid
     for each key in extra
       action[key] = extra[key]
@@ -808,6 +837,7 @@ sub togglePlayback()
   else
     m.video.control = "resume"
   end if
+  if m.ccOpen <> true then showChrome()
   holdFocus()
 end sub
 

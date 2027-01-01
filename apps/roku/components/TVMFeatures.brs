@@ -295,7 +295,7 @@ end sub
 
 sub saveProfileEditor()
   p = m.editorProfile
-  body = { name: p.name, avatar: aaGet(p, "avatar", invalid), kind: aaGet(p, "kind", "standard"), maxAge: aaGet(p, "maxAge", 18), currentPin: m.editorCurrentPin, adultPin: m.editorAdultPin, adultId: m.editorAdultId }
+  body = { name: p.name, avatar: aaGet(p, "avatar", invalid), kind: aaGet(p, "kind", "standard"), "maxAge": aaGet(p, "maxAge", 18), "currentPin": m.editorCurrentPin, "adultPin": m.editorAdultPin, "adultId": m.editorAdultId }
   method = "POST"
   if asText(aaGet(p, "id", "")) <> ""
     method = "PUT" : body.id = p.id
@@ -311,6 +311,8 @@ sub onProfileEditorSaved()
   end if
   navigate("pop", "", {})
   m.editorPin = invalid : m.editorCurrentPin = "" : m.editorAdultPin = ""
+  ' A new profile is the active one from here on: load its own Home, not the last profile's.
+  m.profileId = asText(aaGet(m.editorTask.json, "activeId", m.profileId))
   loadProfiles(true)
   loadHome()
   scheduleSyncPush()
@@ -455,7 +457,11 @@ sub paintVersionRows(versions as Object)
     vLabel = asText(aaGet(v, "label", "Version"))
     if aaGet(v, "recommended", false) = true then vLabel = vLabel + "  (Recommended)"
     details = []
-    if aaGet(v, "cached", false) = true then details.Push("RD+ cached")
+    if aaGet(v, "cached", false) = true then details.Push("Starts straight away")
+    size = aaGet(v, "sizeBytes", 0)
+    if size > 0 then details.Push((Int(size / 107374182.4) / 10.0).ToStr() + " GB")
+    boxName = UCase(asText(aaGet(v, "container", "")))
+    if boxName <> "" then details.Push(boxName)
     codec = asText(aaGet(v, "codec", ""))
     if codec <> "" then details.Push(UCase(codec))
     audio = aaGet(v, "audio", {})
@@ -466,8 +472,7 @@ sub paintVersionRows(versions as Object)
     if audioParts.Count() > 0 then details.Push(audioParts.Join(" "))
     langs = aaArray(v, "languages")
     if langs.Count() > 0 then details.Push(langs.Join(", "))
-    body = details.Join("  ·  ")
-    if body <> "" then body = body + Chr(10)
+    body = vLabel + Chr(10) + details.Join("  ·  ") + Chr(10)
     body = body + "OK: play this version"
     rows.Push({ id: asText(aaGet(v, "id", "")), label: vLabel, body: body, version: v })
   end for

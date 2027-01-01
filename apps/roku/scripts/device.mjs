@@ -5,11 +5,12 @@
 //   node apps/roku/scripts/device.mjs shot out.png        screenshot of the TV
 //   node apps/roku/scripts/device.mjs log 30 [file]        debug console for N seconds (crashes, warnings)
 //   node apps/roku/scripts/device.mjs launch | home | info
-// Needs TVM_ROKU_HOST (the Roku's IP). install and shot also need TVM_ROKU_PASSWORD, the developer password the
-// owner set on the Roku: it is read from the environment and never printed or written anywhere.
+// Needs TVM_ROKU_HOST (the Roku's IP). install and shot also need the developer password the owner set on the Roku:
+// it is read from TVM_ROKU_PASSWORD, or asked for without showing it. It is never printed or written anywhere.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { Socket } from 'node:net';
+import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 
 const host = process.env.TVM_ROKU_HOST;
@@ -20,6 +21,17 @@ if (!host || !/^[0-9.]+$/.test(host)) {
 const ecp = `http://${host}:8060`;
 const [command, ...args] = process.argv.slice(2);
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function askPassword() {
+  if (process.env.TVM_ROKU_PASSWORD || !process.stdin.isTTY) return;
+  const label = 'Roku developer password (hidden as you type): ';
+  const prompt = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+  // Readline redraws the line on every key: let the label through and nothing that was typed.
+  prompt._writeToOutput = (text) => { if (text.startsWith(label)) process.stdout.write(label); };
+  process.env.TVM_ROKU_PASSWORD = await new Promise((done) => prompt.question(label, done));
+  prompt.close();
+  process.stdout.write('\n');
+}
 
 function password() {
   const value = process.env.TVM_ROKU_PASSWORD;
@@ -44,6 +56,8 @@ async function press(key) {
   const response = await fetch(`${ecp}/keypress/${encodeURIComponent(key)}`, { method: 'POST' });
   if (!response.ok) throw new Error(`Key ${key} refused (${response.status}). Check Settings > System > Advanced system settings > Control by mobile apps.`);
 }
+
+if (command === 'install' || command === 'shot') await askPassword();
 
 if (command === 'install') {
   const zip = resolve(args[0] ?? 'apps/roku/tvm-roku.zip');

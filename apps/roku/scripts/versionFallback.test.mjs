@@ -57,7 +57,7 @@ end sub
 test('a chosen version is requested by id and a different one is never played in its place', () => {
   const core = read('source/localCore.brs');
   assert.match(core, /requested <> ""[^]*?reason: "version-unavailable"/);
-  assert.match(core, /requestedVersionId: requested/);
+  assert.match(core, /"requestedVersionId": requested/);
   const post = fn('components/TVMScene.brs', 'postPlayback');
   assert.match(post, /reqItem\.versionId = m\.selectedVersionId\s+m\.requestedVersionId = m\.selectedVersionId/);
   const done = fn('components/TVMScene.brs', 'onPlayDone');

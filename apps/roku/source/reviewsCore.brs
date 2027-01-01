@@ -13,7 +13,7 @@ function lcReviews(id as String) as Object
   meta = lcFetchMetaRaw(id)
   rating = invalid
   if meta <> invalid then rating = Val(lcAaText(meta, "imdbRating"))
-  out = { imdbId: id, imdbUrl: "https://www.imdb.com/title/" + id + "/", rating: rating, source: invalid, sourceUrl: invalid, average: invalid, reviews: [] }
+  out = { "imdbId": id, "imdbUrl": "https://www.imdb.com/title/" + id + "/", rating: rating, source: invalid, "sourceUrl": invalid, average: invalid, reviews: [] }
   if meta <> invalid and lcAaText(meta, "type", "movie") = "movie"
     res = lcHttp("https://letterboxd.com/imdb/" + id + "/", "GET", "", {}, 4000)
     if res.ok
@@ -37,7 +37,7 @@ function lcReviews(id as String) as Object
           end for
           if out.reviews.Count() > 0
             out.source = "letterboxd"
-            out.sourceUrl = film
+            out["sourceUrl"] = film
           end if
         end if
       end if

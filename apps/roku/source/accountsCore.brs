@@ -50,9 +50,9 @@ function lcPublicAccount(acc as Object) as Object
   end for
   result.activated = lcAaText(acc, "status") = "active"
   result.suspended = lcAaText(acc, "status") = "suspended"
-  result.acceptedTermsVersion = lcAaText(acc, "termsVersion")
-  result.premiumKey = lcAaBool(acc, "hasPremiumKey")
-  result.premiumKeyHint = ""
+  result["acceptedTermsVersion"] = lcAaText(acc, "termsVersion")
+  result["premiumKey"] = lcAaBool(acc, "hasPremiumKey")
+  result["premiumKeyHint"] = ""
   return result
 end function
 
@@ -67,7 +67,7 @@ end function
 
 function lcResolveAccount(ctx as Object) as Dynamic
   if lcAaText(ctx, "accountToken") = "" then return invalid
-  res = lcAccountsHttp(ctx, "/v1/me")
+  res = lcAccountsHttp(ctx, "/v1/me", "GET", invalid, true, 12000)
   if not res.ok then return invalid
   return lcAaGet(res.json, "account", invalid)
 end function
@@ -78,19 +78,19 @@ function lcHasLiveTv(ctx as Object) as Boolean
 end function
 
 function lcGetAccount(ctx as Object) as Object
-  if ctx.accountToken = "" then return { status: 200, json: { signedIn: false, usable: { ok: false, reason: "no_account" } } }
-  res = lcAccountsHttp(ctx, "/v1/me")
+  if ctx.accountToken = "" then return { status: 200, json: { "signedIn": false, usable: { ok: false, reason: "no_account" } } }
+  res = lcAccountsHttp(ctx, "/v1/me", "GET", invalid, true, 12000)
   if not res.ok
     if res.status = 401
       sec = lcReg() : sec.Delete("accountToken") : sec.Flush()
       syncClearOnSignOut()
-      return { status: 200, json: { signedIn: false, usable: { ok: false, reason: "no_account" } } }
+      return { status: 200, json: { "signedIn": false, usable: { ok: false, reason: "no_account" } } }
     end if
     return lcAccountsError(res)
   end if
   acc = lcAaGet(res.json, "account", invalid)
   if acc <> invalid then syncBindAccount(ctx.accountToken, lcAaText(acc, "id", ""))
-  return { status: 200, json: { signedIn: true, account: lcPublicAccount(acc), usable: lcAccountUsable(acc), canSendEmail: true, standalone: true } }
+  return { status: 200, json: { "signedIn": true, account: lcPublicAccount(acc), usable: lcAccountUsable(acc), "canSendEmail": true, standalone: true } }
 end function
 
 function lcResendVerify(ctx as Object) as Object
@@ -109,7 +109,7 @@ function lcForgotPassword(ctx as Object) as Object
   email = lcAaText(ctx.body, "email").Trim()
   res = lcAccountsHttp(ctx, "/v1/password/forgot", "POST", { email: email }, false)
   if not res.ok and res.status <> 202 then return lcAccountsError(res)
-  return { status: 202, json: { ok: true, linkUrl: "https://tvm-accounts.tvm-accounts.workers.dev/link" } }
+  return { status: 202, json: { ok: true, "linkUrl": "https://tvm-accounts.tvm-accounts.workers.dev/link" } }
 end function
 
 function lcRegisterAccount(ctx as Object) as Object
@@ -173,7 +173,7 @@ function lcSanitizeDeviceClient(raw as String) as String
 end function
 
 function lcGetPublicConfig(ctx as Object) as Object
-  fallback = { announcement: invalid, minVersion: invalid, flags: {}, openSignups: false, mail: false, maintenance: { on: false, message: "" }, premium: lcLoadPremiumConfig() }
+  fallback = { announcement: invalid, "minVersion": invalid, flags: {}, "openSignups": false, mail: false, maintenance: { on: false, message: "" }, premium: lcLoadPremiumConfig() }
   cached = lcReadTmpJson("tvm_public_config.json", 60)
   if cached <> invalid then return { status: 200, json: cached }
   res = lcAccountsHttp(ctx, "/v1/config", "GET", invalid, false)
@@ -188,9 +188,9 @@ function lcGetPublicConfig(ctx as Object) as Object
   end if
   cfg = {
     announcement: lcAaGet(res.json, "announcement", invalid)
-    minVersion: lcAaGet(res.json, "minVersion", invalid)
+    "minVersion": lcAaGet(res.json, "minVersion", invalid)
     flags: lcAaGet(res.json, "flags", {})
-    openSignups: lcAaBool(res.json, "openSignups", false)
+    "openSignups": lcAaBool(res.json, "openSignups", false)
     mail: lcAaBool(res.json, "mail", false)
     maintenance: maint
     premium: prem

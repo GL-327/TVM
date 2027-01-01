@@ -148,11 +148,6 @@ sub onPayload()
     if wl.Count() > 0 then sources.Push(wl)
     cw = aaArray(payload, "continueWatching")
     if cw.Count() > 0 then sources.Push(cw)
-    if wl.Count() = 0
-      for each r in aaArray(payload, "rails")
-        sources.Push(aaArray(r, "items"))
-      end for
-    end if
     for each arr in sources
       for each it in arr
         id = asText(aaGet(it, "id", ""))
@@ -211,7 +206,12 @@ sub renderRails()
     m.railNodes.Push(rail)
   end for
   if m.railRow >= m.rails.Count() then m.railRow = 0
-  m.railCol = 0
+  ' A refresh keeps your place in the row.
+  if m.rails.Count() = 0
+    m.railCol = 0
+  else if m.railCol >= m.rails[m.railRow].items.Count()
+    m.railCol = 0
+  end if
 end sub
 
 sub onMode()

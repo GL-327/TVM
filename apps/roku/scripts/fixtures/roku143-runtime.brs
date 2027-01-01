@@ -200,7 +200,7 @@ end sub
 sub navigate(kind as String, name as String, params as Object)
   m.navigation = params : m.entry = "modal"
 end sub
-function lcAccountsHttp(ctx as Object, path as String) as Object
+function lcAccountsHttp(ctx as Object, path as String, method = "GET" as String, body = invalid as Dynamic, sendAuth = true as Boolean, timeoutMs = 6000 as Integer) as Object
   m.accountCalls = m.accountCalls + 1
   if path = "/v1/me" then return { ok: true, json: { account: { hasPremiumKey: m.premiumAvailable } } }
   token = ""

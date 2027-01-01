@@ -205,7 +205,9 @@ sub onPayload()
   newRails = chooseHomeRows(homeContentRails(payload), true)
   for each incoming in newRails
     for each existing in m.rails
-      if incoming.id = existing.id and existing.items.Count() > incoming.items.Count()
+      ' Keep the extra pages already loaded, but let your own rows shrink when a title is finished or removed.
+      ownRow = incoming.id = "continue" or incoming.id = "watchlist" or incoming.id = "new-episodes"
+      if incoming.id = existing.id and not ownRow and existing.items.Count() > incoming.items.Count()
         incoming.items = existing.items
         incoming.more = aaGet(existing, "more", false)
         incoming.nextSkip = aaGet(existing, "nextSkip", existing.items.Count())

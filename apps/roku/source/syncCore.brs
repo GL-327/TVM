@@ -846,11 +846,11 @@ function syncParseItem(raw as Dynamic, nowMs as LongInteger) as Dynamic
   val = lcAaGet(raw, "value", invalid)
   if deleted
     if val <> invalid then return invalid
-    return { kind: kind, key: key, value: invalid, updatedAt: updatedAt, deleted: true }
+    return { kind: kind, key: key, value: invalid, "updatedAt": updatedAt, deleted: true }
   end if
   if not syncValidValue(kind, key, val) then return invalid
   if syncValueBytes(val) > syncMaxValueBytes() then return invalid
-  return { kind: kind, key: key, value: val, updatedAt: updatedAt, deleted: false }
+  return { kind: kind, key: key, value: val, "updatedAt": updatedAt, deleted: false }
 end function
 
 ' ---- Ledger & Syncable Prefs Persistence ----
@@ -1282,7 +1282,7 @@ sub syncSnapshotAdd(result as Object, mediaProfiles as Object, kind as String, k
   item = syncParseItem({ kind: kind, key: key, value: value, "updatedAt": clamped, deleted: false }, nowMs)
   if item <> invalid
     id = kind + ":" + key
-    result[id] = { item: item, hash: syncValueHash(value), changedAt: changedAt }
+    result[id] = { item: item, hash: syncValueHash(value), "changedAt": changedAt }
     if kind = "progress" or kind = "watchlist"
       slash = Instr(1, key, "/")
       if slash > 1 then mediaProfiles[Left(key, slash - 1)] = true
@@ -1350,7 +1350,7 @@ sub syncApplyItems(items as Object)
         end for
         if activeId = "" then activeId = profiles[0].id
       end if
-      lcWriteRegJson("localProfiles", { activeId: activeId, profiles: profiles })
+      lcWriteRegJson("localProfiles", { "activeId": activeId, profiles: profiles })
     else if kind = "preference"
       prefs = syncReadPrefs()
       for each item in group
@@ -1601,39 +1601,39 @@ function syncPull(ctx as Object, ledger as Object, nowMs as LongInteger) as Obje
       else
         st = res.status
         if st <= 0 then st = 503
-        return { ok: false, status: st, retryAfter: lcAaText(res, "retryAfter", "") }
+        return { ok: false, status: st, "retryAfter": lcAaText(res, "retryAfter", "") }
       end if
     else
       body = res.json
       if body = invalid or GetInterface(body, "ifAssociativeArray") = invalid
-        return { ok: false, status: 503, retryAfter: "" }
+        return { ok: false, status: 503, "retryAfter": "" }
       end if
       rawItems = lcAaGet(body, "items", invalid)
       if rawItems = invalid or GetInterface(rawItems, "ifArray") = invalid or rawItems.Count() > 100
-        return { ok: false, status: 503, retryAfter: "" }
+        return { ok: false, status: 503, "retryAfter": "" }
       end if
       pageNow = syncAsSafeInt(lcAaGet(body, "now", invalid))
       if pageNow = invalid or pageNow < 0&
-        return { ok: false, status: 503, retryAfter: "" }
+        return { ok: false, status: 503, "retryAfter": "" }
       end if
       nextCursor = lcAaGet(body, "nextCursor", invalid)
       if nextCursor <> invalid
         if not syncIsString(nextCursor) or rawItems.Count() = 0 or Len(nextCursor) > 750
-          return { ok: false, status: 503, retryAfter: "" }
+          return { ok: false, status: 503, "retryAfter": "" }
         end if
       end if
 
       etag = lcAaText(res, "etag", "")
-      if etag = "" or not etagRegex.IsMatch(etag) then return { ok: false, status: 503, retryAfter: "" }
-      if match <> invalid and match <> "" and etag <> match then return { ok: false, status: 503, retryAfter: "" }
-      if watermark <> invalid and pageNow <> watermark then return { ok: false, status: 503, retryAfter: "" }
-      if pageNow < since then return { ok: false, status: 503, retryAfter: "" }
-      if cursor <> invalid and nextCursor = cursor then return { ok: false, status: 503, retryAfter: "" }
+      if etag = "" or not etagRegex.IsMatch(etag) then return { ok: false, status: 503, "retryAfter": "" }
+      if match <> invalid and match <> "" and etag <> match then return { ok: false, status: 503, "retryAfter": "" }
+      if watermark <> invalid and pageNow <> watermark then return { ok: false, status: 503, "retryAfter": "" }
+      if pageNow < since then return { ok: false, status: 503, "retryAfter": "" }
+      if cursor <> invalid and nextCursor = cursor then return { ok: false, status: 503, "retryAfter": "" }
 
       checkNow = syncMaxLong(syncNowMs(), pageNow)
       for i = 0 to rawItems.Count() - 1
         item = syncParseItem(rawItems[i], checkNow)
-        if item = invalid then return { ok: false, status: 503, retryAfter: "" }
+        if item = invalid then return { ok: false, status: 503, "retryAfter": "" }
         incoming[item.kind + ":" + item.key] = item
       end for
 
@@ -1645,7 +1645,7 @@ function syncPull(ctx as Object, ledger as Object, nowMs as LongInteger) as Obje
     end if
   end while
 
-  if more or watermark = invalid then return { ok: false, status: 503, retryAfter: "" }
+  if more or watermark = invalid then return { ok: false, status: 503, "retryAfter": "" }
 
   syncCapture(ledger, syncNowMs())
 
@@ -1701,7 +1701,7 @@ function syncPush(ctx as Object, ledger as Object) as Object
     if not res.ok
       st = res.status
       if st <= 0 then st = 503
-      return { ok: false, status: st, retryAfter: lcAaText(res, "retryAfter", "") }
+      return { ok: false, status: st, "retryAfter": lcAaText(res, "retryAfter", "") }
     end if
 
     for i = 0 to batch.Count() - 1

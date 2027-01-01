@@ -235,8 +235,8 @@ function lcReleaseDetails(stream as Object, runtime as Integer) as Object
   if label = "" then label = title
   cached = CreateObject("roRegex", "\+(?:\]|\s|$)", "").IsMatch(name) or lcAaBool(stream, "cached")
   return {
-    version: { id: id, label: label, height: height, hdr: hdr, source: grades[source], codec: codec, container: container, sizeBytes: size, bitrateMbps: bitrate, audio: { codec: sound, channels: channels, atmos: Instr(1, text, "atmos") > 0 }, languages: lcStreamLanguage(stream, release + " " + title), upscaled: upscaled, cached: cached, recommended: false }
-    stream: stream, container: container, grade: source, lowQuality: lowQuality, rawText: title + " " + desc
+    version: { id: id, label: label, height: height, hdr: hdr, source: grades[source], codec: codec, container: container, "sizeBytes": size, "bitrateMbps": bitrate, audio: { codec: sound, channels: channels, atmos: Instr(1, text, "atmos") > 0 }, languages: lcStreamLanguage(stream, release + " " + title), upscaled: upscaled, cached: cached, recommended: false }
+    stream: stream, container: container, grade: source, "lowQuality": lowQuality, "rawText": title + " " + desc
   }
 end function
 
@@ -388,7 +388,7 @@ function lcRankVersions(streams as Object, original as String, runtime as Intege
     row.heavy = lcTooHeavy(v)
     if lcOddFrame(rawTitle) then row.look = 2
     if lcStarvedBitrate(v) then row.look = row.look + 1
-    row.languageMatch = preferred <> "" and (lcIncludes(v.languages, preferred) or (v.languages.Count() = 0 and not explicitDub and preferred = "eng"))
+    row["languageMatch"] = preferred <> "" and (lcIncludes(v.languages, preferred) or (v.languages.Count() = 0 and not explicitDub and preferred = "eng"))
     native = (v.codec <> "hevc" or lcAaBool(client, "hevc", true)) and (row.container <> "mkv" or lcAaBool(client, "mkv", true))
     if v.id <> "" and not seen.DoesExist(v.id) and capHeight <= cap and not row.lowQuality and not dubOnly and native and v.codec <> "unsupported" and row.container <> "unsupported" and not ((skipUpscale or quality = "original") and v.upscaled)
       codec = v.codec

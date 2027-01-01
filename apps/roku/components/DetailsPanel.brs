@@ -141,6 +141,8 @@ sub resetForItem()
   m.episodeRows = []
   m.episodeCards = []
   clearPicker()
+  ' This panel is reused: without this the last show's episodes stay, and Play starts the wrong show.
+  m.top.children = []
 end sub
 
 sub clearPicker()
@@ -610,7 +612,13 @@ sub paintFocus()
     i = i + 1
   end while
   if m.seasonDropBtn <> invalid then m.seasonDropBtn.hasFocusStyle = (m.zone = "seasons" and not m.seasonMenuOpen)
-  if m.seasonMenu <> invalid then m.seasonMenu.visible = (m.seasonMenuOpen = true and m.seasonMenuRows.Count() > 0)
+  if m.seasonMenu <> invalid
+    m.seasonMenu.visible = (m.seasonMenuOpen = true and m.seasonMenuRows.Count() > 0)
+    ' Long shows: slide the list up so the chosen season stays on the screen.
+    over = 1494 + (m.seasonMenuCol + 1) * 75 - 2100
+    if over < 0 then over = 0
+    m.seasonMenu.translation = [192, 1474 - over]
+  end if
   for i = 0 to m.seasonMenuRows.Count() - 1
     row = m.seasonMenuRows[i]
     activeRow = (m.seasonMenuOpen and i = m.seasonMenuCol)
@@ -812,13 +820,27 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
   return true
 end function
 
+' Play or Resume on a show: the episode in progress, else the first unwatched one, else the first shown.
+function detailsPlayEpisode() as Object
+  children = m.top.children
+  if children <> invalid
+    for each ep in children
+      if cardProgressFromItem(ep) > 0 and aaGet(ep, "watched", false) <> true then return ep
+    end for
+    for each ep in children
+      if aaGet(ep, "watched", false) <> true and aaGet(ep, "season", 1) <> 0 then return ep
+    end for
+  end if
+  return m.episodes[0]
+end function
+
 sub activateAction()
   id = currentActionId()
   if id = "" then return
   m.actions[m.col].node.pressed = true
   if id = "play"
     if m.seriesLike and m.episodes.Count() > 0
-      emit("play", { item: m.episodes[0] })
+      emit("play", { item: detailsPlayEpisode() })
     else
       emit("play", invalid)
     end if
