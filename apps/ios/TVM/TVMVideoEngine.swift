@@ -56,6 +56,8 @@ final class TVMVideoEngine: NSObject {
     private var levelApplied = false
     private var tracksKey = ""
     private var tallest = 0
+    /// What was chosen by hand, to choose again after the film is opened anew for night mode.
+    private var chosen: (audio: Int32, subtitle: Int32, file: String?)?
     private var sidecars: [String: Int32] = [:]
     private var pendingSidecar: (url: String, known: Set<Int32>)?
     private var sought: (to: Double, at: Date)?
@@ -243,6 +245,10 @@ final class TVMVideoEngine: NSObject {
         let pos = max(lastPosition, Double(player.time.intValue) / 1000)
         if !live, pos > 0.5 { resumeAt = pos }
         pauseAfterOpen = sawPlayback && !player.isPlaying
+        #if os(macOS)
+        let subtitle = player.currentVideoSubTitleIndex
+        chosen = (player.currentAudioTrackIndex, subtitle, sidecars.first { $0.value == subtitle }?.key)
+        #endif
         player.stop()
         startPlayback()
     }
@@ -415,6 +421,12 @@ final class TVMVideoEngine: NSObject {
             #if os(macOS)
             // VLC opens the Mac's sound output after the film starts, at the level it last used there.
             if !levelApplied, position > 0 { levelApplied = true; applyCurrentAudioLevel() }
+            if let before = chosen, let sounds = player.audioTrackIndexes as? [NSNumber], !sounds.isEmpty {
+                chosen = nil
+                audioChecked = true
+                player.currentAudioTrackIndex = before.audio
+                if let file = before.file { showSubtitleFile(file) } else { player.currentVideoSubTitleIndex = before.subtitle }
+            }
             emitTracks(force: false)
             #endif
         }
@@ -614,6 +626,9 @@ final class TVMVideoEngine: NSObject {
             "hasFrame": hasFrame ?? (sawPlayback || player.hasVideoOut),
             "liveDrift": live ? liveDrift : 0,
         ]
+        #if os(macOS)
+        fields["videoHeight"] = Int(player.videoSize.height)
+        #endif
         let nowMs = Date().timeIntervalSince1970 * 1000
         if statsVisible {
             let stats = collectStatsPayload()

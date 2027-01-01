@@ -77,7 +77,8 @@ final class TVMMacWebHost: NSView, WKNavigationDelegate, WKUIDelegate, WKScriptM
     func run(_ script: String) { webView.evaluateJavaScript(script, completionHandler: nil) }
     func back() { run("window.dispatchEvent(new Event('tvm:navigate-back'));") }
     func media(_ intent: String) { run("window.dispatchEvent(new CustomEvent('tvm:media-intent',{detail:\(Self.quoted(intent))}));") }
-    func press(_ id: String) { run("window.__tvmMac&&window.__tvmMac.press(\(Self.quoted(id)));") }
+    /// Settings, Search or a refresh, as the page does them (MacShell.tsx).
+    func open(_ what: String) { run("window.dispatchEvent(new CustomEvent('tvm:mac-open',{detail:\(Self.quoted(what))}));") }
     func seek(to seconds: Double) { engine?.command("seek", data: ["seconds": seconds]) }
     func fullScreenChanged(_ on: Bool) { run("window.__tvmMac&&window.__tvmMac.fullscreen(\(on));") }
 
@@ -121,7 +122,8 @@ final class TVMMacWebHost: NSView, WKNavigationDelegate, WKUIDelegate, WKScriptM
         picture.addSubview(next.view)
         picture.isHidden = false
         next.start()
-        if live { listQualities(of: url, for: id) }
+        // Only a playlist has them; asking a plain broadcast would take a second connection from the viewer's provider.
+        if live, data["playlist"] as? Bool == true { listQualities(of: url, for: id) }
     }
 
     private func heard(_ event: [String: Any]) {

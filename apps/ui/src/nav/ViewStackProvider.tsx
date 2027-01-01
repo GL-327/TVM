@@ -176,11 +176,12 @@ function ViewStack({ root }: { root: string }): React.JSX.Element {
       push: (name: string, options?: PushOptions) => rememberThenDispatch(viewStack.push(name, options)),
       pushModal: (name: string, options?: PushOptions) =>
         // Search is a page of its own in the Mac app, as on Windows.
-        rememberThenDispatch(name === 'search' && inMacApp() ? viewStack.push(name, options) : viewStack.pushModal(name, options)),
+        rememberThenDispatch(name === 'search' && inMacApp() ? viewStack.reset(name, options) : viewStack.pushModal(name, options)),
       replace: (name: string, options?: PushOptions) =>
         rememberThenDispatch(viewStack.replace(name, options)),
-      pop: () => dispatch(viewStack.pop()),
-      home: () => dispatch(viewStack.home()),
+      // The Mac's tabs are each a first page, as on Windows, so home is the Hub and not whichever came first.
+      pop: () => dispatch(inMacApp() && document.documentElement.dataset.canGoBack === 'false' ? viewStack.reset('hub') : viewStack.pop()),
+      home: () => dispatch(inMacApp() ? viewStack.reset('hub') : viewStack.home()),
       reset: (name: string, options?: PushOptions) => dispatch(viewStack.reset(name, options)),
     }),
     [rememberThenDispatch, root],

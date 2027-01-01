@@ -619,6 +619,8 @@ export function Player({ params }: ScreenProps): React.JSX.Element {
       if (intent === 'stop') close();
       if (intent === 'volumeUp') adjustVolume(0.1);
       if (intent === 'volumeDown') adjustVolume(-0.1);
+      // The Mac app's wheel, by how much (apps/mac/shell/tvm-mac.js).
+      if (intent.startsWith('volumeBy:')) adjustVolume(Number(intent.slice(9)) || 0);
       if (intent === 'mute') {
         setMuted((current) => {
           const next = !current;

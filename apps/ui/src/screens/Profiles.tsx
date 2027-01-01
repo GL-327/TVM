@@ -184,6 +184,15 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
     }
   };
 
+  // The Mac's profile menu sends one with a PIN here to be asked for it.
+  const picked = useRef(false);
+  useEffect(() => {
+    const wanted = inMacApp() && !picked.current ? registry.profiles.find((profile) => profile.id === params['pick']) : undefined;
+    if (wanted === undefined) return;
+    picked.current = true;
+    void open(wanted);
+  });
+
   const open = async (profile: Profile): Promise<void> => {
     const enter = async (pin?: string): Promise<void> => {
       const egg = profileEaster(profile.name);
@@ -329,13 +338,13 @@ export function Profiles({ params }: ScreenProps): React.JSX.Element {
       {inMacApp() && <PageScene />}
       <header className="page__toolbar">
         <div className="page__toolbar-lead">
-          <BackButton
+          {(!inMacApp() || mode.kind !== 'chooser') && <BackButton
             id="profiles-back"
             onSelect={() => {
               if (mode.kind !== 'chooser') setMode({ kind: 'chooser' });
               else finish();
             }}
-          />
+          />}
           <div>
             <p className="stage__kicker">TVM Stream</p>
             <h1 className="page__heading">

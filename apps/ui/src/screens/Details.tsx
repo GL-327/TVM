@@ -1,4 +1,5 @@
 import { hoursAndMinutes, inMacApp } from '../mac/macApp';
+import { Choice } from './settingsControls';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Artwork } from '../components/Artwork';
 import { BackButton } from '../components/BackButton';
@@ -196,12 +197,12 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
   const seriesLike = title !== undefined && (title.kind === 'series' || files.some((file) => asSeason(file.season) !== undefined));
 
   const seasons = useMemo(() => seasonNumbers(files), [files]);
-  // As on Windows, a series opens on a season: the one being watched, or the first.
+  // As on Windows, a series opens on its first season, with the focus on its buttons.
   useEffect(() => {
     if (!inMacApp() || season !== null || seasons.length === 0) return;
-    const watching = files.find((file) => (file.progress ?? 0) > 0 && !episodeIsWatched(file))?.season;
-    setSeason(watching ?? seasons.find((value) => value > 0) ?? seasons[0]!);
-  }, [files, season, seasons]);
+    setSeason(seasons.find((value) => value > 0) ?? seasons[0]!);
+    requestFocus(`${scope}/watchlist`);
+  }, [scope, season, seasons]);
 
   const episodeCountBySeason = useMemo(() => {
     const counts = new Map<number, number>();
@@ -519,12 +520,9 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
           )}
           {season !== null && (
             <div className="episode-list" aria-label="Episodes">
-              {inMacApp() ? <select className="mac-seasons" data-focus-id="season" aria-label="Season" value={season}
-                onKeyDown={(event) => event.stopPropagation()} onChange={(event) => setSeason(Number(event.target.value))}>
-                {seasons.map((value) => <option key={value} value={value}>
-                  {value === 0 ? 'Specials' : `Season ${value}`} · {episodeCountLabel(episodeCountBySeason.get(value) ?? 0)}
-                </option>)}
-              </select> : <div className="episode-list__nav">
+              {inMacApp() ? <div className="mac-seasons"><Choice id="season" label="Season" value={String(season)} onChange={(value) => setSeason(Number(value))}
+                options={seasons.map((value) => ({ id: String(value),
+                  label: `${value === 0 ? 'Specials' : `Season ${value}`} · ${episodeCountLabel(episodeCountBySeason.get(value) ?? 0)}` }))} /></div> : <div className="episode-list__nav">
                 <FocusButton
                   id="seasons-back"
                   className="tvm-button--glass"

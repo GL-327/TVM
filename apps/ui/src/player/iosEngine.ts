@@ -162,7 +162,7 @@ export function createIOSPlayerEngine(stream: EngineStream, options: EngineOptio
         initialVolume: Math.max(0, Math.min(nativeVolumeCap(), options.initialVolume ?? 1)),
         initialMuted: options.initialMuted ?? false,
         ...(options.audioLanguage ? { audioLanguage: options.audioLanguage } : {}),
-        ...(inMacApp() ? { subtitleStyle: readPolishPrefs().subtitleStyle } : {}),
+        ...(inMacApp() ? { subtitleStyle: readPolishPrefs().subtitleStyle, playlist: stream.transport === 'hls' || /mpegurl/i.test(stream.mimeType) || /\.m3u8(\?|$)/i.test(stream.url) } : {}),
       });
       opened = true;
       for (const [command, payload] of pendingCommands) send(command, payload);

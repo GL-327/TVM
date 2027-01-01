@@ -182,15 +182,15 @@ final class TVMMacApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenu
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(intent(_:)) { return host?.isPlaying == true }
-        if [#selector(openSettings(_:)), #selector(openSearch(_:))].contains(item.action) { return host != nil && host?.isPlaying == false }
+        if [#selector(openSettings(_:)), #selector(openSearch(_:)), #selector(reload(_:))].contains(item.action) { return host != nil && host?.isPlaying == false }
         return true
     }
 
     @objc private func intent(_ sender: NSMenuItem) { if let name = Self.intents[sender.title] { host?.media(name) } }
     @objc private func goBack(_ sender: Any?) { host?.back() }
-    @objc private func reload(_ sender: Any?) { host?.reload() }
-    @objc private func openSettings(_ sender: Any?) { host?.press("settings") }
-    @objc private func openSearch(_ sender: Any?) { host?.press("search") }
+    @objc private func reload(_ sender: Any?) { host?.open("refresh") }
+    @objc private func openSettings(_ sender: Any?) { host?.open("settings") }
+    @objc private func openSearch(_ sender: Any?) { host?.open("search") }
 
     // MARK: The play keys
 

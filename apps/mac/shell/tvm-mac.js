@@ -141,7 +141,10 @@
         set enabled(value) {
           if (value === this.on) return;
           this.on = value;
-          if (value && session) player(session, 'audioTrack', { track: row.id });
+          if (!value || !session) return;
+          // Another sound asks the subtitle question again (foreign sound turns them on), as on Windows.
+          if (rules) start = { prefs: rules.prefs, profile: rules.profile, tracks: false, judged: false };
+          player(session, 'audioTrack', { track: row.id });
         },
       };
     }));
@@ -177,6 +180,7 @@
     try { return new Intl.Locale(text).language; } catch (error) { return text; }
   }
   var start = null;
+  var rules = null;
   function startSubtitles(video) {
     if (!start || !start.prefs || !start.tracks) return;
     var prefs = start.prefs, mine = listsFor(video);
@@ -211,6 +215,7 @@
     ]).then(function (answers) {
       mine.prefs = answers[0];
       mine.profile = answers[1].activeId || answers[1].active || '';
+      rules = { prefs: mine.prefs, profile: mine.profile };
       var video = document.querySelector('.player__video');
       if (start === mine && video) startSubtitles(video);
     }).catch(function () {});
@@ -252,9 +257,21 @@
     if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     var open = document.querySelector('.player');
     if (!open || open.closest('[inert]')) return;
+    // Any key skips a film's intro, and does nothing else.
+    if (document.querySelector('.franchise-intro')) {
+      if (event.key === 'Shift') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+      return;
+    }
+    // While it looks for a source, or says what went wrong, arrows move between its buttons.
+    if (event.key !== 'Escape' && (open.querySelector('.player-error') || open.classList.contains('player--loading'))) return;
     if (open.querySelector('[data-player-menu], [role="listbox"], [role="menu"]')) return;
     var name = { ' ': 'playPause', ArrowLeft: -1, ArrowRight: 1, '[': 'previous', ']': 'next', ArrowUp: 'volumeUp', ArrowDown: 'volumeDown', m: 'mute', M: 'mute' }[event.key];
-    if (event.key === 'Escape' && full) ask({ command: 'fullscreen', on: false });
+    var stats = open.querySelector('.playback-stats button');
+    if (event.key === 'Escape' && stats) stats.click();
+    else if (event.key === 'Escape' && full) ask({ command: 'fullscreen', on: false });
     else if (!name) return;
     else if (event.repeat && (name === 'mute' || name === 'playPause')) { /* Once a press. */ }
     else if (typeof name === 'number') { if (session && open.dataset.liveMode !== 'true') skip(name, event.repeat); }
@@ -263,6 +280,24 @@
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
+
+  // The wheel over the picture changes the sound, 5% a notch. A trackpad's many small steps add up to notches.
+  var turned = 0, turnedAt = 0;
+  window.addEventListener('wheel', function (event) {
+    var open = document.querySelector('.player');
+    if (!open || !(event.target instanceof Element) || !open.contains(event.target)) return;
+    if (event.target.closest('[data-player-menu]:not([data-player-menu="settings"]), [role="listbox"], [role="menu"], .playback-extra-sheet, .playback-stats')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (event.timeStamp - turnedAt > 400) turned = 0;
+    turnedAt = event.timeStamp;
+    turned += event.deltaMode === 0 ? event.deltaY : event.deltaY * 40;
+    var notches = Math.trunc(turned / 40);
+    if (notches === 0) return;
+    turned -= notches * 40;
+    intent('volumeBy:' + (-0.05 * Math.max(-3, Math.min(3, notches))).toFixed(2));
+  }, { capture: true, passive: false });
 
   // The browser's own menu (Reload, Back) has no place here; text fields keep theirs.
   window.addEventListener('contextmenu', function (event) { if (!typing(event.target)) event.preventDefault(); });
@@ -294,6 +329,7 @@
     },
     // The picture at a point of the film, for the timeline (SeekStill.tsx).
     still: function (seconds) { return session ? ask({ command: 'still', id: session, seconds: seconds }) : Promise.resolve(null); },
+    chapter: function (way) { chapter(way); },
     press: function (id) {
       var all = document.querySelectorAll('[data-focus-id="' + id + '"], [data-focus-id$="/' + id + '"]');
       var node = Array.from(all).find(function (each) { return !each.closest('[inert]') && each.getClientRects().length > 0; });

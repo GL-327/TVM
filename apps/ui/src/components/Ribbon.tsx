@@ -50,22 +50,24 @@ export function Ribbon({ active = 'home', onLane }: {
     return () => request.abort();
   }, [kids, more, statsEnabled]);
 
+  // Windows' tabs are not a trail to go back along: each is a first page.
+  const tab = inMacApp() ? navigate.reset : navigate.push;
   const browse = (lane: 'all' | 'movies' | 'shows'): void => {
     if (onLane) onLane(lane);
-    else navigate.push('library', { params: { lane } });
+    else tab('library', { params: { lane } });
   };
   const tabs = [
     ['hub-dock', 'hub', 'Hub', () => { if (active !== 'hub') navigate.home(); }],
     ['home-dock', 'home', 'Home', () => {
       if (active === 'home') return;
-      if (active !== 'hub') navigate.home();
-      navigate.push('home');
+      if (active !== 'hub' && !inMacApp()) navigate.home();
+      tab('home');
     }],
     ['movies', 'movies', 'Movies', () => browse('movies')],
     ['series', 'shows', 'Series', () => browse('shows')],
-    ['live', 'live', 'Live TV', () => navigate.push('live')],
+    ['live', 'live', 'Live TV', () => tab('live')],
     // On Windows, Library is what this profile has saved.
-    ['library', inMacApp() ? 'watchlist' : 'library', 'Library', () => (inMacApp() ? navigate.push('watchlist') : browse('all'))],
+    ['library', inMacApp() ? 'watchlist' : 'library', 'Library', () => (inMacApp() ? tab('watchlist') : browse('all'))],
   ] as const;
   const searchButton = (
     <FocusButton id="search" className={`${phone ? 'polish-nav__icon' : 'polish-nav__tab'} polish-nav__search ribbon-search`}

@@ -67,7 +67,8 @@ html.tvm-mac .details__copy .stage__meta > * + *::before { content: '·'; margin
 html.tvm-mac .details__actions { align-items: center; }
 html.tvm-mac .details__actions [data-focus-id$='/play'], html.tvm-mac .details__actions [data-focus-id='play'] { order: -2; min-width: 8.6rem; }
 html.tvm-mac .details__actions [data-focus-id$='watchlist'] { order: -1; }
-html.tvm-mac .details__actions [data-focus-id$='trailer'] { order: 1; }
+html.tvm-mac .details__actions [data-focus-id$='trailer'] { order: 0; }
+html.tvm-mac .details__actions [data-focus-id$='download'] { order: 1; }
 html.tvm-mac .details__actions .imdb-badge-wrap { order: 2; }
 html.tvm-mac [data-screen='profiles'] main:has(.profile-grid) header p { display: none; }
 html.tvm-mac .player .cinema-chrome__tools [data-player-feature='quality'] { order: 4; }
@@ -90,4 +91,9 @@ html.tvm-mac .mac-search__best strong { font-size: 1.6rem; }
 html.tvm-mac .mac-search__best small { font-size: .9rem; font-weight: 500; color: #ffffffc4; }
 
 /* A series' seasons as a drop-down over its episodes */
-html.tvm-mac select.mac-seasons { display: block; width: fit-content; min-width: 11rem; margin-bottom: 1rem; font-weight: 650; }
+html.tvm-mac .mac-seasons { margin-bottom: 1rem; }
+html.tvm-mac .mac-seasons select { width: fit-content; min-width: 11rem; font-weight: 650; }
+html.tvm-mac select[data-focused='true'] { outline: 2px solid #cfe4ff; outline-offset: 3px; }
+html.tvm-mac .mac-search__genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin-top: .8rem; }
+html.tvm-mac .mac-search__genres .mac-search__best.tvm-button { width: 100%; margin: 0; }
+html.tvm-mac .mac-search__browse { display: flex; align-items: center; gap: 1rem; }

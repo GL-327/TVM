@@ -52,7 +52,7 @@ export interface ScreenDefinition {
 }
 
 /** Screens the Mac app has in the Windows app's shape (src/mac). */
-const MAC_SCREENS: Readonly<Record<string, ScreenDefinition>> = { search: { component: MacSearch } };
+const MAC_SCREENS: Readonly<Record<string, ScreenDefinition>> = { search: { component: MacSearch, defaultFocus: 'query' } };
 
 const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   hub: { component: Hub, defaultFocus: 'hub-browse' },

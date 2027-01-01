@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FocusButton } from '../components/FocusButton';
 import { useVersions, VersionSelect } from '../components/VersionSelect';
 import { inMacApp } from '../mac/macApp';
-import { savePrefs } from '../data/prefs';
+import { MacChapters } from '../mac/MacPlayer';
 import { PLAYBACK_INFO_EVENT, readPlaybackInfo } from '../data/playbackVersions';
 import { uiExtraEnabled, useExtraPrefs } from '../data/uiExtras';
 import type { SleepTimer } from '../data/polishPrefs';
@@ -47,7 +47,10 @@ export function usePlaybackExtras(session: PlayerSession): {
   const shortcutsEnabled = uiExtraEnabled('shortcutsOverlay', prefs);
   const versionsEnabled = !session.live && uiExtraEnabled('versionPicker', prefs);
   const versions = useVersions({ id: session.mediaId, season: session.season, episode: session.episode }, versionsEnabled);
-  const night = uiExtraEnabled('nightMode', prefs);
+  // From the Mac's menu it is for this film only, as on Windows; Settings says how every film starts.
+  const [nightHere, setNightHere] = useState<boolean | null>(null);
+  useEffect(() => setNightHere(null), [session.mediaId]);
+  const night = nightHere ?? uiExtraEnabled('nightMode', prefs);
   const pauseHidden = uiExtraEnabled('pauseOnMinimize', prefs);
   const closeSheet = (): void => { setSheet(null); requestFocus(`${scope}/player-extra-${sheet ?? 'stats'}`); };
 
@@ -300,7 +303,8 @@ export function usePlaybackExtras(session: PlayerSession): {
       <FocusButton id="player-extra-stats" onSelect={toggleStats} ariaLabel="Playback stats">Stats</FocusButton>
       {versionsEnabled && versions.length > 0 && <FocusButton id="player-extra-versions" onSelect={() => open('versions')}>Version</FocusButton>}
       {timerEnabled && <FocusButton id="player-extra-sleep" onSelect={() => open('sleep')}>{remainingLabel ? `Sleep timer · ${remainingLabel}` : 'Sleep timer'}</FocusButton>}
-      {inMacApp() && <FocusButton id="player-extra-night" onSelect={() => { void savePrefs({ extras: { nightMode: !night } }); }}>{night ? 'Night mode ✓' : 'Night mode'}</FocusButton>}
+      {inMacApp() && <MacChapters />}
+      {inMacApp() && <FocusButton id="player-extra-night" onSelect={() => setNightHere(!night)}>{night ? 'Night mode ✓' : 'Night mode'}</FocusButton>}
       {shortcutsEnabled && <FocusButton id="player-extra-shortcuts" onSelect={() => open('shortcuts')}>Shortcuts</FocusButton>}
     </>,
     overlays: <>

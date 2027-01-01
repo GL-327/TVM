@@ -23,6 +23,8 @@ export function SeekStill({ time }: { time: number }): React.JSX.Element | null 
     if (!wanted) return undefined;
     const held = stills.get(key);
     if (held !== undefined) { setStill(held); return undefined; }
+    // Never the last place's picture under this place's time.
+    setStill(null);
     let gone = false;
     // A moment's rest first, so a sweep along the bar asks for one picture and not fifty.
     const timer = window.setTimeout(() => {
