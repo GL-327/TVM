@@ -24,7 +24,7 @@ ffmpeg -v error -y -f lavfi -i testsrc2=size=1920x1080:rate=24 -f lavfi -i sine=
 node smoke/stand-in.mjs 7399 "$TOUR" "$APP/Contents/Resources/core/providers/terms.js" & STANDIN=$!
 node smoke/steps.mjs > "$TOUR/steps.json"
 open -n "$APP" --env DYLD_INSERT_LIBRARIES="$TOUR/software-gl.dylib" --env TVM_MAC_TOUR="$TOUR/steps.json" --env TVM_DATA_DIR="$TOUR/home" --env TVM_ACCOUNTS_URL=http://127.0.0.1:7399
-for _ in $(seq 1 1500); do
+for _ in $(seq 1 2100); do
   for wish in "$TOUR"/*.want; do
     [ -f "$wish" ] || continue
     screencapture -x "$TOUR/pictures/$(basename "$wish" .want).png"
