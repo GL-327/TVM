@@ -9,7 +9,8 @@ import { chooseProfileOnLaunch } from './macPrefs';
 
 const LAUNCHED = 'tvm.mac.launched';
 const OPEN_MENUS = '.polish-nav__menu, [role="listbox"], [role="menu"], [data-player-menu], .rd-onboarding';
-const GRIDS = '.poster-grid, .profile-grid';
+/** Where up and down go by what is on screen. The shared page goes round a grid, or stops, in these; Windows goes on. */
+const BY_EYE = '.poster-grid, .profile-grid, .mac-search, [data-screen="details"]';
 
 type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
@@ -40,22 +41,15 @@ function moveVertically(from: HTMLElement, direction: 'up' | 'down'): boolean {
   if (scope === null) return false;
   const nodes = Array.from(scope.querySelectorAll<HTMLElement>('[data-focus-id]'))
     .filter((node) => node !== from && !from.contains(node) && visible(node) && !(node instanceof HTMLButtonElement && node.disabled));
-  const at = nearestVertical(from.getBoundingClientRect(), nodes.map((node) => node.getBoundingClientRect()), direction);
-  const key = nodes[at] === undefined ? null : focusKeyFor(nodes[at]);
+  const nearest = (among: readonly HTMLElement[]): HTMLElement | undefined =>
+    among[nearestVertical(from.getBoundingClientRect(), among.map((node) => node.getBoundingClientRect()), direction)];
+  // The Back button floats over the page as it scrolls, so it is only ever above everything.
+  const floats = (node: HTMLElement): boolean => /(^|-)back$/.test(node.dataset.focusId ?? '') && node.closest('.details__body') !== null;
+  const next = nearest(nodes.filter((node) => !floats(node))) ?? (direction === 'up' ? nodes.find(floats) : undefined);
+  const key = next === undefined ? null : focusKeyFor(next);
   if (key === null) return false;
   requestFocus(key);
   return true;
-}
-
-/** The last row of a grid, where the shared page would go round to its first row; Windows goes on to what is below. */
-function atGridEdge(node: HTMLElement, direction: 'up' | 'down'): boolean {
-  const grid = node.closest(GRIDS);
-  if (grid === null) return false;
-  const here = node.getBoundingClientRect();
-  return !Array.from(grid.querySelectorAll<HTMLElement>('[data-focus-id]')).some((other) => {
-    const box = other.getBoundingClientRect();
-    return direction === 'down' ? box.top >= here.bottom - 4 : box.bottom <= here.top + 4;
-  });
 }
 
 function press(id: string): void {
@@ -115,7 +109,8 @@ export function MacShell(): null {
     const onKey = (event: KeyboardEvent): void => {
       if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('.player') !== null) return;
       const list = event.target instanceof HTMLSelectElement ? event.target : null;
-      const typing = list === null && isTextEntryTarget(event.target);
+      const emptySearch = event.key === 'Escape' && event.target instanceof HTMLInputElement && event.target.value === '' && event.target.closest('.mac-search') !== null;
+      const typing = list === null && !emptySearch && isTextEntryTarget(event.target);
       const menu = document.querySelector(OPEN_MENUS) !== null;
       const back = event.key === 'Escape' || event.key === 'Backspace';
 
@@ -133,8 +128,9 @@ export function MacShell(): null {
         // A drop-down opens with Space; arrows leave it, as they leave every other control.
         const from = list ?? focusedNode();
         if (from === null || (typing && !from.closest('.mac-search'))) return;
-        if (list !== null || atGridEdge(from, direction)) {
-          if (moveVertically(from, direction)) take(event);
+        if (list !== null || from.closest(BY_EYE) !== null) {
+          // At the very end there is nowhere to go, and nothing should go round.
+          if (moveVertically(from, direction) || direction === 'down') take(event);
           return;
         }
         // Where the shared page finds nothing to go to, the nearest thing that way.

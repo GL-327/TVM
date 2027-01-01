@@ -37,7 +37,7 @@ does beside it. It is done when no line says missing.
 | 17 | TVM's name at the top left goes to the Hub | built |
 | 18 | Arrow keys move, Enter chooses, Esc or Backspace goes back | built |
 | 19 | / or Ctrl K opens search (Cmd K on a Mac) | built |
-| 20 | F5 or Ctrl R loads everything again (Cmd R on a Mac) | built |
+| 20 | F5 or Ctrl R loads everything again and stays on the page (Cmd R on a Mac) | built |
 | 21 | The mouse's side button goes back | built |
 | 22 | The wheel scrolls pages, and sideways scrolls rows | built |
 | 23 | The pointer hides when keys are used | built |
@@ -53,10 +53,10 @@ does beside it. It is done when no line says missing.
 | 28 | Home: big picture with Play and Details, Continue watching, rows | seen: 04-home |
 | 29 | Movies and Series: big picture, wide cards, rows by genre | built |
 | 30 | Library: All, Movies, Series, and Sort | built |
-| 31 | Search as you type, with the best match first | built |
+| 31 | Search as you type, with the best match first; genres to browse before that; what was found is still there on the way back | built |
 | 32 | Title page: poster low on the left, Play blue, one line of facts | built |
 | 33 | Title page: add to My List, Download, Trailer, Versions, IMDb score, collection | seen: 06-title, except Versions |
-| 34 | Series page: season list, episodes, watched marks | built |
+| 34 | Series page: a season drop-down, on the first season, over its episodes | built |
 | 35 | Live TV page: channels by group, Choose channels, Login, Playlist | seen: 14-live-tv, as the guide, with those at the bottom |
 | 36 | TV guide with a line for now, days, groups, favourites, search | seen: 14-live-tv |
 | 37 | Who's watching, add, edit, kids, age limit, PIN, avatars | built |
@@ -97,7 +97,7 @@ does beside it. It is done when no line says missing.
 | 62 | At the top: Now playing, the title, the episode and time left | built |
 | 63 | Space, or a click on the picture, plays and pauses | seen: log, "after Space" |
 | 64 | Left and right skip 10 seconds, and 30 or 60 when held | seen: log, for 10 seconds |
-| 65 | Up and down, or the wheel, change the sound | seen: log, for the key |
+| 65 | Up and down, or the wheel anywhere over the picture, change the sound | seen: log, for the key |
 | 66 | M mutes | seen: log, "after M" |
 | 67 | Esc leaves full screen first, then the film | seen: log, "after Escape" |
 | 68 | I shows stats | seen: 11-stats |
@@ -143,3 +143,13 @@ does beside it. It is done when no line says missing.
 | 103 | Films from TVM Premium | built |
 | 104 | Trailers | built: in YouTube's own player, where Windows uses TVM's |
 | 105 | TVM's own trailer | built |
+
+## Found by the second pair of eyes
+
+| # | Windows | Mac |
+|---|---|---|
+| 106 | The tabs are not a trail: Esc on any of them asks to quit | built |
+| 107 | Leaving the player leaves full screen | built |
+| 108 | Choosing another sound asks the subtitle rule again | built |
+| 109 | Previous and Next chapter in the player's menu | built |
+| 110 | In the guide: C for channels, G for the next group, Home for today, / or F3 to search | built |

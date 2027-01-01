@@ -197,12 +197,11 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
   const seriesLike = title !== undefined && (title.kind === 'series' || files.some((file) => asSeason(file.season) !== undefined));
 
   const seasons = useMemo(() => seasonNumbers(files), [files]);
-  // As on Windows, a series opens on its first season, with the focus on its buttons.
+  // As on Windows, a series opens on its first season.
   useEffect(() => {
     if (!inMacApp() || season !== null || seasons.length === 0) return;
     setSeason(seasons.find((value) => value > 0) ?? seasons[0]!);
-    requestFocus(`${scope}/watchlist`);
-  }, [scope, season, seasons]);
+  }, [season, seasons]);
 
   const episodeCountBySeason = useMemo(() => {
     const counts = new Map<number, number>();
@@ -273,7 +272,7 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
   const hasTitle = title !== undefined;
   const firstSeason = seasons[0];
   useEffect(() => {
-    if (!hasTitle || season !== null) return;
+    if (!hasTitle || season !== null || inMacApp()) return;
     // Episode data may arrive after the viewer has already moved to a control.
     if (seriesLike && firstSeason !== undefined && document.activeElement?.closest('[data-focus-scope]')?.getAttribute('data-focus-scope') === scope
       && document.activeElement.getAttribute('data-focus-id') !== 'back') return;
@@ -281,6 +280,13 @@ export function Details({ params }: ScreenProps): React.JSX.Element {
     const timer = window.setTimeout(() => requestFocus(`${scope}/${next}`), 0);
     return () => window.clearTimeout(timer);
   }, [scope, seriesLike, firstSeason, season, hasTitle]);
+
+  // The Mac's page starts on its first button, film or series, and choosing a season doesn't move from it.
+  useEffect(() => {
+    if (!inMacApp() || !hasTitle) return;
+    const timer = window.setTimeout(() => requestFocus(`${scope}/${seriesLike ? 'watchlist' : 'play'}`), 60);
+    return () => window.clearTimeout(timer);
+  }, [hasTitle, scope, seriesLike]);
 
   useEffect(() => {
     // The Mac's page opens on a season by itself, and stays at the top.
