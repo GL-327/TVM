@@ -1,6 +1,7 @@
 # TVM for the Mac
 
-`TVM.app` opens in its own window and needs nothing installed first. It runs on macOS 12 or newer, on Apple chips and Intel.
+`TVM.app` opens in its own window and needs nothing installed first. It is made for macOS 12 or newer, on Macs with an
+Apple chip. `TVM_MAC_ARCHS="arm64 x86_64"` builds it for Intel as well.
 
 It is made of parts TVM already had:
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds TVM.app for Macs with an Apple chip and with an Intel one, and zips it.
+# Builds TVM.app and zips it. For Macs with an Apple chip; TVM_MAC_ARCHS="arm64 x86_64" adds Intel ones.
 # Needs Xcode's command line tools. Build Core and the page first:
 #   pnpm --filter @tvm/core run build && pnpm --filter @tvm/ui run build
 set -euo pipefail
@@ -9,6 +9,8 @@ OUT=build
 APP="$OUT/TVM.app"
 CACHE="$OUT/cache"
 MINIMUM=12.0
+read -r -a ARCHS <<< "${TVM_MAC_ARCHS:-arm64}"
+node_name() { [ "$1" = x86_64 ] && echo "node-$NODE_VERSION-darwin-x64" || echo "node-$NODE_VERSION-darwin-$1"; }
 
 # The same VLC as the iPhone app (MobileVLCKit 3.6.0), and Node for Core, both from their makers.
 VLC_URL=https://download.videolan.org/pub/cocoapods/prod/VLCKit-3.6.0-c73b779f-dd8bfdba.tar.xz
@@ -27,8 +29,8 @@ VLC="$(find "$CACHE/vlckit" -type d -name VLCKit.framework -path '*macos*' | hea
 [ -n "$VLC" ] || { echo "no macOS VLCKit in the download"; exit 1; }
 
 [ -f "$CACHE/node-sums.txt" ] || curl -fsSL --retry 3 -o "$CACHE/node-sums.txt" "https://nodejs.org/dist/$NODE_VERSION/SHASUMS256.txt"
-for arch in arm64 x64; do
-  name="node-$NODE_VERSION-darwin-$arch"
+for arch in "${ARCHS[@]}"; do
+  name="$(node_name "$arch")"
   fetch "https://nodejs.org/dist/$NODE_VERSION/$name.tar.gz" "$CACHE/$name.tar.gz" "$(awk -v f="$name.tar.gz" '$2==f{print $1}' "$CACHE/node-sums.txt")"
   [ -d "$CACHE/$name" ] || tar -xzf "$CACHE/$name.tar.gz" -C "$CACHE" "$name/bin/node" "$name/LICENSE"
 done
@@ -37,18 +39,26 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources/bin" "$APP/Contents/Resources/licenses"
 
 SHARED=(../ios/TVM/TVMVideoEngine.swift ../ios/TVM/TVMDownloads.swift)
-for arch in arm64 x86_64; do
+pids=(); apps=(); nodes=()
+for arch in "${ARCHS[@]}"; do
   swiftc -O -swift-version 5 -module-name TVM -target "$arch-apple-macos$MINIMUM" \
     -F "$(dirname "$VLC")" -framework VLCKit -framework AppKit -framework WebKit -framework MediaPlayer \
     -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
     Sources/*.swift "${SHARED[@]}" -o "$OUT/TVM-$arch" &
+  pids+=($!); apps+=("$OUT/TVM-$arch"); nodes+=("$CACHE/$(node_name "$arch")/bin/node")
 done
-wait %1; wait %2
-lipo -create "$OUT/TVM-arm64" "$OUT/TVM-x86_64" -output "$APP/Contents/MacOS/TVM"
-lipo -create "$CACHE/node-$NODE_VERSION-darwin-arm64/bin/node" "$CACHE/node-$NODE_VERSION-darwin-x64/bin/node" -output "$APP/Contents/Resources/bin/node"
+for pid in "${pids[@]}"; do wait "$pid"; done
+lipo -create "${apps[@]}" -output "$APP/Contents/MacOS/TVM"
+lipo -create "${nodes[@]}" -output "$APP/Contents/Resources/bin/node"
 chmod +x "$APP/Contents/Resources/bin/node"
 ditto "$VLC" "$APP/Contents/Frameworks/VLCKit.framework"
 rm -rf "$APP/Contents/Frameworks/VLCKit.framework/Versions/A/Headers" "$APP/Contents/Frameworks/VLCKit.framework/Headers"
+
+# VLCKit comes for both kinds of Mac; keep only what this build is for.
+if [ "${#ARCHS[@]}" = 1 ]; then
+  VLC_BINARY="$APP/Contents/Frameworks/VLCKit.framework/Versions/A/VLCKit"
+  lipo "$VLC_BINARY" -thin "${ARCHS[0]}" -output "$OUT/VLCKit.thin" && mv "$OUT/VLCKit.thin" "$VLC_BINARY" && chmod 755 "$VLC_BINARY"
+fi
 
 RES="$APP/Contents/Resources"
 cp -R "$REPO/apps/core/dist" "$RES/core"
@@ -59,7 +69,7 @@ find "$RES/core" "$RES/ui" -name '*.map' -delete
 VERSION="$(node -p "require('$REPO/package.json').version")"
 COMMIT="$(git -C "$REPO" rev-parse HEAD)"
 printf '{"commit":"%s","builtAt":"%s","version":"%s"}\n' "$COMMIT" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$VERSION" | tee "$RES/build-info.json" > "$RES/core/build-info.json"
-cp "$CACHE/node-$NODE_VERSION-darwin-arm64/LICENSE" "$RES/licenses/Node.txt"
+cp "$CACHE/$(node_name "${ARCHS[0]}")/LICENSE" "$RES/licenses/Node.txt"
 cp "$(find "$CACHE/vlckit" -name 'COPYING*' | head -1)" "$RES/licenses/VLCKit.txt"
 
 swift icon.swift "$REPO/apps/brand/tvm-icon.png" "$OUT/TVM.iconset"

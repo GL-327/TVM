@@ -1,6 +1,6 @@
 name: Mac app
 
-# TVM.app for Macs with an Apple chip or an Intel one (apps/mac): the shared
+# TVM.app for Macs with an Apple chip (apps/mac): the shared
 # screens and Core, with VLC playing. Signed with no name, as TVM has no Apple
 # membership, so a Mac asks before it opens it the first time. The zip stays
 # with its run: it is not on TVM Downloads yet. It runs for the mac-app
