@@ -4,6 +4,8 @@ import { ConfirmModal } from '../screens/ConfirmModal';
 import { Hub } from '../screens/Hub';
 import { Home } from '../screens/Home';
 import { NoticeModal } from '../screens/NoticeModal';
+import { inMacApp } from '../mac/macApp';
+import { MacSearch } from '../mac/MacSearch';
 
 // Keep Home and lightweight notices ready; fetch secondary screens on demand.
 const Account = lazy(() => import('../screens/Account').then((m) => ({ default: m.Account })));
@@ -87,7 +89,7 @@ const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   notice: { component: NoticeModal, defaultFocus: 'close' },
   trailer: { component: TrailerModal, defaultFocus: 'close' },
   changelog: { component: Changelog, defaultFocus: 'close' },
-  search: { component: SearchModal, defaultFocus: 'query' },
+  search: inMacApp() ? { component: MacSearch } : { component: SearchModal, defaultFocus: 'query' },
   player: { component: Player, defaultFocus: 'player-play' },
 };
 

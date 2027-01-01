@@ -64,7 +64,8 @@ export function Ribbon({ active = 'home', onLane }: {
     ['movies', 'movies', 'Movies', () => browse('movies')],
     ['series', 'shows', 'Series', () => browse('shows')],
     ['live', 'live', 'Live TV', () => navigate.push('live')],
-    ['library', 'library', 'Library', () => browse('all')],
+    // On Windows, Library is what this profile has saved.
+    ['library', inMacApp() ? 'watchlist' : 'library', 'Library', () => (inMacApp() ? navigate.push('watchlist') : browse('all'))],
   ] as const;
   const searchButton = (
     <FocusButton id="search" className={`${phone ? 'polish-nav__icon' : 'polish-nav__tab'} polish-nav__search ribbon-search`}

@@ -10,9 +10,15 @@ import { Ribbon } from '../components/Ribbon';
 import { asTitle, fetchWatchlist, type MediaItem } from '../data/media';
 import { openDetails } from '../data/openDetails';
 import { watchlistView, type WatchlistFilter, type WatchlistSort } from '../data/watchlistView';
+import { inMacApp } from '../mac/macApp';
 import { requestFocus } from '../nav/focusEngine';
 import { useFocusScope, useNavigate } from '../nav/ViewStackContext';
 import type { ScreenProps } from '../nav/registry';
+
+function savedSummary(items: readonly MediaItem[]): string {
+  const films = items.filter((item) => item.kind === 'movie').length;
+  return `${items.length} saved · ${films} ${films === 1 ? 'film' : 'films'} · ${items.length - films} series`;
+}
 
 export function Watchlist(_props: ScreenProps): React.JSX.Element {
   const navigate = useNavigate();
@@ -22,6 +28,12 @@ export function Watchlist(_props: ScreenProps): React.JSX.Element {
   const [filter, setFilter] = useState<WatchlistFilter>('all');
   const [sort, setSort] = useState<WatchlistSort>('saved');
   const visible = useMemo(() => watchlistView(items, filter, sort).map((item) => ({ item, title: asTitle(item) })), [items, filter, sort]);
+  // Windows keeps films and series apart while both are shown.
+  const numbered = visible.map((entry, index) => ({ ...entry, index }));
+  const shelves: [string, typeof numbered][] = inMacApp() && filter === 'all'
+    ? ([['Movies', numbered.filter(({ item }) => item.kind === 'movie')], ['Series', numbered.filter(({ item }) => item.kind !== 'movie')]] satisfies [string, typeof numbered][])
+      .filter(([, list]) => list.length > 0)
+    : [['', numbered]];
   const filterOptions: SegmentedOption<WatchlistFilter>[] = [
     { id: 'all', label: 'All titles' },
     { id: 'movie', label: 'Movies' },
@@ -58,10 +70,10 @@ export function Watchlist(_props: ScreenProps): React.JSX.Element {
       <Ribbon active="watchlist" />
       <header className="page__toolbar">
         <div className="page__toolbar-lead">
-          <BackButton id="watchlist-back" />
+          {!inMacApp() && <BackButton id="watchlist-back" />}
           <div>
-            <p className="stage__kicker">Saved for later</p>
-            <h1 className="page__heading">Watchlist</h1>
+            <p className="stage__kicker">{inMacApp() ? savedSummary(items) : 'Saved for later'}</p>
+            <h1 className="page__heading">{inMacApp() ? 'Library' : 'Watchlist'}</h1>
           </div>
         </div>
       </header>
@@ -98,17 +110,20 @@ export function Watchlist(_props: ScreenProps): React.JSX.Element {
       ) : visible.length === 0 ? (
         <EmptyState title={filter === 'series' ? 'No series saved yet' : 'No movies saved yet'} body="Your other saved titles are still here. Switch the filter to see them." actions={<FocusButton id="watchlist-show-all" onSelect={() => setFilter('all')}>Show all titles</FocusButton>} />
       ) : (
-        <div className="poster-grid" data-wrap="grid" aria-label="Watchlist">
-          {visible.map(({ item, title }, index) => (
-            <PosterCard
-              key={`${item.id}-${index}`}
-              title={title}
-              prefix="saved"
-              index={index}
-              onSelect={() => openTitle(item)}
-            />
-          ))}
-        </div>
+        shelves.map(([name, list]) => <section key={name || 'all'}>
+          {name !== '' && <h2 className="rail__title">{name}</h2>}
+          <div className="poster-grid" data-wrap="grid" aria-label="Watchlist">
+            {list.map(({ item, title, index }) => (
+              <PosterCard
+                key={`${item.id}-${index}`}
+                title={title}
+                prefix="saved"
+                index={index}
+                onSelect={() => openTitle(item)}
+              />
+            ))}
+          </div>
+        </section>)
       )}
     </main>
   );

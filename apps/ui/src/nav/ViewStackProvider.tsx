@@ -175,7 +175,8 @@ function ViewStack({ root }: { root: string }): React.JSX.Element {
     } : ({
       push: (name: string, options?: PushOptions) => rememberThenDispatch(viewStack.push(name, options)),
       pushModal: (name: string, options?: PushOptions) =>
-        rememberThenDispatch(viewStack.pushModal(name, options)),
+        // Search is a page of its own in the Mac app, as on Windows.
+        rememberThenDispatch(name === 'search' && inMacApp() ? viewStack.push(name, options) : viewStack.pushModal(name, options)),
       replace: (name: string, options?: PushOptions) =>
         rememberThenDispatch(viewStack.replace(name, options)),
       pop: () => dispatch(viewStack.pop()),
