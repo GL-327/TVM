@@ -51,6 +51,9 @@ export interface ScreenDefinition {
   defaultFocus?: string | ((params: Readonly<Record<string, unknown>>) => string | undefined);
 }
 
+/** Screens the Mac app has in the Windows app's shape (src/mac). */
+const MAC_SCREENS: Readonly<Record<string, ScreenDefinition>> = { search: { component: MacSearch } };
+
 const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   hub: { component: Hub, defaultFocus: 'hub-browse' },
   home: { component: Home, defaultFocus: 'hero-play' },
@@ -89,10 +92,10 @@ const SCREENS: Readonly<Record<string, ScreenDefinition>> = {
   notice: { component: NoticeModal, defaultFocus: 'close' },
   trailer: { component: TrailerModal, defaultFocus: 'close' },
   changelog: { component: Changelog, defaultFocus: 'close' },
-  search: inMacApp() ? { component: MacSearch } : { component: SearchModal, defaultFocus: 'query' },
+  search: { component: SearchModal, defaultFocus: 'query' },
   player: { component: Player, defaultFocus: 'player-play' },
 };
 
 export function screenDefinition(name: string): ScreenDefinition {
-  return SCREENS[name] ?? SCREENS.home ?? { component: Home, defaultFocus: 'hero-play' };
+  return (inMacApp() ? MAC_SCREENS[name] : undefined) ?? SCREENS[name] ?? SCREENS.home ?? { component: Home, defaultFocus: 'hero-play' };
 }
