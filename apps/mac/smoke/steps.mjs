@@ -87,7 +87,9 @@ console.log(JSON.stringify([
   { js: press('.mac-search__best, .mac-search .poster'), name: 'open it' }, { wait: 7, shot: '20-series' },
   { js: `(document.querySelector('.mac-seasons')||{textContent:'no seasons'}).textContent.slice(0,80)`, name: 'seasons' },
   // Back to the first page, where Esc asks before it quits.
-  { js: `(function back(n){if(document.documentElement.dataset.canGoBack==='true'&&n<12){window.dispatchEvent(new Event('tvm:navigate-back'));setTimeout(function(){back(n+1)},400)}return 'going back'})(0)`, name: 'the first page' }, { wait: 6 },
+  { js: `window.__tvmMac.press('back')`, name: 'back to what was found' }, { wait: 2 },
+  { js: `(document.querySelector('.mac-search__field input')||{}).value+' with '+document.querySelectorAll('.mac-search .poster').length`, name: 'still there' },
+  { js: press('[data-focus-id="hub-dock"]'), name: 'the first page' }, { wait: 3 },
   { key: 'escape', wait: 1.5, shot: '21-quit' },
   { js: `(document.querySelector('.panel__title')||{textContent:'no question'}).textContent`, name: 'Esc asks' },
 ]));
